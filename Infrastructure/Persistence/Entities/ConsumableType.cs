@@ -6,7 +6,10 @@ using System.Threading.Tasks;
 
 namespace Infrastructure.Persistence.Entities
 {
-    internal class ConsumableType
+    internal enum ConsumableType
     {
+        None,
+        Food,
+        Meal
     }
 }

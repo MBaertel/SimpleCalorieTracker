@@ -9,7 +9,6 @@ namespace Infrastructure.Persistence.Entities
     internal class NutritionEntity
     {
         public Guid Id { get; set; }
-
         public Guid ConsumableId { get; set; }
 
         public decimal Calories { get; set; }

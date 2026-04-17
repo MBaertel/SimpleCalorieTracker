@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Domain.Types;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -14,6 +15,22 @@ namespace Domain.Foods
             :base(id,name,description,imageUri)
         {
             Ingredients = ingredients.ToList() ?? new();
+        }
+
+        public override Nutrition GetNutrition(decimal grams)
+        {
+            if (!Ingredients.Any()) return new Nutrition();
+
+            var factor = grams / 100m;
+            Nutrition total = new Nutrition();
+
+            foreach (var ingredient in Ingredients)
+            {
+                var ingredientNutrition = ingredient.Consumable.GetNutrition(ingredient.Grams * factor);
+                total += ingredientNutrition;
+            }
+
+            return total;
         }
     }
 }

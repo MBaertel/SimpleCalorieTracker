@@ -8,6 +8,6 @@ namespace Domain.Tracking
 {
     public class ExcersizeEntry : TimeSeriesEntry
     {
-
+        public decimal CaloriesBurned { get; set; }
     }
 }
