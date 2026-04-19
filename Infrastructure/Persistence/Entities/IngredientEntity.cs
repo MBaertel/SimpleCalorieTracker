@@ -1,4 +1,6 @@
-﻿using System;
+﻿using Domain.Foods;
+using Infrastructure.Services.Repositories;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -11,6 +13,14 @@ namespace Infrastructure.Persistence.Entities
         public Guid Id { get; set; }
         public Guid MealId { get; set; }
         public Guid ConsumableId { get; set; }
+
+        public ConsumableEntity Consumable { get; set; }
+
         public decimal Grams { get; set; }
+
+        public Ingredient ToDomain(IConsumbaleRepository repository)
+        {
+            return new Ingredient(Consumable.ToDomain(repository), Grams);
+        }
     }
 }

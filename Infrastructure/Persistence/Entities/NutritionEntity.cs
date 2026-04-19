@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Domain.Types;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -18,5 +19,16 @@ namespace Infrastructure.Persistence.Entities
         public decimal Sugar { get; set; }
         public decimal Salt { get; set; }
         public decimal Fiber { get; set; }
+
+        public Nutrition ToDomain() =>
+            new Nutrition(
+                    Calories,
+                    Protein,
+                    Carbs,
+                    Fat,
+                    Sugar,
+                    Salt,
+                    Fiber
+                );
     }
 }

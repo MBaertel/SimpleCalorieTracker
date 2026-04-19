@@ -1,4 +1,5 @@
-﻿using Infrastructure.Persistence.Entities;
+﻿using Domain.Tracking;
+using Infrastructure.Persistence.Entities;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
@@ -17,6 +18,13 @@ namespace Infrastructure.Persistence
         internal DbSet<NutritionEntity> Nutrition => this.Set<NutritionEntity>();
         internal DbSet<IngredientEntity> Ingredients => this.Set<IngredientEntity>();
 
+        internal DbSet<ScheduleEntity> Schedules => this.Set<ScheduleEntity>();
+        internal DbSet<ScheduleEntry> ScheduleEntries => this.Set<ScheduleEntry>();
+
+        internal DbSet<IntakeEntry> IntakeEntries => this.Set<IntakeEntry>();
+        internal DbSet<ExcersizeEntry> ExcersizeEntries => this.Set<ExcersizeEntry>();
+        internal DbSet<WeightEntry> WeightEntries => this.Set<WeightEntry>();
+
         public CalorieDbContext(DbContextOptions<CalorieDbContext> options)
             :base(options)
         {
@@ -31,7 +39,8 @@ namespace Infrastructure.Persistence
             ConfigureNutrients(modelBuilder);
             ConfigureIngredients(modelBuilder);
 
-
+            ConfigureSchedules(modelBuilder);
+            ConfigureTimeSeries(modelBuilder);
         }
 
         private void ConfigureConsumables(ModelBuilder modelBuilder)
@@ -101,6 +110,63 @@ namespace Infrastructure.Persistence
 
                 entity.HasIndex(x => x.MealId);
                 entity.HasIndex(x => x.ConsumableId);
+            });
+        }
+
+        private void ConfigureSchedules(ModelBuilder modelBuilder)
+        {
+            modelBuilder.Entity<ScheduleEntry>(entity =>
+            {
+                entity.ToTable("ScheduleEntries");
+                entity.HasKey(x => new {x.ScheduleId,x.Day});
+                entity.Property(x => x.Target)
+                    .IsRequired();
+            });
+
+            modelBuilder.Entity<ScheduleEntity>(entity =>
+            {
+                entity.ToTable("Schedules");
+                entity.HasKey(x => x.Id);
+                entity.Property(x => x.Name)
+                    .IsRequired();
+
+                entity.HasMany(x => x.Targets)
+                    .WithOne()
+                    .HasForeignKey(x => x.ScheduleId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+        }
+
+        private void ConfigureTimeSeries(ModelBuilder modelBuilder)
+        {
+            modelBuilder.Entity<IntakeEntry>(entity =>
+            {
+                entity.ToTable("IntakeEntries");
+                entity.HasKey(x => x.Timestamp);
+                entity.Property(x => x.CaloriesConsumed)
+                    .IsRequired();
+
+                entity.HasIndex(x => x.Timestamp);
+            });
+
+            modelBuilder.Entity<ExcersizeEntry>(entity =>
+            {
+                entity.ToTable("ExcersizeEntries");
+                entity.HasKey(x => x.Timestamp);
+                entity.Property(x => x.CaloriesBurned)
+                    .IsRequired();
+
+                entity.HasIndex(x => x.Timestamp);
+            });
+
+            modelBuilder.Entity<WeightEntry>(entity =>
+            {
+                entity.ToTable("WeightEntries");
+                entity.HasKey(x => x.Timestamp);
+                entity.Property(x => x.WeightKg)
+                    .IsRequired();
+
+                entity.HasIndex(x => x.Timestamp);
             });
         }
 

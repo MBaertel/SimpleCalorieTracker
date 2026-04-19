@@ -8,13 +8,13 @@ namespace Domain.Types
 {
     public struct Nutrition
     {
-        decimal Calories;
-        decimal Protein;
-        decimal Carbs;
-        decimal Fat;
-        decimal Sugar;
-        decimal Salt;
-        decimal Fiber;
+        public decimal Calories;
+        public decimal Protein;
+        public decimal Carbs;
+        public decimal Fat;
+        public decimal Sugar;
+        public decimal Salt;
+        public decimal Fiber;
 
         public Nutrition(decimal calories, decimal protein, decimal carbs, decimal fat, decimal sugar, decimal salt, decimal fiber)
         {
