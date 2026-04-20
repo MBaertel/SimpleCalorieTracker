@@ -1,8 +1,10 @@
 ﻿using Infrastructure.Persistence;
 using Infrastructure.Services.Repositories;
 using Infrastructure.Services.Repositories.EF;
+using Infrastructure.Services.WebServices;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Http;
 
 namespace App
 {
@@ -24,9 +26,12 @@ namespace App
                 options.UseSqlite("Filename=app.db");
             });
 
+            builder.Services.AddHttpClient();
+
             builder.Services.AddScoped<IConsumableRepository, EFConsumableRepository>();
             builder.Services.AddScoped<IScheduleRespository, EFScheduleRepository>();
             builder.Services.AddScoped<ITrackingRepository, EFTrackingRepository>();
+            builder.Services.AddScoped<IOpenFoodFactsClient, DefaultOFFClient>();
 
 #if DEBUG
             builder.Logging.AddDebug();
