@@ -8,7 +8,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace Infrastructure.Services.Repositories
+namespace Infrastructure.Services.Repositories.EF
 {
     public class EFScheduleRepository : IScheduleRespository
     {
@@ -78,7 +78,7 @@ namespace Infrastructure.Services.Repositories
         {
             var entity = new ScheduleEntity()
             {
-                Id = Guid.NewGuid(),
+                Id = schedule.Id,
                 Name = schedule.Name,
                 Description = schedule.Description,
             };

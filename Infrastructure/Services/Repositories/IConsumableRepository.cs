@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 
 namespace Infrastructure.Services.Repositories
 {
-    public interface IConsumbaleRepository
+    public interface IConsumableRepository
     {
         Task<Consumable> GetConsumable(Guid id);
         Task<IEnumerable<Consumable>> GetByName(string name,StringComparisonType comparator = StringComparisonType.StarsWith);

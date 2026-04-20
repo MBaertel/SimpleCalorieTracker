@@ -1,4 +1,8 @@
-﻿using Microsoft.Extensions.Logging;
+﻿using Infrastructure.Persistence;
+using Infrastructure.Services.Repositories;
+using Infrastructure.Services.Repositories.EF;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace App
 {
@@ -15,8 +19,17 @@ namespace App
                     fonts.AddFont("OpenSans-Semibold.ttf", "OpenSansSemibold");
                 });
 
+            builder.Services.AddDbContext<CalorieDbContext>(options =>
+            {
+                options.UseSqlite("Filename=app.db");
+            });
+
+            builder.Services.AddScoped<IConsumableRepository, EFConsumableRepository>();
+            builder.Services.AddScoped<IScheduleRespository, EFScheduleRepository>();
+            builder.Services.AddScoped<ITrackingRepository, EFTrackingRepository>();
+
 #if DEBUG
-    		builder.Logging.AddDebug();
+            builder.Logging.AddDebug();
 #endif
 
             return builder.Build();

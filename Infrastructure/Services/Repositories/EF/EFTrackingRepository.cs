@@ -7,7 +7,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace Infrastructure.Services.Repositories
+namespace Infrastructure.Services.Repositories.EF
 {
     public class EFTrackingRepository : ITrackingRepository
     {

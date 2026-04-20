@@ -11,7 +11,7 @@ namespace Domain.Foods
     {
         public Guid Id { get; protected set; }
         public string Name { get; protected set; }
-        public string? Description { get; protected set; }
+        public string? Description { get; set; }
         public string ImageUri { get; protected set; }
 
         public Consumable(Guid id,string name,string? description,string imageUri)

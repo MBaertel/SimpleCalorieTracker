@@ -18,9 +18,10 @@ namespace Infrastructure.Persistence.Entities
 
         public decimal Grams { get; set; }
 
-        public Ingredient ToDomain(IConsumbaleRepository repository)
+        public async Task<Ingredient> ToDomain(IConsumableRepository repository)
         {
-            return new Ingredient(Consumable.ToDomain(repository), Grams);
+            var consumable = await repository.GetConsumable(ConsumableId);
+            return new Ingredient(consumable, Grams);
         }
     }
 }

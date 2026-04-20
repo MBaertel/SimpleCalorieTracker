@@ -103,7 +103,7 @@ namespace Infrastructure.Persistence
                     .HasForeignKey(x => x.MealId)
                     .OnDelete(DeleteBehavior.Cascade);
 
-                entity.HasOne<ConsumableEntity>()
+                entity.HasOne(x => x.Consumable)
                     .WithMany()
                     .HasForeignKey(x => x.ConsumableId)
                     .OnDelete(DeleteBehavior.Restrict);

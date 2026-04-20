@@ -13,31 +13,38 @@ namespace Infrastructure.Persistence.Entities
         public Guid Id { get; set; }
         public string Name { get; set; }
         public string Description { get; set; }
+
         public string ImageUri { get; set; }
 
         public ConsumableType ConsumableType { get; set; }
 
         public NutritionEntity Nutrition { get; set; }
+        public string? Barcode { get; set; }
+
         public List<IngredientEntity> IngredientEntities { get; set; }
 
-        public Consumable ToDomain(IConsumbaleRepository repository)
+        public async Task<Consumable> ToDomain(IConsumableRepository repository)
         {
             return ConsumableType switch
             {
                 ConsumableType.Food => ToFood(),
-                ConsumableType.Meal => ToMeal(repository),
-
+                ConsumableType.Meal => await ToMeal(repository),
             };
         }
 
         private Food ToFood()
         {
-            return new Food(Id, Name, Description, ImageUri, Nutrition.ToDomain());
+            return new Food(Id, Name, Description, ImageUri, Nutrition.ToDomain(),Barcode);
         }
 
-        private Meal ToMeal(IConsumbaleRepository repository)
+        private async Task<Meal> ToMeal(IConsumableRepository repository)
         {
-            return new Meal(Id, Name, Description, ImageUri, IngredientEntities.Select(x => x.ToDomain(repository)));
+            var ingredients = new List<Ingredient>();
+            foreach (var ingredient in IngredientEntities)
+            {
+                ingredients.Add(await ingredient.ToDomain(repository));
+            }
+            return new Meal(Id, Name, Description, ImageUri,ingredients);
         }
     }
 }
