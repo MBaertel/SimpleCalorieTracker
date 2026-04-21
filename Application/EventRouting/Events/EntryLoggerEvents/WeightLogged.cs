@@ -4,9 +4,9 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace Infrastructure.EventRouting.Types
+namespace ApplicationServices.EventRouting.Events.EntryLoggerEvents
 {
-    internal class IEventHandler
+    internal class WeightLogged
     {
     }
 }

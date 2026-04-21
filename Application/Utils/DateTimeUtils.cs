@@ -4,7 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace Infrastructure.Utils
+namespace ApplicationServices.Utils
 {
     public static class DateTimeUtils
     {

@@ -4,14 +4,14 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace Infrastructure.EventRouting.Types
+namespace ApplicationServices.EventRouting.Types
 {
     public interface IEvent
     {
         public Guid Id { get; }
     }
 
-    public abstract class Event : IEvent
+    public abstract class EventBase : IEvent
     {
         public Guid Id { get; } = Guid.NewGuid();
     }

@@ -1,70 +1,62 @@
-﻿using Domain.Tracking;
-using Infrastructure.Services.Repositories;
-using Infrastructure.Utils;
-using System;
-using System.Collections.Generic;
-using System.Collections.ObjectModel;
-using System.Collections.Specialized;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using ApplicationServices.DailySummary;
+using ApplicationServices.EventRouting.Events.EntryLoggerEvents;
+using ApplicationServices.EventRouting.Services;
 
 namespace App.ViewModels
 {
     public class MainPageViewModel : ViewModelBase
     {
-        private readonly ITrackingRepository _trackingRepository;
+        private readonly IEventBus _eventBus;
+        private readonly IDailySummaryService _dailySummaryService;
 
-        private DateTime _today;
-        public DateTime Today
+        private DailySummary _dailySummary;
+        public DailySummary Summary
         {
-            get => _today;
-            set => SetProperty(ref _today, value);
-        }
-
-        private decimal _caloriesTotal;
-        public decimal CaloriesTotal
-        {
-            get => _caloriesTotal;
-            set => SetProperty(ref _caloriesTotal, value);
-        }
-
-        public ObservableCollection<IntakeEntry> IntakeEntries { get; set; } = new();
-        public ObservableCollection<ExcersizeEntry> ExcersizeEntries { get; set; } = new();
-
-        public MainPageViewModel(ITrackingRepository trackingRepository)
-        {
-            _trackingRepository = trackingRepository;
-            Today = DateTime.Now;
-
-            Init();
-        }
-
-        public async Task Init()
-        {
-            var intakeEntries = await _trackingRepository.GetIntakeEntries(Today.StartOfDay(), Today.EndOfDay());
-            IntakeEntries.AddRange(intakeEntries);
-
-            var excersizeEntries = await _trackingRepository.GetExcersizeEntries(Today.StartOfDay(), Today.EndOfDay());
-            ExcersizeEntries.AddRange(excersizeEntries);
-
-            CalculateCalories();
-
-            IntakeEntries.CollectionChanged += CalorieEntriesChanged;
-            ExcersizeEntries.CollectionChanged += CalorieEntriesChanged;
-        }
-
-        private void CalorieEntriesChanged(object? sender,NotifyCollectionChangedEventArgs? e)
-        {
-            if(e.NewItems?.Count != e.OldItems?.Count)
+            get => _dailySummary;
+            private set
             {
-                CalculateCalories();
+                _dailySummary = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(CaloriesConsumed));
+                OnPropertyChanged(nameof(CaloriesBurned));
+                OnPropertyChanged(nameof(NetCalories));
             }
         }
 
-        private void CalculateCalories()
+        private bool _isLoading;
+        public bool IsLoading
         {
-            CaloriesTotal = (IntakeEntries.Sum(x => x.CaloriesConsumed) - ExcersizeEntries.Sum(x => x.CaloriesBurned)) ?? 0;
+            get => _isLoading;
+            set => SetProperty(ref _isLoading, value);
+        }
+
+        public int CaloriesConsumed => Summary?.CaloriesConsumed ?? 0;
+        public int CaloriesBurned => Summary?.CaloriesBurned ?? 0;
+        public int NetCalories => Summary?.NetCalories ?? 0;
+
+        public MainPageViewModel(IEventBus eventBus, IDailySummaryService dailySummaryService)
+        {
+            _eventBus = eventBus;
+            _dailySummaryService = dailySummaryService;
+        }
+
+        private void SubscribeToEvents()
+        {
+            _eventBus.Subscribe<IntakeLogged>(async _ => await RefreshAsync());
+            _eventBus.Subscribe<ExcersizeLogged>(async _ => await RefreshAsync());
+        }
+
+        public async Task RefreshAsync()
+        {
+            try
+            {
+                IsLoading = true;
+                Summary = await _dailySummaryService.GetDailySummaryAsync(DateTime.Today);
+            }
+            finally
+            {
+                IsLoading = false;
+            }
         }
     }
 }

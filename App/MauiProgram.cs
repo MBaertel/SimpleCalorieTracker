@@ -5,6 +5,9 @@ using Infrastructure.Services.WebServices;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Http;
+using ApplicationServices.DailySummary;
+using App.ViewModels;
+using ApplicationServices.EventRouting.Services;
 
 namespace App
 {
@@ -26,13 +29,20 @@ namespace App
                 options.UseSqlite("Filename=app.db");
             });
 
-            builder.Services.AddHttpClient();
+            builder.Services.AddHttpClient<DefaultOFFClient>();
 
             builder.Services.AddScoped<IConsumableRepository, EFConsumableRepository>();
             builder.Services.AddScoped<IScheduleRespository, EFScheduleRepository>();
             builder.Services.AddScoped<ITrackingRepository, EFTrackingRepository>();
             builder.Services.AddScoped<IOpenFoodFactsClient, DefaultOFFClient>();
 
+            builder.Services.AddScoped<IEventBus, AsyncEventBus>();
+            builder.Services.AddScoped<IDailySummaryService,DailySummaryService>();
+
+            builder.Services.AddTransient<MainPageViewModel>();
+            builder.Services.AddTransient<MainPage>();
+
+            Routing.RegisterRoute(nameof(MainPage), typeof(MainPage));
 #if DEBUG
             builder.Logging.AddDebug();
 #endif

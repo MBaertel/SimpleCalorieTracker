@@ -1,17 +1,13 @@
-﻿namespace App
+﻿using App.ViewModels;
+
+namespace App
 {
     public partial class MainPage : ContentPage
     {
-        
-
-        public MainPage()
+        public MainPage(MainPageViewModel vm)
         {
             InitializeComponent();
-        }
-
-        private void OnCounterClicked(object? sender, EventArgs e)
-        {
-            SemanticScreenReader.Announce(CounterBtn.Text);
+            BindingContext = vm;
         }
     }
 }
