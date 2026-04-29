@@ -76,6 +76,14 @@ namespace App.Controls
                 Colors.Black,
                 propertyChanged: OnStrokeColorChanged);
 
+        public static readonly BindableProperty OverloadStrokeColorProperty =
+            BindableProperty.Create(
+                nameof(OverloadStrokeColor),
+                typeof(Color),
+                typeof(ArcDisplay),
+                Colors.Red,
+                propertyChanged: OnStrokeColorChanged);
+
         public double Value
         {
             get => (double)GetValue(ValueProperty);
@@ -118,10 +126,17 @@ namespace App.Controls
             set => SetValue(StrokeColorProperty, value);
         }
 
+        public Color OverloadStrokeColor
+        {
+            get => (Color)GetValue(OverloadStrokeColorProperty);
+            set => SetValue(OverloadStrokeColorProperty, value);
+        }
+
         private static void OnValueChanged(BindableObject bindable, object oldValue, object newValue)
         {
             var view = (ArcDisplay)bindable;
             view._drawable.Progress = (float)Math.Clamp(view.Value / view.MaxValue, 0, 1);
+            view._drawable.StrokeColor = view.Value <= view.MaxValue ? view.StrokeColor : view.OverloadStrokeColor;
             view.Invalidate();
         }
 
@@ -156,7 +171,7 @@ namespace App.Controls
         private static void OnStrokeColorChanged(BindableObject bindable, object oldValue, object newValue)
         {
             var view = (ArcDisplay)bindable;
-            view._drawable.StrokeColor = (Color)newValue;
+            view._drawable.StrokeColor = view.Value <= view.MaxValue ? view.StrokeColor : view.OverloadStrokeColor;
             view.Invalidate();
         }
     }

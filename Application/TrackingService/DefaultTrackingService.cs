@@ -42,6 +42,7 @@ namespace ApplicationLibrary.TrackingService
         {
             var entry = new IntakeEntry()
             {
+                Timestamp = DateTime.Now,
                 CaloriesConsumed = caloriesBurned,
                 Note = note ?? ""
             };

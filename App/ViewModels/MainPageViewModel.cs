@@ -1,8 +1,8 @@
 ﻿using ApplicationLibrary.TrackingService;
+using ApplicationLibrary.Utils;
 using ApplicationServices.DailySummary;
 using ApplicationServices.EventRouting.Events.EntryLoggerEvents;
 using ApplicationServices.EventRouting.Services;
-using GalaSoft.MvvmLight.Command;
 using System.Windows.Input;
 
 namespace App.ViewModels
@@ -48,13 +48,21 @@ namespace App.ViewModels
             _dailySummaryService = dailySummaryService;
             _trackingService = trackingService;
 
-            LogIntakeCommand = new RelayCommand(async()=> await LogIntake(100));
+            SubscribeToEvents();
+            Task.Run(() => Init());
+
+            LogIntakeCommand = new RelayCommand(() => LogIntake(100));
         }
 
         private void SubscribeToEvents()
         {
             _eventBus.Subscribe<IntakeLogged>(async _ => await RefreshAsync());
             _eventBus.Subscribe<ExcersizeLogged>(async _ => await RefreshAsync());
+        }
+
+        private async Task Init()
+        {
+            Summary = await _dailySummaryService.GetDailySummaryAsync(DateTime.Now);
         }
 
         public async Task RefreshAsync()

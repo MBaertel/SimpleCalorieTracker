@@ -1,15 +1,16 @@
-﻿using Infrastructure.Persistence;
-using Infrastructure.Services.Repositories;
-using Infrastructure.Services.Repositories.EF;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Http;
-using ApplicationServices.DailySummary;
-using App.ViewModels;
-using ApplicationServices.EventRouting.Services;
-using Infrastructure.Services.WebServices.OpenFoodFacts;
+﻿using App.ViewModels;
 using ApplicationLibrary.Scheduling;
 using ApplicationLibrary.TrackingService;
+using ApplicationServices.DailySummary;
+using ApplicationServices.EventRouting.Services;
+using Infrastructure.Persistence;
+using Infrastructure.Services.Repositories;
+using Infrastructure.Services.Repositories.EF;
+using Infrastructure.Services.WebServices.OpenFoodFacts;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Http;
+using Microsoft.Extensions.Logging;
 
 namespace App
 {
@@ -26,9 +27,12 @@ namespace App
                     fonts.AddFont("OpenSans-Semibold.ttf", "OpenSansSemibold");
                 });
 
+            var connection = new SqliteConnection("DataSource=:memory:");
+            connection.Open();
+
             builder.Services.AddDbContext<CalorieDbContext>(options =>
             {
-                options.UseSqlite("Filename=app.db");
+                options.UseSqlite(connection);
             });
 
             builder.Services.AddHttpClient<StagingOFFClient>();
@@ -51,7 +55,15 @@ namespace App
             builder.Logging.AddDebug();
 #endif
 
-            return builder.Build();
+            var app = builder.Build();
+
+            using(var scope = app.Services.CreateScope())
+            {
+                var context = app.Services.GetRequiredService<CalorieDbContext>();
+                context.Database.EnsureCreated();
+            }
+
+            return app;
         }
     }
 }
