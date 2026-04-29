@@ -1,4 +1,5 @@
-﻿using Microsoft.Maui.Graphics;
+﻿using App.Drawables;
+using Microsoft.Maui.Graphics;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -10,7 +11,7 @@ namespace App.Controls
 {
     public class ArcDisplay : GraphicsView
     {
-        private readonly CircleSegmentDrawable _drawable = new();
+        private readonly ArcDrawable _drawable = new();
 
         public ArcDisplay()
         {
@@ -20,12 +21,12 @@ namespace App.Controls
         }
 
         public static readonly BindableProperty ValueProperty =
-    BindableProperty.Create(
-        nameof(Value),
-        typeof(double),
-        typeof(ArcDisplay),
-        0.0,
-        propertyChanged: OnValueChanged);
+            BindableProperty.Create(
+                nameof(Value),
+                typeof(double),
+                typeof(ArcDisplay),
+                0.0,
+                propertyChanged: OnValueChanged);
 
         public static readonly BindableProperty MaxValueProperty =
             BindableProperty.Create(
@@ -35,13 +36,45 @@ namespace App.Controls
                 100.0,
                 propertyChanged: OnValueChanged);
 
-        public static readonly BindableProperty TextProperty =
+        public static readonly BindableProperty StartAngleProperty =
             BindableProperty.Create(
-                nameof(Text),
-                typeof(string),
+                nameof(StartAngle),
+                typeof(double),
                 typeof(ArcDisplay),
-                "",
-                propertyChanged: OnTextChanged);
+                0.0,
+                propertyChanged: OnStartAngleChanged);
+
+        public static readonly BindableProperty EndAngleProperty =
+            BindableProperty.Create(
+                nameof(EndAngle),
+                typeof(double),
+                typeof(ArcDisplay),
+                0.0,
+                propertyChanged: OnEndAngleChanged);
+
+        public static readonly BindableProperty StrokeWidthProperty =
+            BindableProperty.Create(
+                nameof(StrokeWidth),
+                typeof(double),
+                typeof(ArcDisplay),
+                0.0,
+                propertyChanged: OnStrokeWidthChanged);
+
+        public static readonly BindableProperty ArcBackgroundColorProperty =
+            BindableProperty.Create(
+                nameof(BackgroundColor),
+                typeof(Color),
+                typeof(ArcDisplay),
+                Colors.Transparent,
+                propertyChanged: OnArcBackgroundColorChanged);
+
+        public static readonly BindableProperty StrokeColorProperty =
+            BindableProperty.Create(
+                nameof(StrokeColor),
+                typeof(Color),
+                typeof(ArcDisplay),
+                Colors.Black,
+                propertyChanged: OnStrokeColorChanged);
 
         public double Value
         {
@@ -55,10 +88,34 @@ namespace App.Controls
             set => SetValue(MaxValueProperty, value);
         }
 
-        public string Text
+        public double StartAngle
         {
-            get => (string)GetValue(TextProperty);
-            set => SetValue(TextProperty, value);
+            get => (double)GetValue(StartAngleProperty);
+            set => SetValue(StartAngleProperty, value);
+        }
+
+        public double EndAngle
+        {
+            get => (double)GetValue(EndAngleProperty);
+            set => SetValue(EndAngleProperty, value);
+        }
+
+        public double StrokeWidth
+        {
+            get => (double)GetValue(StrokeWidthProperty);
+            set => SetValue(StrokeWidthProperty, value);
+        }
+
+        public Color ArcBackgroundColor
+        {
+            get => (Color)GetValue(ArcBackgroundColorProperty);
+            set => SetValue(ArcBackgroundColorProperty, value);
+        }
+
+        public Color StrokeColor
+        {
+            get => (Color)GetValue(StrokeColorProperty);
+            set => SetValue(StrokeColorProperty, value);
         }
 
         private static void OnValueChanged(BindableObject bindable, object oldValue, object newValue)
@@ -68,64 +125,39 @@ namespace App.Controls
             view.Invalidate();
         }
 
-        private static void OnTextChanged(BindableObject bindable, object oldValue, object newValue)
+        private static void OnStartAngleChanged(BindableObject bindable, object oldValue, object newValue)
         {
             var view = (ArcDisplay)bindable;
-            view._drawable.Text = (string)newValue;
+            var value = (double)newValue;
+            view._drawable.StartAngle = (float)value;
+        }
+
+        private static void OnEndAngleChanged(BindableObject bindable, object oldValue, object newValue)
+        {
+            var view = (ArcDisplay)bindable;
+            var value = (double)newValue;
+            view._drawable.EndAngle = (float)value;
+        }
+
+        private static void OnStrokeWidthChanged(BindableObject bindable,object oldValue, object newValue)
+        {
+            var view = (ArcDisplay)bindable;
+            var value = (double)newValue;
+            view._drawable.StrokeThickness = (float)value;
+        }
+
+        private static void OnArcBackgroundColorChanged(BindableObject bindable, object oldValue, object newValue)
+        {
+            var view = (ArcDisplay)bindable;
+            view._drawable.BackgroundColor = (Color)newValue;
             view.Invalidate();
         }
 
-        private class CircleSegmentDrawable : IDrawable
+        private static void OnStrokeColorChanged(BindableObject bindable, object oldValue, object newValue)
         {
-            public float Progress { get; set; } = 0;
-            public float StrokeThickness { get; set; } = 2;
-            public string Text { get; set; } = "";
-            public Color StrokeColor { get; set; } = Colors.Orange;
-            public Color BackgroundColor { get; set; } = Colors.LightGray;
-
-            public void Draw(ICanvas canvas, RectF dirtyRect)
-            {
-                float centerX = dirtyRect.Center.X;
-                float centerY = dirtyRect.Center.Y;
-                float radius = Math.Min(dirtyRect.Width, dirtyRect.Height) / 2 - StrokeThickness;
-
-                canvas.StrokeSize = StrokeThickness;
-                canvas.StrokeLineCap = LineCap.Round;
-
-                // Background ring
-                canvas.StrokeColor = BackgroundColor;
-                canvas.DrawArc(
-                    centerX - radius,
-                    centerY - radius,
-                    radius * 2,
-                    radius * 2,
-                    0,
-                    360,
-                    false,
-                    false);
-
-                // Progress arc (start at top)
-                canvas.StrokeColor = StrokeColor;
-                canvas.DrawArc(
-                    centerX - radius,
-                    centerY - radius,
-                    radius * 2,
-                    radius * 2,
-                    -90,
-                    360 * Progress,
-                    false,
-                    false);
-
-                // Text
-                canvas.FontSize = radius / 2.5f;
-                canvas.FontColor = Colors.Black;
-
-                canvas.DrawString(
-                    Text,
-                    centerX,
-                    centerY,
-                    HorizontalAlignment.Center);
-            }
+            var view = (ArcDisplay)bindable;
+            view._drawable.StrokeColor = (Color)newValue;
+            view.Invalidate();
         }
     }
 }

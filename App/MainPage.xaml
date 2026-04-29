@@ -8,15 +8,10 @@
         <VerticalStackLayout
             Padding="30,0"
             Spacing="25">
-            <Image
-                Source="dotnet_bot.png"
-                HeightRequest="185"
-                Aspect="AspectFit"
-                SemanticProperties.Description="dot net bot in a hovercraft number nine" />
 
-            <controls:ArcDisplay Value="{Binding CaloriesConsumed}"
-                                 MaxValue="2000"
-                                 Text="{Binding CaloriesConsumed, StringFormat='{0} kcal'}"/>
+            <controls:ArcProgressBar 
+                Value="{Binding NetCalories}"
+                MaxValue="{Binding TargetCalories}"/>
         </VerticalStackLayout>
     </ScrollView>
 

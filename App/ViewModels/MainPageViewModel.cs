@@ -1,6 +1,9 @@
-﻿using ApplicationServices.DailySummary;
+﻿using ApplicationLibrary.TrackingService;
+using ApplicationServices.DailySummary;
 using ApplicationServices.EventRouting.Events.EntryLoggerEvents;
 using ApplicationServices.EventRouting.Services;
+using GalaSoft.MvvmLight.Command;
+using System.Windows.Input;
 
 namespace App.ViewModels
 {
@@ -8,6 +11,7 @@ namespace App.ViewModels
     {
         private readonly IEventBus _eventBus;
         private readonly IDailySummaryService _dailySummaryService;
+        private readonly ITrackingService _trackingService;
 
         private DailySummary _dailySummary;
         public DailySummary Summary
@@ -20,6 +24,7 @@ namespace App.ViewModels
                 OnPropertyChanged(nameof(CaloriesConsumed));
                 OnPropertyChanged(nameof(CaloriesBurned));
                 OnPropertyChanged(nameof(NetCalories));
+                OnPropertyChanged(nameof(TargetCalories));
             }
         }
 
@@ -33,11 +38,17 @@ namespace App.ViewModels
         public int CaloriesConsumed => Summary?.CaloriesConsumed ?? 0;
         public int CaloriesBurned => Summary?.CaloriesBurned ?? 0;
         public int NetCalories => Summary?.NetCalories ?? 0;
+        public int TargetCalories => Summary?.CalorieTarget ?? 1000;
 
-        public MainPageViewModel(IEventBus eventBus, IDailySummaryService dailySummaryService)
+        public ICommand LogIntakeCommand { get; }
+
+        public MainPageViewModel(IEventBus eventBus, IDailySummaryService dailySummaryService,ITrackingService trackingService)
         {
             _eventBus = eventBus;
             _dailySummaryService = dailySummaryService;
+            _trackingService = trackingService;
+
+            LogIntakeCommand = new RelayCommand(async()=> await LogIntake(100));
         }
 
         private void SubscribeToEvents()
@@ -57,6 +68,11 @@ namespace App.ViewModels
             {
                 IsLoading = false;
             }
+        }
+
+        public async Task LogIntake(decimal calories)
+        {
+            await _trackingService.AddIntakeEntry(calories);
         }
     }
 }

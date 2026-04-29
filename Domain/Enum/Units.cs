@@ -4,10 +4,16 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace Infrastructure.Services.WebServices
+namespace Domain.Enum
 {
-    internal class OFFProduct
+    public enum Units
     {
-
+        g,
+        kg,
+        ml,
+        cl,
+        l,
+        oz,
+        lbs
     }
 }

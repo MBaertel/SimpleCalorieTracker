@@ -1,13 +1,15 @@
 ﻿using Infrastructure.Persistence;
 using Infrastructure.Services.Repositories;
 using Infrastructure.Services.Repositories.EF;
-using Infrastructure.Services.WebServices;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Http;
 using ApplicationServices.DailySummary;
 using App.ViewModels;
 using ApplicationServices.EventRouting.Services;
+using Infrastructure.Services.WebServices.OpenFoodFacts;
+using ApplicationLibrary.Scheduling;
+using ApplicationLibrary.TrackingService;
 
 namespace App
 {
@@ -29,15 +31,17 @@ namespace App
                 options.UseSqlite("Filename=app.db");
             });
 
-            builder.Services.AddHttpClient<DefaultOFFClient>();
+            builder.Services.AddHttpClient<StagingOFFClient>();
 
             builder.Services.AddScoped<IConsumableRepository, EFConsumableRepository>();
             builder.Services.AddScoped<IScheduleRespository, EFScheduleRepository>();
             builder.Services.AddScoped<ITrackingRepository, EFTrackingRepository>();
-            builder.Services.AddScoped<IOpenFoodFactsClient, DefaultOFFClient>();
+            builder.Services.AddScoped<IOpenFoodFactsClient, StagingOFFClient>();
 
             builder.Services.AddScoped<IEventBus, AsyncEventBus>();
             builder.Services.AddScoped<IDailySummaryService,DailySummaryService>();
+            builder.Services.AddScoped<IScheduleService,MockScheduleService>();
+            builder.Services.AddScoped<ITrackingService, DefaultTrackingService>();
 
             builder.Services.AddTransient<MainPageViewModel>();
             builder.Services.AddTransient<MainPage>();

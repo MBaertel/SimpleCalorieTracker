@@ -10,6 +10,7 @@ namespace ApplicationServices.DailySummary
     {
         public int CaloriesConsumed { get; set; }
         public int CaloriesBurned { get; set; }
+        public int CalorieTarget { get; set; }
         public int NetCalories => CaloriesConsumed - CaloriesBurned;
     }
 }
