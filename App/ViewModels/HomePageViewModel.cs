@@ -7,7 +7,7 @@ using System.Windows.Input;
 
 namespace App.ViewModels
 {
-    public class MainPageViewModel : ViewModelBase
+    public class HomePageViewModel : ViewModelBase
     {
         private readonly IEventBus _eventBus;
         private readonly IDailySummaryService _dailySummaryService;
@@ -42,7 +42,7 @@ namespace App.ViewModels
 
         public ICommand LogIntakeCommand { get; }
 
-        public MainPageViewModel(IEventBus eventBus, IDailySummaryService dailySummaryService,ITrackingService trackingService)
+        public HomePageViewModel(IEventBus eventBus, IDailySummaryService dailySummaryService,ITrackingService trackingService)
         {
             _eventBus = eventBus;
             _dailySummaryService = dailySummaryService;

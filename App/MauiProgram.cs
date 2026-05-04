@@ -1,4 +1,5 @@
-﻿using App.ViewModels;
+﻿using App.Pages;
+using App.ViewModels;
 using ApplicationLibrary.Scheduling;
 using ApplicationLibrary.TrackingService;
 using ApplicationServices.DailySummary;
@@ -47,10 +48,14 @@ namespace App
             builder.Services.AddScoped<IScheduleService,MockScheduleService>();
             builder.Services.AddScoped<ITrackingService, DefaultTrackingService>();
 
-            builder.Services.AddTransient<MainPageViewModel>();
-            builder.Services.AddTransient<MainPage>();
+            builder.Services.AddTransient<HomePageViewModel>();
+            builder.Services.AddTransient<StatsPageViewModel>();
+            
+            builder.Services.AddTransient<HomePage>();
+            builder.Services.AddTransient<StatsPage>();
 
-            Routing.RegisterRoute(nameof(MainPage), typeof(MainPage));
+            Routing.RegisterRoute(nameof(HomePage), typeof(HomePage));
+            Routing.RegisterRoute(nameof(StatsPage), typeof(StatsPage));
 #if DEBUG
             builder.Logging.AddDebug();
 #endif
