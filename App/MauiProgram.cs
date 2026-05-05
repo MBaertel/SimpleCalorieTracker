@@ -1,5 +1,6 @@
 ﻿using App.Pages;
 using App.ViewModels;
+using ApplicationLibrary.Navigation;
 using ApplicationLibrary.Scheduling;
 using ApplicationLibrary.TrackingService;
 using ApplicationServices.DailySummary;
@@ -47,26 +48,38 @@ namespace App
             builder.Services.AddScoped<IDailySummaryService,DailySummaryService>();
             builder.Services.AddScoped<IScheduleService,MockScheduleService>();
             builder.Services.AddScoped<ITrackingService, DefaultTrackingService>();
+            builder.Services.AddScoped<INavigationService, NavigationService>();
 
             builder.Services.AddTransient<HomePageViewModel>();
             builder.Services.AddTransient<StatsPageViewModel>();
-            
-            builder.Services.AddTransient<HomePage>();
-            builder.Services.AddTransient<StatsPage>();
 
-            Routing.RegisterRoute(nameof(HomePage), typeof(HomePage));
-            Routing.RegisterRoute(nameof(StatsPage), typeof(StatsPage));
+            builder.Services.AddTransient<AppFramePage>();
+            builder.Services.AddTransient<ITabPage,HomePage>();
+            builder.Services.AddTransient<ITabPage,StatsPage>();
+
 #if DEBUG
             builder.Logging.AddDebug();
 #endif
 
             var app = builder.Build();
 
+            //Init Database
             using(var scope = app.Services.CreateScope())
             {
                 var context = app.Services.GetRequiredService<CalorieDbContext>();
                 context.Database.EnsureCreated();
             }
+
+            //Register Routes
+            using (var scope = app.Services.CreateScope())
+            {
+                var tabPages = app.Services.GetServices<ITabPage>();
+                foreach (var page in tabPages)
+                {
+                    page.Register();
+                }
+            }
+
 
             return app;
         }

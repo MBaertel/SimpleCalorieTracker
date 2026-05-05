@@ -2,14 +2,19 @@
 {
     public partial class App : Application
     {
-        public App()
+        private readonly IServiceProvider _serviceProvider;
+        public IServiceProvider Services => _serviceProvider;
+
+        public App(IServiceProvider serviceProvider)
         {
+            _serviceProvider = serviceProvider;
             InitializeComponent();
         }
 
         protected override Window CreateWindow(IActivationState? activationState)
         {
-            return new Window(new AppShell());
+            var appFrame = _serviceProvider.GetRequiredService<AppFramePage>();
+            return new Window(appFrame);
         }
     }
 }

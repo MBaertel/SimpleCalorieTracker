@@ -1,6 +1,9 @@
-using App.Types;
+using ApplicationLibrary.Navigation;
 using ApplicationLibrary.Utils;
+using ApplicationServices.Utils;
 using BindableGenerators;
+using System.Collections.ObjectModel;
+using System.Windows.Input;
 
 namespace App.Controls;
 
@@ -11,14 +14,7 @@ public partial class NavigationBar : ContentView
             nameof(TabTemplate),
             typeof(DataTemplate),
             typeof(NavigationBar),
-            default(DataTemplate));
-
-    public static readonly BindableProperty FabTemplateProperty =
-        BindableProperty.Create(
-            nameof(FabTemplate),
-            typeof(DataTemplate),
-            typeof(NavigationBar),
-            default(DataTemplate));
+            null);
 
     public static readonly BindableProperty FabIndexProperty =
         BindableProperty.Create(
@@ -35,24 +31,18 @@ public partial class NavigationBar : ContentView
             new List<NavTab>(),
             propertyChanged: OnNavStructureChanged);
 
-    public static readonly BindableProperty FabProperty =
+    public static readonly BindableProperty SelectedTabProperty =
         BindableProperty.Create(
-            nameof(Fab),
-            typeof(NavFab),
+            nameof(Tabs),
+            typeof(NavTab),
             typeof(NavigationBar),
-            default(NavFab),
-            propertyChanged: OnNavStructureChanged);
+            null,
+            propertyChanged: OnSelectedTabChanged);
 
     public DataTemplate TabTemplate
     {
         get => (DataTemplate)GetValue(TabTemplateProperty);
         set => SetValue(TabTemplateProperty, value);
-    }
-
-    public DataTemplate FabTemplate
-    {
-        get => (DataTemplate)GetValue(FabTemplateProperty);
-        set => SetValue(FabTemplateProperty, value);
     }
 
     public int? FabIndex
@@ -67,57 +57,65 @@ public partial class NavigationBar : ContentView
         set => SetValue(TabsProperty, value);
     }
 
-    public NavFab Fab
+    public NavTab SelectedTab
     {
-        get => (NavFab)GetValue(FabProperty);
-        set => SetValue(FabProperty, value);
+        get => (NavTab)GetValue(SelectedTabProperty);
+        set => SetValue(SelectedTabProperty,value);
     }
 
-    [BindableProperty]
-    public Color BackgroundColor { get; set; } = Color.FromArgb("#000000");
+    public ICommand NavigateCommand { get; }
 
-    public IEnumerable<NavItem> Items => BuildItems();
+    public event EventHandler<NavTab> SelectedTabChanged;
 
+    public ObservableCollection<NavTab> TabsLeft { get; set; } = new();
+    public ObservableCollection<NavTab> TabsRight { get; set; } = new();
 
     public NavigationBar()
 	{
-        this.Resources.Add("TemplateSelector", new LambdaTemplateSelector((x,y) =>
+        this.Resources.AddConverter<double, double>("BarHeightConverter", x => x * 0.7);
+
+        NavigateCommand = new RelayCommand(x =>
         {
-            if (x.GetType() == typeof(NavTab))
-                return TabTemplate;
-            else
-                return FabTemplate;
-        }));
+            SelectedTab = (NavTab)x;
+        });
 
 		InitializeComponent();
+        BuildTabLayout();
 	}
+
+    private void BuildTabLayout()
+    {
+        TabsLeft.Clear();
+        TabsRight.Clear();
+
+        var finalFabIndex = FabIndex.HasValue
+            ? FabIndex.Value
+            : Math.Max(Tabs.Count / 2,0);
+
+        var left = Tabs.Take(finalFabIndex);
+        var right = Tabs.Skip(finalFabIndex)
+            .Take(Tabs.Count - finalFabIndex);
+
+        TabsLeft.AddRange(left);
+        TabsRight.AddRange(right);
+    }
 
     protected override void OnParentSet()
     {
         base.OnParentSet();
 
-        if (TabTemplate == null)
-            TabTemplate = (DataTemplate)Resources["DefaultTabTemplate"];
-
-        if (FabTemplate == null)
-            FabTemplate = (DataTemplate)Resources["DefaultFabTemplate"];
-    }
-
-    private IEnumerable<NavItem> BuildItems()
-    {
-        var items = new List<NavItem>();
-        if(Tabs != null)
-            items.AddRange(Tabs);
-
-        if (Fab != null)
-            items.Insert(FabIndex ?? items.Count / 2, Fab);
-
-        return items;
+        TabTemplate = TabTemplate ?? (DataTemplate)Resources["DefaultTabTemplate"];
     }
 
     private static void OnNavStructureChanged(BindableObject bindable,object oldValue, object newValue)
     {
         var control = (NavigationBar)bindable;
-        control.OnPropertyChanged(nameof(Items));
+        control.BuildTabLayout();
+    }
+
+    private static void OnSelectedTabChanged(BindableObject bindable,object oldValue,object newValue)
+    {
+        var control = (NavigationBar)bindable;
+        control.SelectedTabChanged?.Invoke(control, (NavTab)newValue);
     }
 }
