@@ -54,8 +54,10 @@ namespace App
             builder.Services.AddTransient<StatsPageViewModel>();
 
             builder.Services.AddTransient<AppFramePage>();
-            builder.Services.AddTransient<ITabPage,HomePage>();
-            builder.Services.AddTransient<ITabPage,StatsPage>();
+            builder.Services.AddTransient<ITabPage, HomePage>();
+            builder.Services.AddTransient<ITabPage, StatsPage>();
+            builder.Services.AddTransient<ITabPage, FoodPage>();
+            builder.Services.AddTransient<ITabPage, SettingsPage>();
 
 #if DEBUG
             builder.Logging.AddDebug();

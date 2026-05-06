@@ -2,9 +2,9 @@ using ApplicationLibrary.Navigation;
 
 namespace App.Pages;
 
-public partial class SettingsPage : ContentView
+public partial class SettingsPage : ContentView, ITabPage
 {
-    public NavTab TabInformation { get; } = new NavTab("Settings", "Settings", "settings.png", 0);
+    public NavTab TabInformation { get; } = new NavTab("Settings", "Settings", "settings.png", 3);
     public void Register() => Routing.RegisterRoute(TabInformation.Route, typeof(FoodPage));
     public SettingsPage()
 	{
