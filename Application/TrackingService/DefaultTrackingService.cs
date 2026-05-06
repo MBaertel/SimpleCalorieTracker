@@ -1,5 +1,6 @@
 ﻿using ApplicationServices.EventRouting.Events.EntryLoggerEvents;
 using ApplicationServices.EventRouting.Services;
+using ApplicationServices.Utils;
 using Domain.Foods;
 using Domain.Tracking;
 using Infrastructure.Services.Repositories;
@@ -51,6 +52,23 @@ namespace ApplicationLibrary.TrackingService
             if (!success) return;
 
             await _eventBus.PublishAsync(new IntakeLogged(entry));
+        }
+
+        public async Task<IEnumerable<TimeSeriesEntry>> GetTimeSeriesEntries(DateTime date)
+        {
+            var start = date.StartOfDay();
+            var end = date.EndOfDay();
+
+            var intakeEntries = await _trackingRepository.GetIntakeEntries(start, end);
+            var excersizeEntries = await _trackingRepository.GetExcersizeEntries(start, end);
+            var weightEntries = await _trackingRepository.GetWeightEntries(start, end);
+
+            var entries = intakeEntries.Cast<TimeSeriesEntry>()
+                .Concat(excersizeEntries.Cast<TimeSeriesEntry>())
+                .Concat(weightEntries.Cast<TimeSeriesEntry>())
+                .OrderBy(x => x.Timestamp);
+
+            return entries;
         }
     }
 }

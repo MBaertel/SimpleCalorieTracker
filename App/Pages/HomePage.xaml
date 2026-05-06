@@ -10,7 +10,17 @@
 
             <controls:ArcProgressBar 
                 Value="{Binding NetCalories}"
-                MaxValue="{Binding TargetCalories}"/>
+                MaxValue="{Binding TargetCalories}"
+                Margin="10"/>
+            <CollectionView ItemsSource="{Binding CalorieEvents}">
+                <CollectionView.ItemTemplate>
+                    <DataTemplate>
+                        <Label Text="{Binding Timestamp}"/>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+            <ImageButton Source="add_circle.png"
+                         Command="{Binding LogIntakeCommand}"/>
         </VerticalStackLayout>
     </ScrollView>
 

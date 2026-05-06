@@ -16,5 +16,11 @@ namespace ApplicationServices.Utils
                 collection.Add(item);
             }
         }
+
+        public static void Replace<T>(this ObservableCollection<T> collection,IEnumerable<T> items)
+        {
+            collection.Clear();
+            collection.AddRange(items);
+        }
     }
 }

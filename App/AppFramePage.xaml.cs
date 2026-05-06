@@ -29,7 +29,7 @@ public partial class AppFramePage : ContentPage
 
 		if(Tabs.Any())
 		{
-			var first = Tabs.First();
+			var first = Tabs.Skip(1).First();
 			_ = _navigationService.NavigateAsync(first.Route);
 		}
 	}

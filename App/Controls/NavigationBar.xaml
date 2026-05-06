@@ -11,7 +11,8 @@
                          Margin="5,5,5,5"
                          Aspect="AspectFit"
                          VerticalOptions="Center"
-                         HorizontalOptions="Center"/>
+                         HorizontalOptions="Center"
+                         Background="Transparent"/>
         </DataTemplate>
     </ContentView.Resources>
     <Grid x:Name="NavGrid"
@@ -30,7 +31,8 @@
         <ImageButton Grid.Column="1"
                      Source="add_circle.png"
                      Margin="10,0,10,0"
-                     Aspect="AspectFit"/>
+                     Aspect="AspectFit"
+                     Background="Transparent"/>
         <FlexLayout Grid.Column="2"
                     Direction="Row"
                     AlignItems="Center"
