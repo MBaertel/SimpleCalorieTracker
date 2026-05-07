@@ -1,0 +1,8 @@
+<Solution>
+  <Project Path="CalorieTracker.Application/CalorieTracker.Application.csproj" />
+  <Project Path="CalorieTracker.Domain/CalorieTracker.Domain.csproj" />
+  <Project Path="CalorieTracker.E2E.Tests/CalorieTracker.E2E.Tests.csproj" />
+  <Project Path="CalorieTracker.Infrastructure/CalorieTracker.Infrastructure.csproj" />
+  <Project Path="CalorieTracker.Integration.Tests/CalorieTracker.Integration.Tests.csproj" />
+  <Project Path="CalorieTracker.Unit.Tests/CalorieTracker.Unit.Tests.csproj" />
+</Solution>
