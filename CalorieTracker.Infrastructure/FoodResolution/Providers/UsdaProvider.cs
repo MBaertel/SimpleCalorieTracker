@@ -1,0 +1,83 @@
+using System.Net.Http.Json;
+using System.Text.Json.Serialization;
+using CalorieTracker.Domain.Types;
+
+namespace CalorieTracker.Infrastructure.FoodResolution.Providers;
+
+public class UsdaProvider : IFoodProvider
+{
+    private readonly HttpClient _http;
+    private readonly string _apiKey;
+    private const string BaseUrl = "https://api.nal.usda.gov/fdc/v1";
+
+    public string Name => "USDA";
+
+    public UsdaProvider(HttpClient http)
+    {
+        _http   = http;
+        _apiKey = Environment.GetEnvironmentVariable("USDA_API_KEY") ?? string.Empty;
+    }
+
+    public async Task<FoodResolutionResult?> ResolveAsync(FoodQuery query, CancellationToken ct)
+    {
+        if (query.Barcode is not null) return await ByBarcodeAsync(query.Barcode, ct);
+        if (query.Name    is not null) return await ByNameAsync(query.Name, ct);
+        return null;
+    }
+
+    private async Task<FoodResolutionResult?> ByBarcodeAsync(string barcode, CancellationToken ct)
+    {
+        var url  = $"{BaseUrl}/foods/search?api_key={_apiKey}" +
+                   $"&query={barcode}&dataType=Branded&pageSize=1";
+        var resp = await _http.GetFromJsonAsync<UsdaSearchResponse>(url, ct);
+        var food = resp?.Foods?.FirstOrDefault(f => f.GtinUpc == barcode)
+                   ?? resp?.Foods?.FirstOrDefault();
+        return food is null ? null : Map(food, barcode);
+    }
+
+    private async Task<FoodResolutionResult?> ByNameAsync(string name, CancellationToken ct)
+    {
+        var url  = $"{BaseUrl}/foods/search?api_key={_apiKey}" +
+                   $"&query={Uri.EscapeDataString(name)}&pageSize=1";
+        var resp = await _http.GetFromJsonAsync<UsdaSearchResponse>(url, ct);
+        var food = resp?.Foods?.FirstOrDefault();
+        return food is null ? null : Map(food, null);
+    }
+
+    private static FoodResolutionResult Map(UsdaFood food, string? barcode)
+    {
+        double Get(string nutrientName) =>
+            food.FoodNutrients?.FirstOrDefault(n => n.NutrientName == nutrientName)?.Value ?? 0;
+
+        return new FoodResolutionResult(
+            Name:           food.Description,
+            Nutrition:      new Nutrition(
+                calories: (decimal)Get("Energy"),
+                protein:  (decimal)Get("Protein"),
+                carbs:    (decimal)Get("Carbohydrate, by difference"),
+                fat:      (decimal)Get("Total lipid (fat)"),
+                sugar:    (decimal)Get("Sugars, total including NLEA"),
+                salt:     0,
+                fiber:    (decimal)Get("Fiber, total dietary")),
+            Barcode:        barcode,
+            SourceProvider: "USDA",
+            ResolvedAt:     DateTimeOffset.UtcNow);
+    }
+
+    private record UsdaSearchResponse(
+        [property: JsonPropertyName("foods")] IReadOnlyList<UsdaFood>? Foods
+    );
+
+    private record UsdaFood(
+        [property: JsonPropertyName("fdcId")]          int                       FdcId,
+        [property: JsonPropertyName("description")]    string                    Description,
+        [property: JsonPropertyName("brandOwner")]     string?                   BrandOwner,
+        [property: JsonPropertyName("gtinUpc")]        string?                   GtinUpc,
+        [property: JsonPropertyName("foodNutrients")]  IReadOnlyList<UsdaNutrient>? FoodNutrients
+    );
+
+    private record UsdaNutrient(
+        [property: JsonPropertyName("nutrientName")] string NutrientName,
+        [property: JsonPropertyName("value")]        double Value
+    );
+}
