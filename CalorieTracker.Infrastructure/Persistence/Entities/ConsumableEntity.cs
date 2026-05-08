@@ -25,7 +25,7 @@ internal class ConsumableEntity
         };
 
     private Food ToFood() =>
-        new(Id, Name, Description, ImageUri, Nutrition!.ToDomain(), Barcode);
+        new(Id, Name, Description, Nutrition!.ToDomain(), Barcode);
 
     private async Task<Meal> ToMeal(IConsumableRepository repository,
                                     CancellationToken ct)
@@ -34,6 +34,6 @@ internal class ConsumableEntity
         foreach (var entity in IngredientEntities)
             ingredients.Add(await entity.ToDomain(repository, ct));
 
-        return new Meal(Id, Name, Description, ImageUri, ingredients);
+        return new Meal(Id, Name, Description, ingredients);
     }
 }

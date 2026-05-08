@@ -6,9 +6,9 @@ public class Meal : Consumable
 {
     public List<Ingredient> Ingredients { get; private set; }
 
-    public Meal(Guid id, string name, string? description, string imageUri,
+    public Meal(Guid id, string name, string? description,
                 IEnumerable<Ingredient>? ingredients = null)
-        : base(id, name, description, imageUri)
+        : base(id, name, description)
     {
         Ingredients = ingredients?.ToList() ?? [];
     }

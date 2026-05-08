@@ -1,11 +1,10 @@
+using CalorieTracker.Domain.Foods;
 using CalorieTracker.Domain.Types;
 
 namespace CalorieTracker.Infrastructure.FoodResolution;
 
 public record FoodResolutionResult(
-    string Name,
-    Nutrition Nutrition,
-    string? Barcode,
+    Consumable Consumable,
     string SourceProvider,
     DateTimeOffset ResolvedAt
 );

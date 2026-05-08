@@ -7,9 +7,9 @@ public class Food : Consumable
     public Nutrition NutritionPer100g { get; set; }
     public string?   Barcode          { get; set; }
 
-    public Food(Guid id, string name, string? description, string imageUri,
+    public Food(Guid id, string name, string? description,
                 Nutrition nutritionPer100g, string? barcode = null)
-        : base(id, name, description, imageUri)
+        : base(id, name, description)
     {
         NutritionPer100g = nutritionPer100g;
         Barcode          = barcode;

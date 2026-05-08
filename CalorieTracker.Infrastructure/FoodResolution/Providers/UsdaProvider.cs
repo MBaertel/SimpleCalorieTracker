@@ -1,5 +1,6 @@
 using System.Net.Http.Json;
 using System.Text.Json.Serialization;
+using CalorieTracker.Domain.Foods;
 using CalorieTracker.Domain.Types;
 
 namespace CalorieTracker.Infrastructure.FoodResolution.Providers;
@@ -11,6 +12,7 @@ public class UsdaProvider : IFoodProvider
     private const string BaseUrl = "https://api.nal.usda.gov/fdc/v1";
 
     public string Name => "USDA";
+    public int Priority => 80;
 
     public UsdaProvider(HttpClient http)
     {
@@ -32,7 +34,10 @@ public class UsdaProvider : IFoodProvider
         var resp = await _http.GetFromJsonAsync<UsdaSearchResponse>(url, ct);
         var food = resp?.Foods?.FirstOrDefault(f => f.GtinUpc == barcode)
                    ?? resp?.Foods?.FirstOrDefault();
-        return food is null ? null : Map(food, barcode);
+        if (food == null) return null;
+        var consumable = Map(food, barcode);
+
+        return (new FoodResolutionResult(consumable, Name, DateTimeOffset.Now));
     }
 
     private async Task<FoodResolutionResult?> ByNameAsync(string name, CancellationToken ct)
@@ -41,27 +46,36 @@ public class UsdaProvider : IFoodProvider
                    $"&query={Uri.EscapeDataString(name)}&pageSize=1";
         var resp = await _http.GetFromJsonAsync<UsdaSearchResponse>(url, ct);
         var food = resp?.Foods?.FirstOrDefault();
-        return food is null ? null : Map(food, null);
+        if (food == null) return null;
+        var consumable = Map(food, null);
+
+        return (new FoodResolutionResult(consumable, Name, DateTimeOffset.Now));
     }
 
-    private static FoodResolutionResult Map(UsdaFood food, string? barcode)
+    private static Consumable Map(UsdaFood food, string? barcode)
     {
         double Get(string nutrientName) =>
             food.FoodNutrients?.FirstOrDefault(n => n.NutrientName == nutrientName)?.Value ?? 0;
 
-        return new FoodResolutionResult(
-            Name:           food.Description,
-            Nutrition:      new Nutrition(
-                calories: (decimal)Get("Energy"),
-                protein:  (decimal)Get("Protein"),
-                carbs:    (decimal)Get("Carbohydrate, by difference"),
-                fat:      (decimal)Get("Total lipid (fat)"),
-                sugar:    (decimal)Get("Sugars, total including NLEA"),
-                salt:     0,
-                fiber:    (decimal)Get("Fiber, total dietary")),
-            Barcode:        barcode,
-            SourceProvider: "USDA",
-            ResolvedAt:     DateTimeOffset.UtcNow);
+        var nutrition = new Nutrition(
+            calories: (decimal)Get("Energy"),
+            protein: (decimal)Get("Protein"),
+            carbs: (decimal)Get("Carbohydrate, by difference"),
+            fat: (decimal)Get("Total lipid (fat)"),
+            sugar: (decimal)Get("Sugars, total including NLEA"),
+            salt: 0,
+            fiber: (decimal)Get("Fiber, total dietary"));
+
+        return new Food(
+            Guid.NewGuid(),
+            food.Description,
+            null,
+            nutrition,
+            barcode
+        )
+        {
+            Source = "USDA"
+        };
     }
 
     private record UsdaSearchResponse(

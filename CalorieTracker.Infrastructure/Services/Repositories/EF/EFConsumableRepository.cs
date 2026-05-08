@@ -30,13 +30,13 @@ public class EFConsumableRepository(CalorieDbContext db) : IConsumableRepository
         return entity is null ? null : await entity.ToDomain(this, ct);
     }
 
-    public async Task<IReadOnlyList<Consumable>> SearchAsync(string query, CancellationToken ct = default)
+    public async Task<IReadOnlyList<Consumable>> SearchAsync(string name, CancellationToken ct = default)
     {
         var entities = await db.Consumables
             .Include(x => x.Nutrition)
             .Include(x => x.IngredientEntities)
             .AsNoTracking()
-            .Where(x => Microsoft.EntityFrameworkCore.EF.Functions.Like(x.Name, $"%{query}%"))
+            .Where(x => Microsoft.EntityFrameworkCore.EF.Functions.Like(x.Name, $"%{name}%"))
             .ToListAsync(ct);
 
         var result = new List<Consumable>(entities.Count);

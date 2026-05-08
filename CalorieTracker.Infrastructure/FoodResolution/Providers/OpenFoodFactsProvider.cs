@@ -1,5 +1,6 @@
 using System.Net.Http.Json;
 using System.Text.Json.Serialization;
+using CalorieTracker.Domain.Foods;
 using CalorieTracker.Domain.Types;
 
 namespace CalorieTracker.Infrastructure.FoodResolution.Providers;
@@ -9,6 +10,7 @@ public class OpenFoodFactsProvider : IFoodProvider
     private readonly HttpClient _http;
 
     public string Name => "OpenFoodFacts";
+    public int Priority => 70;
 
     public OpenFoodFactsProvider(HttpClient http)
     {
@@ -19,8 +21,7 @@ public class OpenFoodFactsProvider : IFoodProvider
 
     public async Task<FoodResolutionResult?> ResolveAsync(FoodQuery query, CancellationToken ct)
     {
-        if (query.Barcode is not null) return await ByBarcodeAsync(query.Barcode, ct);
-        if (query.Name    is not null) return await ByNameAsync(query.Name, ct);
+        if (!string.IsNullOrWhiteSpace(query.Barcode)) return await ByBarcodeAsync(query.Barcode, ct);
         return null;
     }
 
@@ -31,38 +32,35 @@ public class OpenFoodFactsProvider : IFoodProvider
 
         var response = await _http.GetFromJsonAsync<OffBarcodeResponse>(url, ct);
         if (response?.Status != 1 || response.Product is null) return null;
-        return Map(response.Product, barcode);
+        var food = Map(response.Product, barcode);
+        if (food == null) return null;
+
+        return new FoodResolutionResult(food,Name,DateTimeOffset.Now);
     }
 
-    private async Task<FoodResolutionResult?> ByNameAsync(string name, CancellationToken ct)
-    {
-        var url = "https://world.openfoodfacts.org/cgi/search.pl" +
-                  $"?search_terms={Uri.EscapeDataString(name)}&json=1&page_size=1" +
-                  "&fields=product_name,nutriments,code";
-
-        var response = await _http.GetFromJsonAsync<OffSearchResponse>(url, ct);
-        var product  = response?.Products?.FirstOrDefault();
-        if (product is null) return null;
-        return Map(product, product.Code);
-    }
-
-    private static FoodResolutionResult? Map(OffProduct product, string? barcode)
+    private static Consumable? Map(OffProduct product, string barcode)
     {
         if (string.IsNullOrWhiteSpace(product.ProductName)) return null;
         var n = product.Nutriments;
-        return new FoodResolutionResult(
-            Name:           product.ProductName,
-            Nutrition:      new Nutrition(
-                calories: (decimal)(n?.Kcal    ?? 0),
-                protein:  (decimal)(n?.Protein ?? 0),
-                carbs:    (decimal)(n?.Carbs   ?? 0),
-                fat:      (decimal)(n?.Fat     ?? 0),
-                sugar:    (decimal)(n?.Sugar   ?? 0),
-                salt:     (decimal)(n?.Salt    ?? 0),
-                fiber:    (decimal)(n?.Fiber   ?? 0)),
-            Barcode:        barcode,
-            SourceProvider: "OpenFoodFacts",
-            ResolvedAt:     DateTimeOffset.UtcNow);
+        var nutrition = new Nutrition(
+                calories: (decimal)(n?.Kcal ?? 0),
+                protein: (decimal)(n?.Protein ?? 0),
+                carbs: (decimal)(n?.Carbs ?? 0),
+                fat: (decimal)(n?.Fat ?? 0),
+                sugar: (decimal)(n?.Sugar ?? 0),
+                salt: (decimal)(n?.Salt ?? 0),
+                fiber: (decimal)(n?.Fiber ?? 0));
+
+        return new Food(
+            Guid.NewGuid(),
+            product.ProductName,
+            null,
+            nutrition,
+            barcode)
+        { 
+            Source = "OpenFoodFacts",
+            ImageUri = product.ImageUrl,
+        };
     }
 
     private record OffBarcodeResponse(
@@ -75,8 +73,9 @@ public class OpenFoodFactsProvider : IFoodProvider
     );
 
     private record OffProduct(
-        [property: JsonPropertyName("product_name")] string?       ProductName,
-        [property: JsonPropertyName("code")]         string?       Code,
+        [property: JsonPropertyName("product_name")] string?        ProductName,
+        [property: JsonPropertyName("code")]         string?        Code,
+        [property: JsonPropertyName("image_url")]    string?        ImageUrl,
         [property: JsonPropertyName("nutriments")]   OffNutriments? Nutriments
     );
 

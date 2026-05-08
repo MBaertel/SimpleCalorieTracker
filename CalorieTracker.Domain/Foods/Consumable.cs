@@ -7,14 +7,14 @@ public abstract class Consumable
     public Guid    Id          { get; protected set; }
     public string  Name        { get; set; }
     public string? Description { get; set; }
-    public string  ImageUri    { get; protected set; }
+    public string? ImageUri    { get; set; }
+    public string? Source      { get;  set; }
 
-    protected Consumable(Guid id, string name, string? description, string imageUri)
+    protected Consumable(Guid id, string name, string? description)
     {
         Id          = id;
         Name        = name;
         Description = description;
-        ImageUri    = imageUri;
     }
 
     public abstract Nutrition GetNutrition(decimal grams);

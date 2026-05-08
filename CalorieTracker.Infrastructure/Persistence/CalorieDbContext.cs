@@ -19,7 +19,6 @@ public class CalorieDbContext(DbContextOptions<CalorieDbContext> options) : DbCo
     internal DbSet<IntakeEntry>      IntakeEntries   => Set<IntakeEntry>();
     internal DbSet<ExerciseEntry>    ExerciseEntries => Set<ExerciseEntry>();
     internal DbSet<WeightEntry>        WeightEntries => Set<WeightEntry>();
-    internal DbSet<ResolvedFoodEntity> ResolvedFoods => Set<ResolvedFoodEntity>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -29,7 +28,6 @@ public class CalorieDbContext(DbContextOptions<CalorieDbContext> options) : DbCo
         ConfigureIngredients(modelBuilder);
         ConfigureSchedules(modelBuilder);
         ConfigureTimeSeries(modelBuilder);
-        ConfigureResolvedFoods(modelBuilder);
     }
 
     private static void ConfigureConsumables(ModelBuilder mb)
@@ -126,19 +124,6 @@ public class CalorieDbContext(DbContextOptions<CalorieDbContext> options) : DbCo
             e.HasKey(x => x.Timestamp);
             e.Property(x => x.WeightKg).IsRequired();
             e.HasIndex(x => x.Timestamp);
-        });
-    }
-
-    private static void ConfigureResolvedFoods(ModelBuilder mb)
-    {
-        mb.Entity<ResolvedFoodEntity>(e =>
-        {
-            e.ToTable("ResolvedFoods");
-            e.HasKey(x => x.Id);
-            e.Property(x => x.QueryKey).IsRequired().HasMaxLength(500);
-            e.Property(x => x.ResultJson).IsRequired();
-            e.HasIndex(x => x.QueryKey);
-            e.HasIndex(x => x.ExpiresAt);
         });
     }
 }

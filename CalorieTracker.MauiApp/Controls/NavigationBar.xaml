@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:local="clr-namespace:App.Controls"
+             x:Class="App.Controls.NavigationBar">
+    <ContentView.Resources>
+        <DataTemplate x:Key="DefaultTabTemplate">
+            <ImageButton Source="{Binding Icon}"
+                         Command="{Binding NavigateCommand, Source={RelativeSource AncestorType={x:Type local:NavigationBar}}}"
+                         CommandParameter="{Binding}"
+                         Margin="5,5,5,5"
+                         Aspect="AspectFit"
+                         VerticalOptions="Center"
+                         HorizontalOptions="Center"
+                         Background="Transparent"/>
+        </DataTemplate>
+    </ContentView.Resources>
+    <Grid x:Name="NavGrid"
+          ColumnDefinitions="Auto,Auto,Auto" 
+          RowDefinitions="*"
+          HorizontalOptions="Center"
+          VerticalOptions="Fill">
+        <FlexLayout Grid.Column="0"
+                    Direction="Row"
+                    AlignItems="Center"
+                    AlignContent="Center"
+                    JustifyContent="End"
+                    BindableLayout.ItemsSource="{Binding TabsLeft, Source={RelativeSource AncestorType={x:Type local:NavigationBar}}}"
+                    BindableLayout.ItemTemplate="{Binding TabTemplate, Source={RelativeSource AncestorType={x:Type local:NavigationBar}}}"
+                    HeightRequest="{Binding Source={x:Reference NavGrid}, Path=Height, Converter={StaticResource BarHeightConverter}}"/>
+        <ImageButton Grid.Column="1"
+                     Source="add_circle.png"
+                     Margin="10,0,10,0"
+                     Aspect="AspectFit"
+                     Background="Transparent"/>
+        <FlexLayout Grid.Column="2"
+                    Direction="Row"
+                    AlignItems="Center"
+                    AlignContent="Center"
+                    JustifyContent="Start"
+                    BindableLayout.ItemsSource="{Binding TabsRight, Source={RelativeSource AncestorType={x:Type local:NavigationBar}}}"
+                    BindableLayout.ItemTemplate="{Binding TabTemplate, Source={RelativeSource AncestorType={x:Type local:NavigationBar}}}"
+                    HeightRequest="{Binding Source={x:Reference NavGrid}, Path=Height, Converter={StaticResource BarHeightConverter}}"/>
+    </Grid>
+</ContentView>

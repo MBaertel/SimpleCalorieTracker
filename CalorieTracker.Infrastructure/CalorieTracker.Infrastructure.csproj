@@ -16,7 +16,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\CalorieTracker.Domain\CalorieTracker.Domain.csproj" />
-    <ProjectReference Include="..\CalorieTracker.Application\CalorieTracker.Application.csproj" />
   </ItemGroup>
 
 </Project>

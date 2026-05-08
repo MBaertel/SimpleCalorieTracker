@@ -14,8 +14,14 @@ public class TrackingService(
 {
     public async Task LogIntakeAsync(LogIntakeCommand command, CancellationToken ct = default)
     {
-        var consumable = await consumables.GetByIdAsync(command.ConsumableId, ct);
-        var calories   = consumable?.GetNutrition(command.AmountGrams).Calories;
+        if (command.CaloriesConsumed == null && command.ConsumableId == null) throw new ArgumentNullException("Either CaloriesConsumed or ConsumableId must be set.");
+
+        var calories = command.CaloriesConsumed;
+        if(command.ConsumableId.HasValue)
+        {
+            var consumable = await consumables.GetByIdAsync(command.ConsumableId.Value, ct);
+            calories = consumable?.GetNutrition(command.AmountGrams).Calories;
+        }
 
         var entry = new IntakeEntry
         {
@@ -54,14 +60,14 @@ public class TrackingService(
         await eventBus.PublishAsync(new WeightLogged(entry), ct);
     }
 
-    public async Task<DailySummaryDto> GetDailySummaryAsync(
+    public async Task<DailySummary> GetDailySummaryAsync(
         GetDailySummaryQuery query, CancellationToken ct = default)
     {
         var intakeEntries   = await tracking.GetIntakeForDateAsync(query.Date, ct);
         var exerciseEntries = await tracking.GetExerciseForDateAsync(query.Date, ct);
         var schedule        = await schedules.GetActiveScheduleAsync(ct);
 
-        var entryDtos    = new List<IntakeEntryDto>(intakeEntries.Count);
+        var entries    = new List<TimeSeriesEntry>();
         var totalIntake  = new Nutrition();
 
         foreach (var entry in intakeEntries)
@@ -80,18 +86,18 @@ public class TrackingService(
                 }
             }
 
-            entryDtos.Add(new IntakeEntryDto(
-                entry.Timestamp, entry.ConsumableId, name, entry.AmountGrams, nutrition));
+            entries.Add(entry);
         }
 
         var caloriesBurned = exerciseEntries.Sum(x => x.CaloriesBurned);
+        entries.AddRange(exerciseEntries);
 
-        return new DailySummaryDto(
+        return new DailySummary(
             Date:           query.Date,
             TotalIntake:    totalIntake,
             CaloriesBurned: caloriesBurned,
             NetCalories:    totalIntake.Calories - caloriesBurned,
             Goal:           schedule?.GetDailyGoal(query.Date),
-            Entries:        entryDtos);
+            Entries:        entries);
     }
 }

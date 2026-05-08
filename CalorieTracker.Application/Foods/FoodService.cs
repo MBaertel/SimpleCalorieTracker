@@ -1,11 +1,12 @@
 using CalorieTracker.Domain.Foods;
 using CalorieTracker.Domain.Repositories;
+using CalorieTracker.Infrastructure.FoodResolution;
+using System.Reflection.Metadata.Ecma335;
 
 namespace CalorieTracker.Application.Foods;
 
 public class FoodService(
-    IConsumableRepository consumables,
-    IExternalFoodResolver resolver) : IFoodService
+    IConsumableRepository consumables, IFoodResolver resolver) : IFoodService
 {
     public async Task<IReadOnlyList<FoodResultDto>> SearchAsync(
         SearchFoodsQuery query, CancellationToken ct = default)
@@ -13,16 +14,18 @@ public class FoodService(
         if (query.Barcode is not null)
         {
             var local = await consumables.GetByBarcodeAsync(query.Barcode, ct);
-            if (local is not null) return [ToDto(local)];
+            if (local is not null) return [ToDto(local,false)];
 
-            var external = await resolver.ResolveAsync(query, ct);
-            return external is null ? [] : [external];
+            var external = await resolver.ResolveAsync(new FoodQuery(query.Barcode), ct);
+            return external is null ? [] : [ToDto(external.Consumable,true)];
         }
 
         if (query.Name is not null)
         {
             var results = await consumables.SearchAsync(query.Name, ct);
-            return results.Select(ToDto).ToList();
+            return results.Select(x => ToDto(x,false))
+                .ToList()
+                .AsReadOnly();
         }
 
         return [];
@@ -31,18 +34,18 @@ public class FoodService(
     public async Task<FoodResultDto?> GetByIdAsync(Guid id, CancellationToken ct = default)
     {
         var consumable = await consumables.GetByIdAsync(id, ct);
-        return consumable is null ? null : ToDto(consumable);
+        return consumable is null ? null : ToDto(consumable,false);
     }
 
     public async Task<Guid> AddAsync(AddFoodCommand command, CancellationToken ct = default)
     {
-        var id   = Guid.NewGuid();
-        var food = new Food(id, command.Name, command.Description, string.Empty,
+        var id = Guid.NewGuid();
+        var food = new Food(id, command.Name, command.Description,
                             command.NutritionPer100g, command.Barcode);
         await consumables.AddAsync(food, ct);
         return id;
     }
 
-    private static FoodResultDto ToDto(Consumable c) =>
-        new(c.Id, c.Name, c.Description, c.GetNutrition(100m), (c as Food)?.Barcode);
+    private static FoodResultDto ToDto(Consumable c,bool external) =>
+        new FoodResultDto(c,external);
 }

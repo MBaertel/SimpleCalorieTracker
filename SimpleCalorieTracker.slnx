@@ -4,5 +4,6 @@
   <Project Path="CalorieTracker.E2E.Tests/CalorieTracker.E2E.Tests.csproj" />
   <Project Path="CalorieTracker.Infrastructure/CalorieTracker.Infrastructure.csproj" />
   <Project Path="CalorieTracker.Integration.Tests/CalorieTracker.Integration.Tests.csproj" />
+  <Project Path="CalorieTracker.MauiApp/CalorieTracker.MauiApp.csproj" />
   <Project Path="CalorieTracker.Unit.Tests/CalorieTracker.Unit.Tests.csproj" />
 </Solution>
