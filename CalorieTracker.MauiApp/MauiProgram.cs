@@ -4,6 +4,7 @@ using CalorieTracker.Application.Common;
 using CalorieTracker.Application.Goals;
 using CalorieTracker.Application.Navigation;
 using CalorieTracker.Application.Tracking;
+using CalorieTracker.Application.ViewModels;
 using CalorieTracker.Domain.Repositories;
 using CalorieTracker.Infrastructure.FoodResolution.Providers;
 using CalorieTracker.Infrastructure.Persistence;
