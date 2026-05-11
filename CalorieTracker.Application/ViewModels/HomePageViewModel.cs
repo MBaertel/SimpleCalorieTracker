@@ -34,10 +34,10 @@ public class HomePageViewModel : ViewModelBase
         set => SetProperty(ref _isLoading, value);
     }
 
-    public int CaloriesConsumed => (int) Summary?.TotalIntake.Calories;
-    public int CaloriesBurned => (int) Summary?.CaloriesBurned;
-    public int NetCalories => (int) Summary?.NetCalories;
-    public int TargetCalories => (int) Summary?.Goal.CalorieTarget;
+    public int CaloriesConsumed => (int) (Summary?.TotalIntake.Calories ?? 0);
+    public int CaloriesBurned => (int) (Summary?.CaloriesBurned ?? 0);
+    public int NetCalories => (int) (Summary?.NetCalories ?? 0);
+    public int TargetCalories => (int) (Summary?.Goal?.CalorieTarget ?? 0);
 
     public ObservableCollection<TimeSeriesEntry> CalorieEvents { get; } = new();
 

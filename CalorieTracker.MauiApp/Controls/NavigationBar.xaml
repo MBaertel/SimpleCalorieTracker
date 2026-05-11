@@ -27,7 +27,7 @@
                     JustifyContent="End"
                     BindableLayout.ItemsSource="{Binding TabsLeft, Source={RelativeSource AncestorType={x:Type local:NavigationBar}}}"
                     BindableLayout.ItemTemplate="{Binding TabTemplate, Source={RelativeSource AncestorType={x:Type local:NavigationBar}}}"
-                    HeightRequest="{Binding Source={x:Reference NavGrid}, Path=Height, Converter={StaticResource BarHeightConverter}}"/>
+                    HeightRequest="{Binding Source={x:Reference NavGrid}, Path=Height}"/>
         <ImageButton Grid.Column="1"
                      Source="add_circle.png"
                      Margin="10,0,10,0"
@@ -40,6 +40,6 @@
                     JustifyContent="Start"
                     BindableLayout.ItemsSource="{Binding TabsRight, Source={RelativeSource AncestorType={x:Type local:NavigationBar}}}"
                     BindableLayout.ItemTemplate="{Binding TabTemplate, Source={RelativeSource AncestorType={x:Type local:NavigationBar}}}"
-                    HeightRequest="{Binding Source={x:Reference NavGrid}, Path=Height, Converter={StaticResource BarHeightConverter}}"/>
+                    HeightRequest="{Binding Source={x:Reference NavGrid}, Path=Height}" />
     </Grid>
 </ContentView>

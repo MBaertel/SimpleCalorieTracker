@@ -1,5 +1,5 @@
-using App.ViewModels;
 using CalorieTracker.Application.Navigation;
+using CalorieTracker.Application.ViewModels;
 
 namespace App.Pages;
 

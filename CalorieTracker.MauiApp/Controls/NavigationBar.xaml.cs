@@ -1,7 +1,6 @@
-using ApplicationLibrary.Navigation;
-using ApplicationLibrary.Utils;
-using ApplicationServices.Utils;
-using BindableGenerators;
+using CalorieTracker.Application.Common;
+using CalorieTracker.Application.Navigation;
+using CalorieTracker.Application.Utils;
 using System.Collections.ObjectModel;
 using System.Windows.Input;
 
@@ -72,7 +71,7 @@ public partial class NavigationBar : ContentView
 
     public NavigationBar()
 	{
-        this.Resources.AddConverter<double, double>("BarHeightConverter", x => x * 0.7);
+        //this.Resources.AddConverter<double, double>("BarHeightConverter", x => x * 0.7);
 
         NavigateCommand = new RelayCommand(x =>
         {

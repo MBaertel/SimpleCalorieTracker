@@ -1,5 +1,4 @@
 ﻿using App.Pages;
-using App.ViewModels;
 using CalorieTracker.Application.Common;
 using CalorieTracker.Application.Goals;
 using CalorieTracker.Application.Navigation;
@@ -12,7 +11,6 @@ using CalorieTracker.Infrastructure.Services.Repositories.EF;
 using CalorieTracker.MauiApp.Services;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Http;
 using Microsoft.Extensions.Logging;
 
 namespace App
