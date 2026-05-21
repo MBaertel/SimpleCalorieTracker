@@ -1,4 +1,5 @@
 using AutoFixture;
+using CalorieTracker.Domain.Foods;
 using CalorieTracker.Domain.Types;
 using CalorieTracker.Infrastructure.FoodResolution;
 using NSubstitute;
@@ -7,16 +8,17 @@ using NUnit.Framework;
 namespace CalorieTracker.Unit.Tests.Infrastructure;
 
 [TestFixture]
-public class CascadingFoodResolverTests : UnitTestBase
+public class CentralFoodResolverTests : UnitTestBase
 {
-    private IFoodResolutionCache _cache    = null!;
-    private IFoodProvider        _provA    = null!;
-    private IFoodProvider        _provB    = null!;
-    private CascadingFoodResolver _sut     = null!;
+    private IFoodResolutionCache _cache = null!;
+    private IFoodProvider        _provA = null!;
+    private IFoodProvider        _provB = null!;
+    private CentralFoodResolver  _sut  = null!;
 
     private static readonly FoodResolutionResult SomeResult = new(
-        "Test Food", new Nutrition(100, 5, 20, 2, 5, 0.1m, 1),
-        Barcode: "111", SourceProvider: "test", ResolvedAt: DateTimeOffset.UtcNow);
+        new Food(Guid.NewGuid(), "Test Food", null,
+            new Nutrition(100, 5, 20, 2, 5, 0.1m, 1), barcode: "111"),
+        "test", DateTimeOffset.UtcNow);
 
     [SetUp]
     public override void SetUp()
@@ -28,7 +30,7 @@ public class CascadingFoodResolverTests : UnitTestBase
         _provB = Substitute.For<IFoodProvider>();
         _provB.Name.Returns("ProviderB");
 
-        _sut = new CascadingFoodResolver(_cache, [_provA, _provB]);
+        _sut = new CentralFoodResolver([_provA, _provB], _cache);
     }
 
     [Test]
@@ -89,7 +91,7 @@ public class CascadingFoodResolverTests : UnitTestBase
     [Test]
     public async Task ResolveAsync_NoProviders_CacheMiss_ReturnsNull()
     {
-        var sut   = new CascadingFoodResolver(_cache, []);
+        var sut   = new CentralFoodResolver([], _cache);
         var query = new FoodQuery(Name: "anything");
         _cache.GetAsync(query, default).Returns((FoodResolutionResult?)null);
 

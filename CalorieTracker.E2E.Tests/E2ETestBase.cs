@@ -52,8 +52,8 @@ public abstract class E2ETestBase
 
         services.AddSingleton<IFoodResolutionCache, NullFoodResolutionCache>();
         services.AddSingleton<IEnumerable<IFoodProvider>>(_ => []);
-        services.AddSingleton<CascadingFoodResolver>();
-        services.AddSingleton<IExternalFoodResolver, ExternalFoodResolver>();
+        services.AddSingleton<CentralFoodResolver>();
+        services.AddSingleton<IFoodResolver, CentralFoodResolver>();
 
         services.AddSingleton<IFoodService,     FoodService>();
         services.AddSingleton<ITrackingService, TrackingService>();

@@ -18,7 +18,7 @@ public class EFConsumableRepositoryTests : IntegrationTestBase
     }
 
     private static Food MakeFood(string name = "Apple", string? barcode = null) =>
-        new(Guid.NewGuid(), name, null, string.Empty,
+        new(Guid.NewGuid(), name, null,
             new Nutrition(52, 0.3m, 14, 0.2m, 10, 0.001m, 2.4m), barcode);
 
     [Test]
@@ -114,7 +114,7 @@ public class EFConsumableRepositoryTests : IntegrationTestBase
     public async Task AddAsync_NutritionPersistedAndRestoredCorrectly()
     {
         var nutrition = new Nutrition(200m, 10m, 30m, 5m, 8m, 0.5m, 3m);
-        var food      = new Food(Guid.NewGuid(), "Granola Bar", null, string.Empty, nutrition);
+        var food      = new Food(Guid.NewGuid(), "Granola Bar", null, nutrition);
         await _sut.AddAsync(food);
 
         var result = (Food)(await _sut.GetByIdAsync(food.Id))!;

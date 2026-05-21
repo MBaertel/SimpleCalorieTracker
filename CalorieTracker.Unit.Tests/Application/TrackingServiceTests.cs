@@ -37,11 +37,11 @@ public class TrackingServiceTests : UnitTestBase
     public async Task LogIntakeAsync_PersistsEntry_AndPublishesEvent()
     {
         var consumableId = Guid.NewGuid();
-        var food = new Food(consumableId, "Chicken", null, string.Empty,
+        var food = new Food(consumableId, "Chicken", null,
                             new Nutrition(165, 31, 0, 3.6m, 0, 0.07m, 0));
         _consumables.GetByIdAsync(consumableId, default).Returns(food);
 
-        await _sut.LogIntakeAsync(new LogIntakeCommand(consumableId, 200m));
+        await _sut.LogIntakeAsync(new LogIntakeCommand(200m, ConsumableId: consumableId));
 
         await _tracking.Received(1).AddIntakeAsync(
             Arg.Is<IntakeEntry>(e =>
@@ -57,7 +57,7 @@ public class TrackingServiceTests : UnitTestBase
         var at = new DateTime(2026, 1, 15, 12, 0, 0, DateTimeKind.Utc);
         _consumables.GetByIdAsync(Arg.Any<Guid>(), default).Returns((Consumable?)null);
 
-        await _sut.LogIntakeAsync(new LogIntakeCommand(Guid.NewGuid(), 100m, at));
+        await _sut.LogIntakeAsync(new LogIntakeCommand(100m, ConsumableId: Guid.NewGuid(), Timestamp: at));
 
         await _tracking.Received(1).AddIntakeAsync(
             Arg.Is<IntakeEntry>(e => e.Timestamp == at), default);
@@ -68,7 +68,7 @@ public class TrackingServiceTests : UnitTestBase
     {
         _consumables.GetByIdAsync(Arg.Any<Guid>(), default).Returns((Consumable?)null);
 
-        await _sut.LogIntakeAsync(new LogIntakeCommand(Guid.NewGuid(), 150m));
+        await _sut.LogIntakeAsync(new LogIntakeCommand(150m, ConsumableId: Guid.NewGuid()));
 
         await _tracking.Received(1).AddIntakeAsync(
             Arg.Is<IntakeEntry>(e => e.CaloriesConsumed == null), default);
@@ -106,7 +106,7 @@ public class TrackingServiceTests : UnitTestBase
     {
         var date  = new DateOnly(2026, 5, 7);
         var foodId = Guid.NewGuid();
-        var food  = new Food(foodId, "Oats", null, string.Empty,
+        var food  = new Food(foodId, "Oats", null,
                              new Nutrition(389, 17, 66, 7, 1, 0.005m, 11));
 
         _tracking.GetIntakeForDateAsync(date, default).Returns(new List<IntakeEntry>
@@ -125,8 +125,8 @@ public class TrackingServiceTests : UnitTestBase
         Assert.That(summary.TotalIntake.Calories, Is.EqualTo(389m));
         Assert.That(summary.CaloriesBurned, Is.EqualTo(200m));
         Assert.That(summary.NetCalories, Is.EqualTo(189m));
-        Assert.That(summary.Entries, Has.Count.EqualTo(1));
-        Assert.That(summary.Entries[0].ConsumableName, Is.EqualTo("Oats"));
+        Assert.That(summary.Entries, Has.Count.EqualTo(2));
+        Assert.That(((IntakeEntry)summary.Entries[0]).ConsumableId, Is.EqualTo(foodId));
     }
 
     [Test]

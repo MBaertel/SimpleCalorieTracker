@@ -64,7 +64,7 @@ public class EFConsumableRepository(CalorieDbContext db) : IConsumableRepository
 
         entity.Name        = consumable.Name;
         entity.Description = consumable.Description;
-        entity.ImageUri    = consumable.ImageUri;
+        entity.ImageUri    = consumable.ImageUri ?? string.Empty;
 
         if (consumable is Food food && entity.Nutrition is not null)
         {
@@ -100,7 +100,7 @@ public class EFConsumableRepository(CalorieDbContext db) : IConsumableRepository
             Id             = consumable.Id,
             Name           = consumable.Name,
             Description    = consumable.Description,
-            ImageUri       = consumable.ImageUri,
+            ImageUri       = consumable.ImageUri ?? string.Empty,
             ConsumableType = consumable is Food ? ConsumableType.Food : ConsumableType.Meal
         };
 

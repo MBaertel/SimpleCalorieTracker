@@ -11,11 +11,11 @@ public class MealTests
     // FoodB: 100g ingredient, 100 kcal/100g  → contributes 100 kcal to the full meal
     // Total meal weight: 300g, total kcal: 300
     private static readonly Nutrition NutritionPer100G = new(100m, 10m, 20m, 5m, 0m, 0m, 0m);
-    private static readonly Food FoodA = new(Guid.NewGuid(), "A", null, "", NutritionPer100G);
-    private static readonly Food FoodB = new(Guid.NewGuid(), "B", null, "", NutritionPer100G);
+    private static readonly Food FoodA = new(Guid.NewGuid(), "A", null, NutritionPer100G);
+    private static readonly Food FoodB = new(Guid.NewGuid(), "B", null, NutritionPer100G);
 
     private Meal BuildMeal() => new(
-        Guid.NewGuid(), "Meal", null, "",
+        Guid.NewGuid(), "Meal", null,
         [new Ingredient(FoodA, 200m), new Ingredient(FoodB, 100m)]);
 
     [Test]
@@ -49,7 +49,7 @@ public class MealTests
     [Test]
     public void GetNutrition_WhenNoIngredients_ReturnsZero()
     {
-        var meal   = new Meal(Guid.NewGuid(), "Empty", null, "");
+        var meal   = new Meal(Guid.NewGuid(), "Empty", null);
         var result = meal.GetNutrition(100m);
 
         Assert.That(result.Calories, Is.EqualTo(0m));
