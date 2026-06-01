@@ -2,7 +2,9 @@
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:local="clr-namespace:App.Controls"
-             x:Class="App.Controls.NavigationBar">
+             xmlns:converters="clr-namespace:CalorieTracker.MauiApp.Converters"
+             x:Class="App.Controls.NavigationBar"
+             x:Name="root">
     <ContentView.Resources>
         <DataTemplate x:Key="DefaultTabTemplate">
             <ImageButton Source="{Binding Icon}"
@@ -14,11 +16,14 @@
                          HorizontalOptions="Center"
                          Background="Transparent"/>
         </DataTemplate>
+        <ResourceDictionary>
+            <converters:DivisionConverter x:Key="BarHeightConverter"/>
+        </ResourceDictionary>
     </ContentView.Resources>
     <Grid x:Name="NavGrid"
           ColumnDefinitions="Auto,Auto,Auto" 
-          RowDefinitions="*"
           HorizontalOptions="Center"
+          RowDefinitions="*"
           VerticalOptions="Fill">
         <FlexLayout Grid.Column="0"
                     Direction="Row"
@@ -27,7 +32,7 @@
                     JustifyContent="End"
                     BindableLayout.ItemsSource="{Binding TabsLeft, Source={RelativeSource AncestorType={x:Type local:NavigationBar}}}"
                     BindableLayout.ItemTemplate="{Binding TabTemplate, Source={RelativeSource AncestorType={x:Type local:NavigationBar}}}"
-                    HeightRequest="{Binding Source={x:Reference NavGrid}, Path=Height}"/>
+                    HeightRequest="{Binding Source={x:Reference NavGrid}, Path=Height,Converter={StaticResource BarHeightConverter},ConverterParameter='1.2'}"/>
         <ImageButton Grid.Column="1"
                      Source="add_circle.png"
                      Margin="10,0,10,0"
@@ -40,6 +45,6 @@
                     JustifyContent="Start"
                     BindableLayout.ItemsSource="{Binding TabsRight, Source={RelativeSource AncestorType={x:Type local:NavigationBar}}}"
                     BindableLayout.ItemTemplate="{Binding TabTemplate, Source={RelativeSource AncestorType={x:Type local:NavigationBar}}}"
-                    HeightRequest="{Binding Source={x:Reference NavGrid}, Path=Height}" />
+                    HeightRequest="{Binding Source={x:Reference NavGrid}, Path=Height,Converter={StaticResource BarHeightConverter},ConverterParameter='1.2'}"/>
     </Grid>
 </ContentView>

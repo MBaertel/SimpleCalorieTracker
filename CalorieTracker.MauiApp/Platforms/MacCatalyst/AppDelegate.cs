@@ -1,6 +1,6 @@
 ﻿using Foundation;
 
-namespace CalorieTracke.MauiApp
+namespace App
 {
     [Register("AppDelegate")]
     public class AppDelegate : MauiUIApplicationDelegate

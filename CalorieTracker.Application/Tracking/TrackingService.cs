@@ -14,13 +14,14 @@ public class TrackingService(
 {
     public async Task LogIntakeAsync(LogIntakeCommand command, CancellationToken ct = default)
     {
-        if (command.CaloriesConsumed == null && command.ConsumableId == null) throw new ArgumentNullException("Either CaloriesConsumed or ConsumableId must be set.");
+        if (command.CaloriesConsumed == null && command.ConsumableId == null)
+            throw new ArgumentNullException("CaloriesConsumed or ConsumableId must be set.");
 
-        var calories = command.CaloriesConsumed;
-        if(command.ConsumableId.HasValue)
+            var calories = command.CaloriesConsumed;
+        if(command.ConsumableId.HasValue && command.AmountGrams.HasValue)
         {
             var consumable = await consumables.GetByIdAsync(command.ConsumableId.Value, ct);
-            calories = consumable?.GetNutrition(command.AmountGrams).Calories;
+            calories = consumable.GetNutrition(command.AmountGrams.Value).Calories;
         }
 
         var entry = new IntakeEntry
@@ -82,10 +83,15 @@ public class TrackingService(
                 {
                     name      = consumable.Name;
                     nutrition = consumable.GetNutrition(entry.AmountGrams.Value);
-                    totalIntake += nutrition.Value;
+                    
                 }
             }
+            else if (entry.CaloriesConsumed.HasValue)
+            {
+                nutrition = new Nutrition(entry.CaloriesConsumed.Value, 0, 0, 0, 0, 0, 0);
+            }
 
+            totalIntake += nutrition.Value;
             entries.Add(entry);
         }
 

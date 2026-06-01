@@ -1,7 +1,7 @@
 ﻿using ObjCRuntime;
 using UIKit;
 
-namespace CalorieTracke.MauiApp
+namespace App
 {
     public class Program
     {

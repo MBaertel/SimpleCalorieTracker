@@ -1,8 +1,8 @@
 namespace CalorieTracker.Application.Tracking;
 
 public record LogIntakeCommand(
-    decimal   AmountGrams,
-    decimal? CaloriesConsumed = null,
+    decimal?   CaloriesConsumed,
+    decimal? AmountGrams = null,
     Guid? ConsumableId = null,
     DateTime? Timestamp = null,
     string? note = null

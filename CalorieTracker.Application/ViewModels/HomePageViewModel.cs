@@ -4,6 +4,7 @@ using CalorieTracker.Application.Common;
 using CalorieTracker.Application.Tracking;
 using CalorieTracker.Domain.Tracking;
 using CalorieTracker.Application.Utils;
+using System.Windows.Input;
 
 namespace CalorieTracker.Application.ViewModels;
 
@@ -37,14 +38,18 @@ public class HomePageViewModel : ViewModelBase
     public int CaloriesConsumed => (int) (Summary?.TotalIntake.Calories ?? 0);
     public int CaloriesBurned => (int) (Summary?.CaloriesBurned ?? 0);
     public int NetCalories => (int) (Summary?.NetCalories ?? 0);
-    public int TargetCalories => (int) (Summary?.Goal?.CalorieTarget ?? 0);
+    public int TargetCalories => (int) (Summary?.Goal?.CalorieTarget ?? 1500);
 
     public ObservableCollection<TimeSeriesEntry> CalorieEvents { get; } = new();
+
+    public ICommand LogIntakeCommand { get; }
 
     public HomePageViewModel(IEventBus eventBus,ITrackingService trackingService)
     {
         _eventBus = eventBus;
         _trackingService = trackingService;
+
+        this.LogIntakeCommand = new RelayCommand(x => LogIntake(100));
 
         SubscribeToEvents();
         Task.Run(() => Init());

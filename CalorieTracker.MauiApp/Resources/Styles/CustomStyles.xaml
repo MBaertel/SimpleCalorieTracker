@@ -11,4 +11,8 @@
         <Setter Property="StrokeWidth" Value="4"/>
     </Style>
 
+    <Style TargetType="controls:NavigationBar">
+        <Setter Property="HeightRequest" Value="80"/>
+    </Style>
+
 </ResourceDictionary>

@@ -19,6 +19,12 @@
                     </DataTemplate>
                 </CollectionView.ItemTemplate>
             </CollectionView>
+            <controls:MultitoneSvgView Source="home_copy.svg"
+                                       ColorPrimary="Red"
+                                       ColorSecondary="Green"
+                                       ColorTertiary="Blue"
+                                       HeightRequest="50"
+                                       WidthRequest="50"/>
             <ImageButton Source="add_circle.png"
                          Command="{Binding LogIntakeCommand}"/>
         </VerticalStackLayout>
