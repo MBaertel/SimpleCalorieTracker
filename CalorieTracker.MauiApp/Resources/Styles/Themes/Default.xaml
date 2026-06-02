@@ -3,9 +3,9 @@
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
 
-    <Color x:Key="Background">#3d2645</Color>
-    <Color x:Key="Text">#837a75</Color>
-    <Color x:Key="Primary">#23f0c7</Color>
-    <Color x:Key="Secondary">#F4bbd3</Color>
-    <Color x:Key="Accent">#f1e4f3</Color>
+    <Color x:Key="BackgroundColor">#3d2645</Color>
+    <Color x:Key="TextColor">#837a75</Color>
+    <Color x:Key="PrimaryColor">#23f0c7</Color>
+    <Color x:Key="SecondaryColor">#F4bbd3</Color>
+    <Color x:Key="AccentColor">#f1e4f3</Color>
 </ResourceDictionary>

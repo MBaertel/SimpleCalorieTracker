@@ -7,14 +7,15 @@
              x:Name="root">
     <ContentView.Resources>
         <DataTemplate x:Key="DefaultTabTemplate">
-            <ImageButton Source="{Binding Icon}"
-                         Command="{Binding NavigateCommand, Source={RelativeSource AncestorType={x:Type local:NavigationBar}}}"
-                         CommandParameter="{Binding}"
-                         Margin="5,5,5,5"
-                         Aspect="AspectFit"
-                         VerticalOptions="Center"
-                         HorizontalOptions="Center"
-                         Background="Transparent"/>
+            <local:SvgImageButton Source="{Binding Icon}"
+                                 Command="{Binding NavigateCommand, Source={RelativeSource AncestorType={x:Type local:NavigationBar}}}"
+                                 CommandParameter="{Binding}"
+                                 Margin="5,5,5,5"
+                                 VerticalOptions="Fill"
+                                 HorizontalOptions="Center"
+                                 HeightRequest="{Binding Source={x:Reference NavGrid}, Path=Height,Converter={StaticResource BarHeightConverter},ConverterParameter='1.4'}"
+                                 WidthRequest="{Binding Source={x:Reference NavGrid}, Path=Height,Converter={StaticResource BarHeightConverter},ConverterParameter='1.4'}"
+                                 Background="Transparent"/>
         </DataTemplate>
         <ResourceDictionary>
             <converters:DivisionConverter x:Key="BarHeightConverter"/>
@@ -32,12 +33,15 @@
                     JustifyContent="End"
                     BindableLayout.ItemsSource="{Binding TabsLeft, Source={RelativeSource AncestorType={x:Type local:NavigationBar}}}"
                     BindableLayout.ItemTemplate="{Binding TabTemplate, Source={RelativeSource AncestorType={x:Type local:NavigationBar}}}"
-                    HeightRequest="{Binding Source={x:Reference NavGrid}, Path=Height,Converter={StaticResource BarHeightConverter},ConverterParameter='1.2'}"/>
-        <ImageButton Grid.Column="1"
-                     Source="add_circle.png"
+                    HeightRequest="{Binding Source={x:Reference NavGrid}, Path=Height,Converter={StaticResource BarHeightConverter},ConverterParameter='1.4'}"/>
+        <local:SvgImageButton Grid.Column="1"
+                     Source="add_circle.svg"
                      Margin="10,0,10,0"
-                     Aspect="AspectFit"
-                     Background="Transparent"/>
+                     Background="Transparent"
+                     BorderColor="Transparent"
+                     BorderPadding="0"
+                     HeightRequest="{Binding Source={x:Reference NavGrid}, Path=Height}"
+                     WidthRequest="{Binding Source={x:Reference NavGrid}, Path=Height}"/>
         <FlexLayout Grid.Column="2"
                     Direction="Row"
                     AlignItems="Center"
@@ -45,6 +49,6 @@
                     JustifyContent="Start"
                     BindableLayout.ItemsSource="{Binding TabsRight, Source={RelativeSource AncestorType={x:Type local:NavigationBar}}}"
                     BindableLayout.ItemTemplate="{Binding TabTemplate, Source={RelativeSource AncestorType={x:Type local:NavigationBar}}}"
-                    HeightRequest="{Binding Source={x:Reference NavGrid}, Path=Height,Converter={StaticResource BarHeightConverter},ConverterParameter='1.2'}"/>
+                    HeightRequest="{Binding Source={x:Reference NavGrid}, Path=Height,Converter={StaticResource BarHeightConverter},ConverterParameter='1.4'}"/>
     </Grid>
 </ContentView>

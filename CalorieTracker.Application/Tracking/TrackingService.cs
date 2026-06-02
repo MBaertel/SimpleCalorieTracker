@@ -1,5 +1,6 @@
 using CalorieTracker.Application.Common;
 using CalorieTracker.Application.Common.Events;
+using CalorieTracker.Application.Goals;
 using CalorieTracker.Domain.Repositories;
 using CalorieTracker.Domain.Tracking;
 using CalorieTracker.Domain.Types;
@@ -10,7 +11,8 @@ public class TrackingService(
     ITrackingRepository   tracking,
     IConsumableRepository consumables,
     IScheduleRepository   schedules,
-    IEventBus             eventBus) : ITrackingService
+    IEventBus             eventBus,
+    IGoalService          goalService) : ITrackingService
 {
     public async Task LogIntakeAsync(LogIntakeCommand command, CancellationToken ct = default)
     {
@@ -66,7 +68,7 @@ public class TrackingService(
     {
         var intakeEntries   = await tracking.GetIntakeForDateAsync(query.Date, ct);
         var exerciseEntries = await tracking.GetExerciseForDateAsync(query.Date, ct);
-        var schedule        = await schedules.GetActiveScheduleAsync(ct);
+        var goal        = await goalService.GetGoalForDateAsync(query.Date, ct);
 
         var entries    = new List<TimeSeriesEntry>();
         var totalIntake  = new Nutrition();
@@ -103,7 +105,7 @@ public class TrackingService(
             TotalIntake:    totalIntake,
             CaloriesBurned: caloriesBurned,
             NetCalories:    totalIntake.Calories - caloriesBurned,
-            Goal:           schedule?.GetDailyGoal(query.Date),
+            Goal:           goal,
             Entries:        entries);
     }
 }

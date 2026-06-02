@@ -8,15 +8,24 @@ namespace CalorieTracker.Infrastructure.Services.Repositories.EF;
 
 public class EFScheduleRepository(CalorieDbContext db) : IScheduleRepository
 {
-    public async Task<WeeklySchedule?> GetActiveScheduleAsync(CancellationToken ct = default)
+    public async Task<WeeklySchedule?> GetSchedule(Guid scheduleId,CancellationToken ct = default)
     {
         var entity = await db.Schedules
             .Include(x => x.Targets)
             .AsNoTracking()
-            .OrderByDescending(x => x.SaveOrder)
-            .FirstOrDefaultAsync(ct);
+            .FirstOrDefaultAsync(x => x.Id == scheduleId,ct);
 
         return entity?.ToDomain();
+    }
+
+    public async Task<IEnumerable<WeeklySchedule>> GetSchedules(CancellationToken ct = default)
+    {
+        var entities = await db.Schedules
+            .Include(x => x.Targets)
+            .AsNoTracking()
+            .ToListAsync();
+
+        return entities.Select(x => x.ToDomain());
     }
 
     public async Task SaveScheduleAsync(WeeklySchedule schedule, CancellationToken ct = default)

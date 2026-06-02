@@ -1,13 +1,19 @@
+using CalorieTracker.Application.Preferences;
 using CalorieTracker.Domain.Repositories;
 using CalorieTracker.Domain.Tracking;
 
 namespace CalorieTracker.Application.Goals;
 
-public class GoalService(IScheduleRepository schedules) : IGoalService
+public class GoalService(IScheduleRepository schedules,IPreferenceManager preferences) : IGoalService
 {
     public async Task<DailyGoal?> GetGoalForDateAsync(DateOnly date, CancellationToken ct = default)
     {
-        var schedule = await schedules.GetActiveScheduleAsync(ct);
+        var id = await preferences.GetActiveScheduleId();
+        if(!id.HasValue || id == null) return null;
+        
+        var schedule = await schedules.GetSchedule(id.Value);
+        if (schedule == null) return null;
+        
         return schedule?.GetDailyGoal(date);
     }
 

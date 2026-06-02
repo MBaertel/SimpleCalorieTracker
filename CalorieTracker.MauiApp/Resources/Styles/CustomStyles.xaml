@@ -11,6 +11,12 @@
         <Setter Property="StrokeWidth" Value="4"/>
     </Style>
 
+    <Style TargetType="controls:SvgImageButton">
+        <Setter Property="ColorPrimary" Value="{DynamicResource PrimaryColor}"/>
+        <Setter Property="ColorSecondary" Value="{DynamicResource SecondaryColor}"/>
+        <Setter Property="ColorTertiary" Value="{DynamicResource AccentColor}"/>
+    </Style>
+
     <Style TargetType="controls:NavigationBar">
         <Setter Property="HeightRequest" Value="80"/>
     </Style>

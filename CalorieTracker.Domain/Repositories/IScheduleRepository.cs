@@ -4,6 +4,7 @@ namespace CalorieTracker.Domain.Repositories;
 
 public interface IScheduleRepository
 {
-    Task<WeeklySchedule?> GetActiveScheduleAsync(CancellationToken ct = default);
+    Task<WeeklySchedule?> GetSchedule(Guid scheduleId,CancellationToken ct = default);
+    Task<IEnumerable<WeeklySchedule>> GetSchedules(CancellationToken ct = default);
     Task SaveScheduleAsync(WeeklySchedule schedule, CancellationToken ct = default);
 }

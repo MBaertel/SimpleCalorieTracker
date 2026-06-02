@@ -50,6 +50,8 @@ namespace App
             builder.Services.AddScoped<ITrackingService, TrackingService>();
             builder.Services.AddScoped<INavigationService, MauiNavigationService>();
 
+            builder.Services.AddScoped<PreferenceService>();
+
             builder.Services.AddTransient<HomePageViewModel>();
             builder.Services.AddTransient<StatsPageViewModel>();
 

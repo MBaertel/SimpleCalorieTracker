@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:App.Controls"
+             x:Class="App.Controls.SvgImageButton">
+    <ContentView.ControlTemplate>
+        <ControlTemplate>
+            <Border x:Name="Container"
+                    StrokeShape="RoundRectangle 999"
+                    Stroke="{TemplateBinding BorderColor}"
+                    MinimumHeightRequest="15"
+                    MinimumWidthRequest="15"
+                    Padding="{TemplateBinding BorderPadding}"
+                    HorizontalOptions="Fill"
+                    VerticalOptions="Fill">
+                <controls:MultitoneSvgView x:Name="Icon"
+                                           Source="{TemplateBinding Source}"
+                                           ColorPrimary="{TemplateBinding ColorPrimary}"
+                                           ColorSecondary="{TemplateBinding ColorSecondary}"
+                                           ColorTertiary="{TemplateBinding ColorTertiary}"
+                                           HorizontalOptions="Fill"
+                                           VerticalOptions="Fill"
+                                           MinimumHeightRequest="10"
+                                           MinimumWidthRequest="10"/>
+                <VisualStateManager.VisualStateGroups>
+                    <VisualStateGroup Name="CommonStates">
+                        <VisualState Name="Normal"/>
+                        <VisualState Name="Pressed">
+                            <VisualState.Setters>
+                                <Setter TargetName="Container" Property="Opacity" Value="0.6"/>
+                            </VisualState.Setters>
+                        </VisualState>
+                        <VisualState Name="Disabled">
+                            <VisualState.Setters>
+                                <Setter TargetName="Container" Property="Opacity" Value="0.4"/>
+                            </VisualState.Setters>
+                        </VisualState>
+                    </VisualStateGroup>
+                </VisualStateManager.VisualStateGroups>
+            </Border>
+        </ControlTemplate>
+    </ContentView.ControlTemplate>
+</ContentView>
