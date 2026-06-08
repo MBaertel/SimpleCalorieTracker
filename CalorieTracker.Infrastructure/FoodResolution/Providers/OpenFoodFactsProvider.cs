@@ -68,10 +68,6 @@ public class OpenFoodFactsProvider : IFoodProvider
         [property: JsonPropertyName("product")] OffProduct?  Product
     );
 
-    private record OffSearchResponse(
-        [property: JsonPropertyName("products")] IReadOnlyList<OffProduct>? Products
-    );
-
     private record OffProduct(
         [property: JsonPropertyName("product_name")] string?        ProductName,
         [property: JsonPropertyName("code")]         string?        Code,

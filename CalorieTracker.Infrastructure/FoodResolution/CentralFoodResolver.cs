@@ -1,36 +1,31 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
+namespace CalorieTracker.Infrastructure.FoodResolution;
 
-namespace CalorieTracker.Infrastructure.FoodResolution
+public class CentralFoodResolver : IFoodResolver
 {
-    public class CentralFoodResolver : IFoodResolver
+    private readonly List<IFoodProvider> _providers;
+    private readonly IFoodResolutionCache _cache;
+
+    public CentralFoodResolver(IEnumerable<IFoodProvider> providers, IFoodResolutionCache cache)
     {
-        private readonly List<IFoodProvider> _providers;
-        private readonly IFoodResolutionCache _cache;
+        _providers = providers.OrderByDescending(x => x.Priority).ToList();
+        _cache = cache;
+    }
 
-        public CentralFoodResolver(IEnumerable<IFoodProvider> providers,IFoodResolutionCache cache)
+    public async Task<FoodResolutionResult?> ResolveAsync(FoodQuery query, CancellationToken ct)
+    {
+        var cached = await _cache.GetAsync(query, ct);
+        if (cached is not null) return cached;
+
+        foreach (var provider in _providers)
         {
-            _providers = providers.OrderByDescending(x => x.Priority).ToList();
-            _cache = cache;
-        }
-
-        public async Task<FoodResolutionResult?> ResolveAsync(FoodQuery query, CancellationToken ct)
-        {
-            var cacheResult = await _cache.GetAsync(query, ct);
-            if(cacheResult != null) return cacheResult;
-
-            foreach (var provider in _providers)
+            var result = await provider.ResolveAsync(query, ct);
+            if (result is not null)
             {
-                var providerResult = await provider.ResolveAsync(query, ct);
-                if(providerResult != null)
-                {
-                    await _cache.StoreAsync(query, providerResult, ct);
-                    return providerResult;
-                }
+                await _cache.StoreAsync(query, result, ct);
+                return result;
             }
-
-            return null;
         }
+
+        return null;
     }
 }

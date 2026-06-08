@@ -1,0 +1,28 @@
+{
+  "$schema": "https://raw.githubusercontent.com/stryker-mutator/stryker-net/master/src/Stryker.Core/Stryker.Core/Schemas/stryker-config.json",
+  "stryker-config": {
+    "project": "CalorieTracker.Domain.csproj",
+    "project-info": {
+      "name": "github.com/leon-hater/SimpleCalorieTracker",
+      "module": "Domain"
+    },
+    "mutate": [
+      "**/*.cs",
+      "!**/obj/**/*.cs",
+      "!**/bin/**/*.cs"
+    ],
+    "mutation-level": "Standard",
+    "reporters": [
+      "html",
+      "progress",
+      "cleartext"
+    ],
+    "thresholds": {
+      "high": 50,
+      "low": 10,
+      "break": 10
+    },
+    "concurrency": 4,
+    "verbosity": "info"
+  }
+}
