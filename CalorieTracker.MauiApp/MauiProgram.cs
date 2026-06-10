@@ -2,16 +2,22 @@
 using CalorieTracker.Application.Common;
 using CalorieTracker.Application.Goals;
 using CalorieTracker.Application.Navigation;
+using CalorieTracker.Application.Preferences;
 using CalorieTracker.Application.Tracking;
 using CalorieTracker.Application.ViewModels;
 using CalorieTracker.Domain.Repositories;
 using CalorieTracker.Infrastructure.FoodResolution.Providers;
 using CalorieTracker.Infrastructure.Persistence;
 using CalorieTracker.Infrastructure.Services.Repositories.EF;
+using CalorieTracker.MauiApp.Overlays;
 using CalorieTracker.MauiApp.Services;
+using CalorieTracker.MauiApp.Types.Actions;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Maui.Controls.Hosting;
+using Microsoft.Maui.Hosting;
 using SkiaSharp.Views.Maui.Controls.Hosting;
 
 namespace App
@@ -45,21 +51,28 @@ namespace App
             builder.Services.AddScoped<IScheduleRepository,   EFScheduleRepository>();
             builder.Services.AddScoped<ITrackingRepository,   EFTrackingRepository>();
 
-            builder.Services.AddScoped<IEventBus, AsyncEventBus>();
+            builder.Services.AddSingleton<IEventBus, AsyncEventBus>();
             builder.Services.AddScoped<IGoalService, GoalService>();
             builder.Services.AddScoped<ITrackingService, TrackingService>();
-            builder.Services.AddScoped<INavigationService, MauiNavigationService>();
+            builder.Services.AddScoped<IPreferenceManager, PreferenceService>();
 
             builder.Services.AddScoped<PreferenceService>();
 
             builder.Services.AddTransient<HomePageViewModel>();
             builder.Services.AddTransient<StatsPageViewModel>();
 
+            builder.Services.AddTransient<ActionMenuViewModel>();
+            builder.Services.AddTransient<IAction, AddWeightAction>();
+            builder.Services.AddTransient<IAction, AddIntakeAction>();
+            builder.Services.AddTransient<IAction, AddExcersizeAction>();
+
             builder.Services.AddTransient<AppFramePage>();
             builder.Services.AddTransient<ITabPage, HomePage>();
             builder.Services.AddTransient<ITabPage, StatsPage>();
             builder.Services.AddTransient<ITabPage, FoodPage>();
             builder.Services.AddTransient<ITabPage, SettingsPage>();
+
+            builder.Services.AddScoped<ActionMenuOverlay>();
 
 #if DEBUG
             builder.Logging.AddDebug();
@@ -73,17 +86,6 @@ namespace App
                 var context = app.Services.GetRequiredService<CalorieDbContext>();
                 context.Database.EnsureCreated();
             }
-
-            //Register Routes
-            using (var scope = app.Services.CreateScope())
-            {
-                var tabPages = app.Services.GetServices<ITabPage>();
-                foreach (var page in tabPages)
-                {
-                    page.Register();
-                }
-            }
-
 
             return app;
         }

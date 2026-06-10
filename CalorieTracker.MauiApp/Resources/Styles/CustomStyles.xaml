@@ -17,6 +17,12 @@
         <Setter Property="ColorTertiary" Value="{DynamicResource AccentColor}"/>
     </Style>
 
+    <Style TargetType="controls:MultitoneSvgView">
+        <Setter Property="ColorPrimary" Value="{DynamicResource PrimaryColor}"/>
+        <Setter Property="ColorSecondary" Value="{DynamicResource SecondaryColor}"/>
+        <Setter Property="ColorTertiary" Value="{DynamicResource AccentColor}"/>
+    </Style>
+
     <Style TargetType="controls:NavigationBar">
         <Setter Property="HeightRequest" Value="80"/>
     </Style>

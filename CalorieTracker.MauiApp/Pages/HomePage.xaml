@@ -19,8 +19,6 @@
                     </DataTemplate>
                 </CollectionView.ItemTemplate>
             </CollectionView>
-            <ImageButton Source="add_circle.png"
-                         Command="{Binding LogIntakeCommand}"/>
         </VerticalStackLayout>
     </ScrollView>
 

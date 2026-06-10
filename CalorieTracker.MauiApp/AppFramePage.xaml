@@ -2,16 +2,23 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:controls="clr-namespace:App.Controls"
+             xmlns:overlay="clr-namespace:CalorieTracker.MauiApp.Overlays"
              x:Class="App.AppFramePage"
              Title="AppFramePage">
-    <Grid>
-        <ContentView x:Name="ShellHost"/>
+    <Grid RowDefinitions="*,Auto">
+        <ContentView x:Name="TabHost"
+                     Content="{Binding SelectedTab,Source={RelativeSource AncestorType={x:Type ContentPage}}}"
+                     Grid.RowSpan="2"/>
         <controls:NavigationBar x:Name="NavBar"
                                 Tabs="{Binding Tabs,Source={RelativeSource AncestorType={x:Type ContentPage}}}"
-                                SelectedTabChanged="OnTabInvoked"
+                                SelectedTab="{Binding SelectedTab,Mode=TwoWay,Source={RelativeSource AncestorType={x:Type ContentPage}}}"
+                                ActionButtonClicked="OnActionButtonClicked"
                                 HorizontalOptions="Center"
                                 VerticalOptions="End"
                                 HeightRequest="40"
-                                Margin="0,0,0,10"/>
+                                Margin="0,0,0,10"
+                                Grid.Row="1"/>
+        <ContentView x:Name="Overlay" IsVisible="False"
+                     Grid.Row="0"/>
     </Grid>
 </ContentPage>

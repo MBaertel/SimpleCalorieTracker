@@ -7,8 +7,7 @@ public partial class StatsPage : ContentView, ITabPage
 {
 	private readonly StatsPageViewModel _viewModel;
 
-	public NavTab TabInformation { get; } = new NavTab("Stats", "Stats", "chart_1.svg",1);
-    public void Register() => Routing.RegisterRoute(TabInformation.Route, typeof(StatsPage));
+	public PageInformation Info { get; } = new PageInformation("Stats", "chart_1.svg",1);
 
     public StatsPage(StatsPageViewModel vm)
 	{

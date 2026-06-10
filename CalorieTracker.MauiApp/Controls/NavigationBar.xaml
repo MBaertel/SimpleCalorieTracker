@@ -41,7 +41,8 @@
                      BorderColor="Transparent"
                      BorderPadding="0"
                      HeightRequest="{Binding Source={x:Reference NavGrid}, Path=Height}"
-                     WidthRequest="{Binding Source={x:Reference NavGrid}, Path=Height}"/>
+                     WidthRequest="{Binding Source={x:Reference NavGrid}, Path=Height}"
+                     Command="{Binding ActionButtonCommand, Source={RelativeSource AncestorType={x:Type local:NavigationBar}}}"/>
         <FlexLayout Grid.Column="2"
                     Direction="Row"
                     AlignItems="Center"

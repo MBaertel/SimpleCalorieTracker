@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="CalorieTracker.MauiApp.Overlays.ActionMenuOverlay"
+             xmlns:controls="clr-namespace:App.Controls">
+    <Grid RowDefinitions="*,Auto">
+        <BoxView Color="Transparent" Grid.RowSpan="2">
+            <BoxView.GestureRecognizers>
+                <TapGestureRecognizer Tapped="TapGestureRecognizer_Tapped"/>
+            </BoxView.GestureRecognizers>
+        </BoxView>
+        <Border x:Name="Sheet"
+                VerticalOptions="End"
+                Margin="16"
+                BackgroundColor="White">
+            <CollectionView x:Name="Collection"
+                            ItemsSource="{Binding Actions}"
+                            SelectionMode="Single"
+                            SelectionChanged="CollectionView_SelectionChanged"
+                            Grid.Row="2">
+                <CollectionView.ItemTemplate>
+                    <DataTemplate>
+                        <Grid Padding="16" ColumnDefinitions="Auto,*">
+                            <controls:MultitoneSvgView Source="{Binding Icon}" WidthRequest="24"/>
+                            <Label Text="{Binding Title}" Grid.Column="1" VerticalOptions="Center"/>
+                        </Grid>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </Border>
+    </Grid>
+</ContentView>

@@ -6,9 +6,8 @@ namespace App.Pages;
 public partial class HomePage : ContentView, ITabPage
 {
     private readonly HomePageViewModel _viewModel;
-    
-    public NavTab TabInformation { get; } = new NavTab("Home", "Home", "home.svg",0);
-    public void Register() => Routing.RegisterRoute(TabInformation.Route, typeof(HomePage));
+
+    public PageInformation Info => new PageInformation("Home", "home.svg", 0);
 
     public HomePage(HomePageViewModel vm)
     {

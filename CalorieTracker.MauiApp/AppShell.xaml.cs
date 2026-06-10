@@ -1,0 +1,16 @@
+using CalorieTracker.MauiApp.Overlays;
+using CalorieTracker.MauiApp.Pages;
+using Microsoft.Maui.Controls;
+
+namespace CalorieTracker.MauiApp;
+
+public partial class AppShell : Shell
+{
+	public AppShell()
+	{
+		InitializeComponent();
+
+		Routing.RegisterRoute("AddExcersizeEntryPage", typeof(AddExcersizeEntryPage));
+		Routing.RegisterRoute("AddWeightEntryPage", typeof(AddWeightEntryPage));
+	}
+}

@@ -1,56 +1,52 @@
 using Microsoft.Maui.Controls;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
-using CalorieTracker.Application.Navigation;
 using CalorieTracker.Application.Utils;
+using CalorieTracker.Application.Navigation;
+using System.ComponentModel;
+using CalorieTracker.Application.ViewModels;
+using CalorieTracker.MauiApp.Overlays;
 
 namespace App;
 
-public partial class AppFramePage : ContentPage
+public partial class AppFramePage : ContentPage, INotifyPropertyChanged
 {
-	private readonly INavigationService _navigationService;
-	private readonly Dictionary<string, NavTab> _tabsByRoute = new();
-    public ObservableCollection<NavTab> Tabs { get; set; } = new();
-    public NavTab? SelectedTab { get; set; }
+    public ObservableCollection<ITabPage> Tabs { get; } = new();
 
-	public AppFramePage(INavigationService navigationService,IEnumerable<ITabPage> tabs)
+	private ITabPage selectedTab;
+    public ITabPage SelectedTab
 	{
-		_navigationService = navigationService;
-        
-		_navigationService.Navigated += RouteChanged;
-		Tabs.CollectionChanged += OnTabsChanged;
-
-        var tabInformation = tabs.Select(x => x.TabInformation)
-			.OrderBy(x => x.Order);
-		Tabs.AddRange(tabInformation);
-
-		InitializeComponent();
-
-		if(Tabs.Any())
+		get => selectedTab;
+		set
 		{
-			var first = Tabs.Skip(1).First();
-			_ = _navigationService.NavigateAsync(first.Route);
+			if(value != selectedTab)
+			{
+				selectedTab = value;
+				OnPropertyChanged();
+			}
 		}
 	}
 
-    private void OnTabsChanged(object? sender, NotifyCollectionChangedEventArgs e)
-    {
-		_tabsByRoute.Clear();
-        foreach (var tab in Tabs)
-        {
-			_tabsByRoute[tab.Route] = tab;
-        }
+	public AppFramePage(IEnumerable<ITabPage> tabs,ActionMenuViewModel actionMenuVm)
+	{
+
+		tabs = tabs.OrderBy(x => x.Info.Order);
+		Tabs.AddRange(tabs);
+
+		InitializeComponent();
+
+		var actionOverlay = new ActionMenuOverlay(actionMenuVm);
+		Overlay.Content = actionOverlay;
+		actionOverlay.Closed += OnActionMenuClosed;
     }
 
-    private async void OnTabInvoked(object sender,NavTab e)
+	private async void OnActionButtonClicked(object? sender,EventArgs e)
 	{
-		await _navigationService.NavigateAsync(e.Route);
+		Overlay.IsVisible = !Overlay.IsVisible;
 	}
 
-	private async void RouteChanged(object? sender, NavigationChangedEventArgs e)
+	private async void OnActionMenuClosed(object? sender,EventArgs e)
 	{
-		if (!_tabsByRoute.ContainsKey(e.Route)) return;
-		SelectedTab = _tabsByRoute[e.Route];
-		ShellHost.Content = (View)e.View;
+		Overlay.IsVisible = false;
 	}
 }

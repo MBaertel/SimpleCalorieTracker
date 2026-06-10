@@ -1,6 +1,7 @@
 using CalorieTracker.Application.Common;
 using CalorieTracker.Application.Navigation;
 using CalorieTracker.Application.Utils;
+using Microsoft.Maui.Controls;
 using System.Collections.ObjectModel;
 using System.Windows.Input;
 
@@ -25,18 +26,17 @@ public partial class NavigationBar : ContentView
     public static readonly BindableProperty TabsProperty =
         BindableProperty.Create(
             nameof(Tabs),
-            typeof(IList<NavTab>),
+            typeof(IEnumerable<ITabPage>),
             typeof(NavigationBar),
-            new List<NavTab>(),
+            new List<ITabPage>(),
             propertyChanged: OnNavStructureChanged);
 
     public static readonly BindableProperty SelectedTabProperty =
         BindableProperty.Create(
-            nameof(Tabs),
-            typeof(NavTab),
+            nameof(SelectedTab),
+            typeof(ITabPage),
             typeof(NavigationBar),
-            null,
-            propertyChanged: OnSelectedTabChanged);
+            null);
 
     public DataTemplate TabTemplate
     {
@@ -50,32 +50,40 @@ public partial class NavigationBar : ContentView
         set => SetValue(FabIndexProperty, value);
     }
 
-    public IList<NavTab> Tabs
+    public IEnumerable<ITabPage> Tabs
     {
-        get => (IList<NavTab>)GetValue(TabsProperty);
+        get => (IEnumerable<ITabPage>)GetValue(TabsProperty);
         set => SetValue(TabsProperty, value);
     }
 
-    public NavTab SelectedTab
+    public ITabPage SelectedTab
     {
-        get => (NavTab)GetValue(SelectedTabProperty);
+        get => (ITabPage)GetValue(SelectedTabProperty);
         set => SetValue(SelectedTabProperty,value);
     }
 
     public ICommand NavigateCommand { get; }
+    public ICommand ActionButtonCommand { get; }
 
-    public event EventHandler<NavTab> SelectedTabChanged;
+    public event EventHandler ActionButtonClicked;
 
-    public ObservableCollection<NavTab> TabsLeft { get; set; } = new();
-    public ObservableCollection<NavTab> TabsRight { get; set; } = new();
+    public ObservableCollection<PageInformation> TabsLeft { get; set; } = new();
+    public ObservableCollection<PageInformation> TabsRight { get; set; } = new();
 
     public NavigationBar()
 	{
-        //this.Resources.AddConverter<double, double>("BarHeightConverter", x => x * 0.7);
+        ActionButtonCommand = new RelayCommand(x =>
+        {
+            ActionButtonClicked?.Invoke(this, new EventArgs());
+        });
 
         NavigateCommand = new RelayCommand(x =>
         {
-            SelectedTab = (NavTab)x;
+            if(x is PageInformation info)
+            {
+                var tab = Tabs.First(x => x.Info.Title == info.Title);
+                SelectedTab = tab;
+            }
         });
 
 		InitializeComponent();
@@ -87,16 +95,18 @@ public partial class NavigationBar : ContentView
         TabsLeft.Clear();
         TabsRight.Clear();
 
+        var count = Tabs.Count();
+
         var finalFabIndex = FabIndex.HasValue
             ? FabIndex.Value
-            : Math.Max(Tabs.Count / 2,0);
+            : Math.Max(count / 2,0);
 
         var left = Tabs.Take(finalFabIndex);
         var right = Tabs.Skip(finalFabIndex)
-            .Take(Tabs.Count - finalFabIndex);
+            .Take(count - finalFabIndex);
 
-        TabsLeft.AddRange(left);
-        TabsRight.AddRange(right);
+        TabsLeft.AddRange(left.Select(x => x.Info));
+        TabsRight.AddRange(right.Select(x => x.Info));
     }
 
     protected override void OnParentSet()
@@ -110,11 +120,5 @@ public partial class NavigationBar : ContentView
     {
         var control = (NavigationBar)bindable;
         control.BuildTabLayout();
-    }
-
-    private static void OnSelectedTabChanged(BindableObject bindable,object oldValue,object newValue)
-    {
-        var control = (NavigationBar)bindable;
-        control.SelectedTabChanged?.Invoke(control, (NavTab)newValue);
     }
 }
