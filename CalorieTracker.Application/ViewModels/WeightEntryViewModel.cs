@@ -11,7 +11,8 @@ namespace CalorieTracker.Application.ViewModels
     {
         private readonly ITrackingService _trackingService;
 
-        public DateTime Timestamp { get; set; }
+        public DateTime Date { get; set; }
+        public TimeSpan TimeOfDay { get; set; }
         public int Weight { get; set; }
         public string Note { get; set; }
 
@@ -25,7 +26,7 @@ namespace CalorieTracker.Application.ViewModels
 
         public async Task LogEntry()
         {
-            await _trackingService.LogWeightAsync(new LogWeightCommand(Weight, Timestamp, Note));
+            await _trackingService.LogWeightAsync(new LogWeightCommand(Weight,Date.Date + TimeOfDay,Note));
         }
     }
 }

@@ -15,12 +15,11 @@ public partial class AddWeightEntryPage : ContentPage
         {
             Weight = 0,
             Note = string.Empty,
-            Timestamp = DateTime.Now,
+            Date = DateTime.Today,
+            TimeOfDay = DateTime.Now.TimeOfDay
         };
-
-        InitializeComponent();
-
         BindingContext = ViewModel;
+        InitializeComponent();
     }
 
     private void Button_Clicked(object sender, EventArgs e)
