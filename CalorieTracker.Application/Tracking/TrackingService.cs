@@ -23,7 +23,7 @@ public class TrackingService(
         if(command.ConsumableId.HasValue && command.AmountGrams.HasValue)
         {
             var consumable = await consumables.GetByIdAsync(command.ConsumableId.Value, ct);
-            calories = consumable.GetNutrition(command.AmountGrams.Value).Calories;
+            calories = consumable?.GetNutrition(command.AmountGrams.Value).Calories;
         }
 
         var entry = new IntakeEntry

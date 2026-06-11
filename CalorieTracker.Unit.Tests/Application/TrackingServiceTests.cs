@@ -42,7 +42,7 @@ public class TrackingServiceTests : UnitTestBase
                             new Nutrition(165, 31, 0, 3.6m, 0, 0.07m, 0));
         _consumables.GetByIdAsync(consumableId, default).Returns(food);
 
-        await _sut.LogIntakeAsync(new LogIntakeCommand(200m, ConsumableId: consumableId));
+        await _sut.LogIntakeAsync(new LogIntakeCommand(CaloriesConsumed: null, AmountGrams: 200m, ConsumableId: consumableId));
 
         await _tracking.Received(1).AddIntakeAsync(
             Arg.Is<IntakeEntry>(e =>
@@ -69,7 +69,7 @@ public class TrackingServiceTests : UnitTestBase
     {
         _consumables.GetByIdAsync(Arg.Any<Guid>(), default).Returns((Consumable?)null);
 
-        await _sut.LogIntakeAsync(new LogIntakeCommand(150m, ConsumableId: Guid.NewGuid()));
+        await _sut.LogIntakeAsync(new LogIntakeCommand(CaloriesConsumed: null, AmountGrams: 150m, ConsumableId: Guid.NewGuid()));
 
         await _tracking.Received(1).AddIntakeAsync(
             Arg.Is<IntakeEntry>(e => e.CaloriesConsumed == null), default);
