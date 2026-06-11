@@ -1,6 +1,7 @@
 using AutoFixture;
 using CalorieTracker.Application.Common;
 using CalorieTracker.Application.Common.Events;
+using CalorieTracker.Application.Goals;
 using CalorieTracker.Application.Tracking;
 using CalorieTracker.Domain.Foods;
 using CalorieTracker.Domain.Repositories;
@@ -16,7 +17,7 @@ public class TrackingServiceTests : UnitTestBase
 {
     private ITrackingRepository   _tracking    = null!;
     private IConsumableRepository _consumables = null!;
-    private IScheduleRepository   _schedules   = null!;
+    private IGoalService          _goalService = null!;
     private IEventBus             _eventBus    = null!;
     private TrackingService       _sut         = null!;
 
@@ -26,7 +27,7 @@ public class TrackingServiceTests : UnitTestBase
         base.SetUp();
         _tracking    = AutoSubstitute.Freeze<ITrackingRepository>();
         _consumables = AutoSubstitute.Freeze<IConsumableRepository>();
-        _schedules   = AutoSubstitute.Freeze<IScheduleRepository>();
+        _goalService = AutoSubstitute.Freeze<IGoalService>();
         _eventBus    = AutoSubstitute.Freeze<IEventBus>();
         _sut         = AutoSubstitute.Create<TrackingService>();
     }
@@ -117,7 +118,6 @@ public class TrackingServiceTests : UnitTestBase
         {
             new() { CaloriesBurned = 200m, Timestamp = date.ToDateTime(TimeOnly.MinValue) },
         });
-        _schedules.GetActiveScheduleAsync(default).Returns((WeeklySchedule?)null);
         _consumables.GetByIdAsync(foodId, default).Returns(food);
 
         var summary = await _sut.GetDailySummaryAsync(new GetDailySummaryQuery(date));
@@ -135,7 +135,6 @@ public class TrackingServiceTests : UnitTestBase
         var date = new DateOnly(2026, 5, 7);
         _tracking.GetIntakeForDateAsync(date, default).Returns(new List<IntakeEntry>());
         _tracking.GetExerciseForDateAsync(date, default).Returns(new List<ExerciseEntry>());
-        _schedules.GetActiveScheduleAsync(default).Returns((WeeklySchedule?)null);
 
         var summary = await _sut.GetDailySummaryAsync(new GetDailySummaryQuery(date));
 
@@ -147,11 +146,10 @@ public class TrackingServiceTests : UnitTestBase
     [Test]
     public async Task GetDailySummaryAsync_WithGoal_AttachesGoal()
     {
-        var date     = new DateOnly(2026, 5, 7); // Wednesday
-        var schedule = new WeeklySchedule("Test", targets: [1800, 1800, 1800, 2000, 1800, 1800, 1800]);
+        var date = new DateOnly(2026, 5, 7); // Wednesday
         _tracking.GetIntakeForDateAsync(date, default).Returns(new List<IntakeEntry>());
         _tracking.GetExerciseForDateAsync(date, default).Returns(new List<ExerciseEntry>());
-        _schedules.GetActiveScheduleAsync(default).Returns(schedule);
+        _goalService.GetGoalForDateAsync(date, default).Returns(new DailyGoal(date, 1800m));
 
         var summary = await _sut.GetDailySummaryAsync(new GetDailySummaryQuery(date));
 
