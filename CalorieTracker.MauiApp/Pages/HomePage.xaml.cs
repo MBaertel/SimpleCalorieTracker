@@ -16,4 +16,9 @@ public partial class HomePage : ContentView, ITabPage
         InitializeComponent();
         BindingContext = _viewModel;
     }
+
+    private void SvgImageButton_Clicked(object sender, EventArgs e)
+    {
+        Shell.Current.GoToAsync("ConfigureSchedulePage");
+    }
 }

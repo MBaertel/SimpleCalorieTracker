@@ -61,6 +61,8 @@ namespace App
             builder.Services.AddTransient<HomePageViewModel>();
             builder.Services.AddTransient<StatsPageViewModel>();
 
+            builder.Services.AddScoped<ConfigureSchedulePageViewModel>();
+
             builder.Services.AddTransient<ActionMenuViewModel>();
             builder.Services.AddTransient<IAction, AddWeightAction>();
             builder.Services.AddTransient<IAction, AddIntakeAction>();

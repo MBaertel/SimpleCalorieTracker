@@ -85,8 +85,9 @@ public class TrackingService(
                 {
                     name      = consumable.Name;
                     nutrition = consumable.GetNutrition(entry.AmountGrams.Value);
-                    
+                    entry.Consumable = consumable;
                 }
+
             }
             else if (entry.CaloriesConsumed.HasValue)
             {

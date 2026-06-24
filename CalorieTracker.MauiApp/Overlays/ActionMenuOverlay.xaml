@@ -12,7 +12,7 @@
         <Border x:Name="Sheet"
                 VerticalOptions="End"
                 Margin="16"
-                BackgroundColor="White">
+                BackgroundColor="{Binding BackgroundColor,Source={RelativeSource AncestorType={x:Type ContentView}}}">
             <CollectionView x:Name="Collection"
                             ItemsSource="{Binding Actions}"
                             SelectionMode="Single"

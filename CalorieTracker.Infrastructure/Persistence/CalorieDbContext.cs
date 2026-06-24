@@ -108,6 +108,7 @@ public class CalorieDbContext(DbContextOptions<CalorieDbContext> options) : DbCo
             e.ToTable("IntakeEntries");
             e.HasKey(x => x.Timestamp);
             e.HasIndex(x => x.Timestamp);
+            e.Ignore(x => x.Consumable);
         });
 
         mb.Entity<ExerciseEntry>(e =>

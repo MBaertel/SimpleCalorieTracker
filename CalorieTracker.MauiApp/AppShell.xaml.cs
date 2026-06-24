@@ -12,5 +12,7 @@ public partial class AppShell : Shell
 
 		Routing.RegisterRoute("AddExcersizeEntryPage", typeof(AddExcersizeEntryPage));
 		Routing.RegisterRoute("AddWeightEntryPage", typeof(AddWeightEntryPage));
+
+		Routing.RegisterRoute("ConfigureSchedulePage", typeof(ConfigureSchedulePage));
 	}
 }

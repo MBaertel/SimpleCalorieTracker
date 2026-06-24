@@ -6,13 +6,13 @@ namespace CalorieTracker.MauiApp.Pages;
 
 public partial class AddExcersizeEntryPage : ContentPage
 {
-	public ExcersizeEntryViewModel ViewModel { get; }
+	public ExcersizeEntryPageViewModel ViewModel { get; }
 
 	public AddExcersizeEntryPage()
 	{
 		var trackingService = App.App.Services.GetRequiredService<ITrackingService>();
 
-		ViewModel = new ExcersizeEntryViewModel(trackingService)
+		ViewModel = new ExcersizeEntryPageViewModel(trackingService)
 		{
 			Title = string.Empty,
 			Note = string.Empty,

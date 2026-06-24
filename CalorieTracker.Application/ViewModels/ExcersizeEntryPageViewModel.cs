@@ -7,7 +7,7 @@ using System.Windows.Input;
 
 namespace CalorieTracker.Application.ViewModels
 {
-    public class ExcersizeEntryViewModel
+    public class ExcersizeEntryPageViewModel
     {
         private readonly ITrackingService _trackingService;
 
@@ -17,7 +17,7 @@ namespace CalorieTracker.Application.ViewModels
         public string Note { get; set; }
         public ICommand SaveEntryCommand { get; set; }
 
-        public ExcersizeEntryViewModel(ITrackingService trackingService)
+        public ExcersizeEntryPageViewModel(ITrackingService trackingService)
         {
             _trackingService = trackingService;
             SaveEntryCommand = new RelayCommand(x => LogEntry());

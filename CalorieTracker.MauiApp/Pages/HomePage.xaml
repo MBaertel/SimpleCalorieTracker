@@ -4,22 +4,31 @@
              xmlns:controls="clr-namespace:App.Controls"
              x:Class="App.Pages.HomePage">
     <ScrollView>
-        <VerticalStackLayout
-            Padding="30,0"
-            Spacing="25">
-
-            <controls:ArcProgressBar 
-                Value="{Binding NetCalories}"
-                MaxValue="{Binding TargetCalories}"
-                Margin="10"/>
-            <CollectionView ItemsSource="{Binding CalorieEvents}">
-                <CollectionView.ItemTemplate>
-                    <DataTemplate>
-                        <Label Text="{Binding Timestamp}"/>
-                    </DataTemplate>
-                </CollectionView.ItemTemplate>
-            </CollectionView>
-        </VerticalStackLayout>
+        <Grid Padding="30,0"
+              RowDefinitions="Auto,*"
+              ColumnDefinitions="*"
+              HorizontalOptions="Center">
+            <Grid Grid.Row="0" Grid.Column="0"
+                  RowDefinitions="Auto"
+                  ColumnDefinitions="Auto"
+                  HorizontalOptions="Center">
+                <controls:ArcProgressBar Grid.Row="0"
+                                     Value="{Binding NetCalories}"
+                                     MaxValue="{Binding TargetCalories}"
+                                     Margin="10"/>
+                <controls:SvgImageButton Grid.Row="0"
+                                     Source="settings.svg"
+                                     HorizontalOptions="End"
+                                     VerticalOptions="Start"
+                                     BorderColor="Transparent"
+                                     HeightRequest="30"
+                                     WidthRequest="30"
+                                     Clicked="SvgImageButton_Clicked"/>
+            </Grid>
+            <CollectionView Grid.Row="1" Grid.Column="0"
+                            ItemsSource="{Binding CalorieEvents}"
+                            ItemTemplate="{StaticResource TimeSeriesTemplateSelector}"/>
+        </Grid>
     </ScrollView>
 
 </ContentView>

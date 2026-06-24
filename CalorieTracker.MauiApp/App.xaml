@@ -10,6 +10,7 @@
                 <ResourceDictionary Source="Resources/Styles/Styles.xaml" />
                 <ResourceDictionary Source="/Resources/Styles/CustomStyles.xaml"/>
                 <ResourceDictionary Source="/Resources/Styles/Themes/Default.xaml"/>
+                <ResourceDictionary Source="/Resources/Templates/DataTemplates.xaml"/>
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </Application.Resources>

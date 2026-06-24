@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="CalorieTracker.MauiApp.Pages.AddIntakeEntryPage"
+             Title="AddIntakeEntryPage">
+    <VerticalStackLayout Margin="10">
+        <Label Text="Track Calorie Intake" FontSize="Title" Margin="0,5,0,20"/>
+        <Grid x:Name="Root"
+              RowDefinitions="Auto,Auto,Auto,Auto"
+              ColumnDefinitions="Auto,*">
+            <Label Grid.Row="0" Grid.Column="0"
+                   Text="Grams"
+                   VerticalOptions="Center"/>
+            <Border Grid.Row="0" Grid.Column="1">
+                    <Border.GestureRecognizers>
+                        <TapGestureRecognizer Command="{Binding OpenConsumableSelectionCommand}"/>
+                    </Border.GestureRecognizers>
+                    <Label Text="{Binding Consumable.Name,TargetNullValue='Select Food'}"/>
+            </Border>
+            <Label Grid.Row="1" Grid.Column="0"
+                   Text="Grams"
+                   VerticalOptions="Center"/>
+            <Entry Grid.Row="1" Grid.Column="1"
+                   Text="{Binding AmountGrams}"
+                   Margin="5,0,0,10"/>
+            <Label Grid.Row="2" Grid.Column="0"
+                   Text="Burned Calories"
+                   VerticalOptions="Center"/>
+            <Entry Grid.Row="2" Grid.Column="1"
+                   Text="{Binding CaloriesBurned}"
+                   Margin="5,0,0,10"/>
+            <Button Grid.Row="3" Grid.ColumnSpan="2" Text="Save"
+                    Clicked="Button_Clicked"
+                    Command="{Binding SaveEntryCommand}"
+                    Margin="0,30,0,0"/>
+        </Grid>
+    </VerticalStackLayout>
+</ContentPage>

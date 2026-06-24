@@ -38,7 +38,7 @@ public class HomePageViewModel : ViewModelBase
     public int CaloriesConsumed => (int) (Summary?.TotalIntake.Calories ?? 0);
     public int CaloriesBurned => (int) (Summary?.CaloriesBurned ?? 0);
     public int NetCalories => (int) (Summary?.NetCalories ?? 0);
-    public int TargetCalories => (int) (Summary?.Goal?.CalorieTarget ?? 1500);
+    public int TargetCalories => (int) (Summary?.Goal?.CalorieTarget ?? 1000);
 
     public ObservableCollection<TimeSeriesEntry> CalorieEvents { get; } = new();
 
@@ -59,6 +59,7 @@ public class HomePageViewModel : ViewModelBase
     {
         _eventBus.Subscribe<IntakeLogged>(async _ => await RefreshAsync());
         _eventBus.Subscribe<ExerciseLogged>(async _ => await RefreshAsync());
+        _eventBus.Subscribe<ScheduleUpdated>(async _ => await RefreshAsync());
     }
 
     private async Task Init()

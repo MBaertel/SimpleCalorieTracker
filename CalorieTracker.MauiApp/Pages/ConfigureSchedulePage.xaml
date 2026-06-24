@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="CalorieTracker.MauiApp.Pages.ConfigureSchedulePage"
+             Title="ConfigureSchedulePage">
+    <VerticalStackLayout Margin="10">
+        <Label Text="Configure Schedule" FontSize="Title" Margin="0,5,0,20"/>
+        <Grid x:Name="Root"
+              RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
+              ColumnDefinitions="Auto,*">
+            <Label Grid.Row="0" Grid.Column="0"
+                   Text="Monday"
+                   VerticalOptions="Center"/>
+            <Entry Grid.Row="0" Grid.Column="1"
+                   Text="{Binding Monday}"
+                   Keyboard="Numeric"
+                   Margin="5,0,0,10"/>
+
+            <Label Grid.Row="1" Grid.Column="0"
+                   Text="Tuesday"
+                   VerticalOptions="Center"/>
+            <Entry Grid.Row="1" Grid.Column="1"
+                   Text="{Binding Tuesday}"
+                   Keyboard="Numeric"
+                   Margin="5,0,0,10"/>
+
+            <Label Grid.Row="2" Grid.Column="0"
+                   Text="Wednesday"
+                   VerticalOptions="Center"/>
+            <Entry Grid.Row="2" Grid.Column="1"
+                   Text="{Binding Wednesday}"
+                   Keyboard="Numeric"
+                   Margin="5,0,0,10"/>
+
+            <Label Grid.Row="3" Grid.Column="0"
+                   Text="Thursday"
+                   VerticalOptions="Center"/>
+            <Entry Grid.Row="3" Grid.Column="1"
+                   Text="{Binding Thursday}"
+                   Keyboard="Numeric"
+                   Margin="5,0,0,10"/>
+
+            <Label Grid.Row="4" Grid.Column="0"
+                   Text="Friday"
+                   VerticalOptions="Center"/>
+            <Entry Grid.Row="4" Grid.Column="1"
+                   Text="{Binding Friday}"
+                   Keyboard="Numeric"
+                   Margin="5,0,0,10"/>
+
+            <Label Grid.Row="5" Grid.Column="0"
+                   Text="Saturday"
+                   VerticalOptions="Center"/>
+            <Entry Grid.Row="5" Grid.Column="1"
+                   Text="{Binding Saturday}"
+                   Keyboard="Numeric"
+                   Margin="5,0,0,10"/>
+
+            <Label Grid.Row="6" Grid.Column="0"
+                   Text="Sunday"
+                   VerticalOptions="Center"/>
+            <Entry Grid.Row="6" Grid.Column="1"
+                   Text="{Binding Sunday}"
+                   Keyboard="Numeric"
+                   Margin="5,0,0,10"/>
+
+            <Button Grid.Row="7" Grid.RowSpan="2" Text="Save"
+                    Clicked="Button_Clicked"
+                    Command="{Binding SaveScheduleCommand}"
+                    Margin="0,30,0,0"/>
+        </Grid>
+    </VerticalStackLayout>
+</ContentPage>
