@@ -1,0 +1,322 @@
+= Pflichtenheft: SimpleCalorieTracker
+:revnumber: 1.1
+:revdate: 2026-06-22
+:doctype: article
+:toc: left
+:toclevels: 3
+:sectnums:
+:sectnumlevels: 3
+:icons: font
+:source-highlighter: rouge
+:imagesdir: images
+// Damit die PlantUML-Bloecke gerendert werden, muss die Asciidoctor-Erweiterung
+// "asciidoctor-diagram" installiert sein:  gem install asciidoctor-diagram
+//   asciidoctor -r asciidoctor-diagram Pflichtenheft.adoc
+
+== Einleitung
+
+=== Zweck des Dokuments
+
+Dieses Pflichtenheft beschreibt, *wie* die Anforderungen an die Anwendung
+*SimpleCalorieTracker* umgesetzt werden. Während ein Lastenheft festhält, _was_
+der Auftraggeber wünscht, legt dieses Pflichtenheft die konkrete technische
+Realisierung durch den Auftragnehmer fest. Es dient als verbindliche Grundlage
+für Entwicklung, Test und Abnahme der Software.
+
+=== Ausgangssituation und Motivation
+
+Viele Menschen möchten ihre Ernährung bewusster gestalten, scheitern aber an
+unübersichtlichen oder werbefinanzierten Apps. *SimpleCalorieTracker* ist eine
+schlanke, plattformübergreifende Anwendung, mit der Nutzer ihre tägliche
+Kalorienaufnahme, ihren Kalorienverbrauch durch Sport und ihr Gewicht erfassen
+und auswerten können. Lebensmittel können per Barcode oder Namenssuche aus
+externen Datenbanken übernommen werden.
+
+=== Begriffe und Abkürzungen
+
+[cols="1,4", options="header"]
+|===
+| Begriff            | Bedeutung
+| Consumable         | Oberbegriff für ein konsumierbares Element (Lebensmittel oder Gericht)
+| Food               | Einzelnes Lebensmittel mit Nährwerten pro 100 g
+| Meal               | Gericht, das aus mehreren Zutaten (Ingredients) zusammengesetzt ist
+| Ingredient         | Zutat eines Gerichts: ein Consumable mit einer Grammangabe
+| Nutrition          | Nährwert-Wertobjekt (Kalorien, Protein, Kohlenhydrate, Fett, …)
+| IntakeEntry        | Protokollierter Verzehr zu einem Zeitpunkt
+| ExerciseEntry      | Protokollierte sportliche Aktivität (verbrannte Kalorien)
+| WeightEntry        | Protokollierter Gewichtseintrag
+| WeeklySchedule     | Wochenplan mit Kalorienzielen je Wochentag
+| DailyGoal          | Aus dem Wochenplan abgeleitetes Tagesziel
+| MAUI               | .NET Multi-platform App UI – Framework für plattformübergreifende Apps
+| EF Core            | Entity Framework Core – objektrelationaler Mapper (ORM)
+| MVVM               | Model-View-ViewModel – Architekturmuster der Benutzeroberfläche
+|===
+
+== Zielbestimmung
+
+=== Musskriterien
+
+Die folgenden Funktionen sind zwingend zu realisieren:
+
+* *MUSS-1* Der Nutzer kann den Verzehr eines Lebensmittels oder Gerichts mit
+  Mengenangabe (Gramm) protokollieren.
+* *MUSS-2* Der Nutzer kann verbrannte Kalorien (Sport) und sein Gewicht erfassen.
+* *MUSS-3* Die App berechnet aus Nährwerten pro 100 g und Menge die tatsächlich
+  aufgenommenen Kalorien.
+* *MUSS-4* Der Nutzer erhält eine Tagesübersicht (Summe Aufnahme, Verbrauch,
+  Netto-Kalorien) im Vergleich zum Tagesziel.
+* *MUSS-5* Lebensmittel können aus einer externen Datenbank (OpenFoodFacts /
+  USDA) per Barcode oder Suchbegriff übernommen werden.
+* *MUSS-6* Daten werden lokal dauerhaft gespeichert und stehen nach Neustart der
+  App wieder zur Verfügung.
+
+=== Wunschkriterien
+
+* *WUNSCH-1* Der Nutzer kann eigene Gerichte (Meals) aus mehreren Zutaten
+  zusammensetzen.
+* *WUNSCH-2* Der Nutzer kann Wochenpläne mit unterschiedlichen Tageszielen anlegen.
+* *WUNSCH-3* Anzeige von Verlaufsdiagrammen für Gewicht und Kalorien.
+
+=== Abgrenzungskriterien
+
+* *ABGR-1* Es findet keine medizinische Beratung statt; die App ersetzt keine
+  ärztliche Ernährungsberatung.
+* *ABGR-2* Es gibt keine serverseitige Benutzerverwaltung; alle Daten verbleiben
+  lokal auf dem Gerät.
+* *ABGR-3* Eine Mehrbenutzerfähigkeit auf einem Gerät ist nicht vorgesehen.
+
+== Produkteinsatz
+
+=== Anwendungsbereiche und Zielgruppen
+
+Die Anwendung richtet sich an gesundheitsbewusste Privatpersonen, die ihre
+Ernährung eigenständig dokumentieren möchten. Es sind keine Vorkenntnisse in
+Ernährungswissenschaft erforderlich.
+
+=== Betriebsbedingungen
+
+Die App ist für den täglichen, mehrfachen Einsatz auf mobilen Endgeräten und
+Desktops ausgelegt. Sie funktioniert vollständig offline; eine Internetverbindung
+wird nur für die Lebensmittelsuche in externen Datenbanken benötigt.
+
+== Produktumgebung
+
+=== Software
+
+* Plattformen: Android, iOS, macOS, Windows
+* Framework: .NET MAUI (net9.0)
+* Persistenz: SQLite über Entity Framework Core 9 (Datei `app.db`)
+* Externe Dienste: OpenFoodFacts (Barcode/Produktsuche), USDA (Nährwertdaten)
+
+=== Hardware
+
+Ein handelsübliches Smartphone, Tablet oder PC mit ausreichend Speicherplatz für
+die lokale Datenbank.
+
+== Funktionale Anforderungen
+
+[cols="1,3,2", options="header"]
+|===
+| ID    | Beschreibung | Bezug
+| FUNK-1 | Verzehr protokollieren: Auswahl eines Consumables, Eingabe der Menge in Gramm, automatische Kalorienberechnung. | MUSS-1, MUSS-3
+| FUNK-2 | Direkteingabe von Kalorien ohne Lebensmittelbezug ermöglichen. | MUSS-1
+| FUNK-3 | Sporteinheit erfassen: verbrannte Kalorien und optionale Notiz. | MUSS-2
+| FUNK-4 | Gewicht erfassen: Gewicht in kg und Zeitstempel. | MUSS-2
+| FUNK-5 | Tagesübersicht berechnen und anzeigen (Aufnahme, Verbrauch, Netto, Ziel). | MUSS-4
+| FUNK-6 | Lebensmittel aus externer Datenbank suchen und importieren. | MUSS-5
+| FUNK-7 | Gericht aus Zutaten zusammensetzen; Nährwerte werden aggregiert. | WUNSCH-1
+| FUNK-8 | Wochenplan mit Tageszielen anlegen und aktivieren. | WUNSCH-2
+|===
+
+== Nichtfunktionale Anforderungen
+
+[cols="1,1,4", options="header"]
+|===
+| ID      | Kategorie     | Anforderung
+| NFUNK-1 | Benutzbarkeit | Eintragungen sollen in maximal drei Bedienschritten möglich sein.
+| NFUNK-2 | Performance   | Die Tagesübersicht wird in unter einer Sekunde berechnet.
+| NFUNK-3 | Portabilität  | Eine gemeinsame Codebasis bedient alle Zielplattformen.
+| NFUNK-4 | Zuverlässigkeit | Lokale Daten bleiben bei App-Abstürzen erhalten (Transaktionen über EF Core).
+| NFUNK-5 | Wartbarkeit   | Schichtenarchitektur (Clean Architecture) mit testbarer Domänenlogik.
+| NFUNK-6 | Datenschutz   | Es werden keine personenbezogenen Daten an Dritte übertragen.
+|===
+
+== Systemarchitektur
+
+Die Anwendung folgt der *Clean Architecture* mit vier Schichten. Die
+Abhängigkeiten zeigen stets nach innen zur Domäne.
+
+* *App (MAUI/MVVM)* – Benutzeroberfläche und Bindung an ViewModels.
+* *Application* – Anwendungslogik (Services, Event-Bus, Kommandos/Abfragen).
+* *Domain* – reine Geschäftslogik (Entitäten, Wertobjekte), ohne externe
+  Abhängigkeiten.
+* *Infrastructure* – Datenbankzugriff (EF Core), Repositories, Web-Dienste.
+
+== Datenmodell (ER-Diagramm)
+
+Das folgende Entity-Relationship-Diagramm zeigt die persistierten Entitäten und
+ihre Beziehungen, wie sie in der SQLite-Datenbank abgebildet werden.
+
+[plantuml, er-diagramm, svg]
+----
+@startuml
+hide circle
+skinparam linetype ortho
+skinparam shadowing false
+
+entity "Consumable" as consumable {
+  * Id : Guid <<PK>>
+  --
+  Name : string
+  Description : string
+  ImageUri : string
+  ConsumableType : enum (Food|Meal)
+  Barcode : string
+}
+
+entity "Nutrition" as nutrition {
+  * Id : Guid <<PK>>
+  --
+  ConsumableId : Guid <<FK>>
+  Calories : decimal
+  Protein : decimal
+  Carbs : decimal
+  Fat : decimal
+  Sugar : decimal
+  Salt : decimal
+  Fiber : decimal
+}
+
+entity "Ingredient" as ingredient {
+  * Id : Guid <<PK>>
+  --
+  MealId : Guid <<FK>>
+  ConsumableId : Guid <<FK>>
+  Grams : decimal
+}
+
+entity "IntakeEntry" as intake {
+  * Timestamp : DateTime <<PK>>
+  --
+  ConsumableId : Guid <<FK>>
+  AmountGrams : decimal
+  CaloriesConsumed : decimal
+  Note : string
+}
+
+entity "ExerciseEntry" as exercise {
+  * Timestamp : DateTime <<PK>>
+  --
+  CaloriesBurned : decimal
+  Note : string
+}
+
+entity "WeightEntry" as weight {
+  * Timestamp : DateTime <<PK>>
+  --
+  WeightKg : decimal
+  Note : string
+}
+
+entity "WeeklySchedule" as schedule {
+  * Id : Guid <<PK>>
+  --
+  Name : string
+  Description : string
+}
+
+entity "ScheduleEntry" as scheduleEntry {
+  * ScheduleId : Guid <<FK>>
+  * Day : DayOfWeek
+  --
+  Target : decimal
+}
+
+consumable ||--o| nutrition       : "hat (nur Food)"
+consumable ||--o{ ingredient      : "wird verwendet als"
+consumable ||--o{ ingredient      : "ist Meal mit"
+consumable ||--o{ intake          : "wird protokolliert in"
+schedule   ||--o{ scheduleEntry   : "enthält Tagesziele"
+
+note bottom of consumable
+  Vererbung über Diskriminator
+  ConsumableType: Food | Meal
+end note
+@enduml
+----
+
+== Ablauf: Verzehr protokollieren (Sequenzdiagramm)
+
+Das folgende Sequenzdiagramm beschreibt den Ablauf, wenn ein Nutzer den Verzehr
+eines Lebensmittels mit Mengenangabe protokolliert (Anwendungsfall FUNK-1). Der
+`TrackingService` berechnet die Kalorien, speichert den Eintrag über das
+Repository und veröffentlicht ein Ereignis über den Event-Bus.
+
+[plantuml, sequenz-logintake, svg]
+----
+@startuml
+skinparam shadowing false
+autonumber
+
+actor Nutzer
+participant "UI / ViewModel\n(App)" as UI
+participant "TrackingService\n(Application)" as Service
+participant "IConsumableRepository\n(Infrastructure)" as ConsRepo
+participant "Consumable\n(Domain)" as Consumable
+participant "ITrackingRepository\n(Infrastructure)" as TrackRepo
+participant "IEventBus\n(Application)" as Bus
+
+Nutzer -> UI : Lebensmittel + Menge eingeben
+UI -> Service : LogIntakeAsync(command)
+
+alt ConsumableId und AmountGrams gesetzt
+  Service -> ConsRepo : GetByIdAsync(ConsumableId)
+  ConsRepo --> Service : Consumable
+  Service -> Consumable : GetNutrition(AmountGrams)
+  Consumable --> Service : Nutrition (mit Calories)
+else nur CaloriesConsumed gesetzt
+  note right of Service : Direkteingabe wird übernommen
+end
+
+Service -> Service : IntakeEntry erzeugen
+Service -> TrackRepo : AddIntakeAsync(entry)
+TrackRepo --> Service : ok
+Service -> Bus : PublishAsync(IntakeLogged)
+Bus --> Service : ok
+Service --> UI : Task abgeschlossen
+UI --> Nutzer : Bestätigung / aktualisierte Tagesübersicht
+@enduml
+----
+
+== Testfälle (Auszug)
+
+[cols="1,2,3,2", options="header"]
+|===
+| ID    | Vorbedingung | Aktion | Erwartetes Ergebnis
+| TEST-1 | Lebensmittel mit 200 kcal/100 g vorhanden | 150 g protokollieren | Eintrag mit 300 kcal gespeichert
+| TEST-2 | Kein Consumable gewählt | 250 kcal direkt eingeben | Eintrag mit 250 kcal gespeichert
+| TEST-3 | Weder Kalorien noch Consumable angegeben | Verzehr speichern | Fehlermeldung, kein Eintrag
+| TEST-4 | Gericht aus 2 Zutaten | Nährwerte abfragen | Summe der Zutaten-Nährwerte
+| TEST-5 | Tageseinträge und aktiver Wochenplan vorhanden | Tagesübersicht öffnen | Korrekte Netto-Kalorien gegen Tagesziel
+|===
+
+== Qualitätssicherung
+
+* *Unit-Tests* (NUnit 4, mit AutoFixture) prüfen die Domänen- und
+  Anwendungslogik (z. B. Nährwertberechnung, Aggregation von Gerichten,
+  `TrackingService`).
+* *Integrationstests* (NUnit 4) prüfen die Repositories gegen eine
+  In-Memory-SQLite-Datenbank.
+* *End-to-End-Tests* (NUnit 4) prüfen die Oberfläche über einen Headless-Runner.
+* *Mutationstests* (Stryker.NET) sichern die Aussagekraft der Tests gegen die
+  Domänenschicht ab (Schwellwert: Score ≥ 10 % bricht die CI).
+
+== Lieferumfang und Abnahme
+
+Geliefert werden der vollständige Quellcode (Solution `SimpleCalorieTracker`),
+die automatisierten Tests sowie dieses Pflichtenheft. Die Abnahme erfolgt anhand
+der Muss- und Wunschkriterien sowie der erfolgreich durchlaufenen Testfälle.
+
+== Glossar / Verzeichnisse
+
+Siehe Abschnitt <<_begriffe_und_abkürzungen, "Begriffe und Abkürzungen">>.
