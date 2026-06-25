@@ -7,7 +7,7 @@
              xmlns:converters="clr-namespace:CalorieTracker.MauiApp.Converters"
              x:Class="CalorieTracker.MauiApp.Resources.Templates.DataTemplates">
     <DataTemplate x:Key="IntakeEntryTemplate">
-        <Border Margin="0,0,0,5">
+        <Border Margin="0,10,0,0">
             <Grid RowDefinitions="Auto,Auto"
                   ColumnDefinitions="Auto,Auto,Auto,Auto,*,Auto">
                 <controls:MultitoneSvgView Grid.Row="0" Grid.Column="0" Grid.RowSpan="2"
@@ -39,7 +39,7 @@
     </DataTemplate>
 
     <DataTemplate x:Key="ExcersizeEntryTemplate">
-        <Border Margin="0,0,0,5">
+        <Border Margin="0,10,0,0">
             <Grid RowDefinitions="Auto,Auto"
                   ColumnDefinitions="Auto,Auto,Auto,Auto,*,Auto">
                 <controls:MultitoneSvgView Grid.Row="0" Grid.Column="0" Grid.RowSpan="2"

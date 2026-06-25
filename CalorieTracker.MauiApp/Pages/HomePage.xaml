@@ -5,7 +5,7 @@
              x:Class="App.Pages.HomePage">
     <ScrollView>
         <Grid Padding="30,0"
-              RowDefinitions="Auto,*"
+              RowDefinitions="Auto,Auto,*"
               ColumnDefinitions="*"
               HorizontalOptions="Center">
             <Grid Grid.Row="0" Grid.Column="0"
@@ -25,7 +25,13 @@
                                      WidthRequest="30"
                                      Clicked="SvgImageButton_Clicked"/>
             </Grid>
-            <CollectionView Grid.Row="1" Grid.Column="0"
+            <Label Grid.Row="1"
+                   Text="Today's Entries"
+                   HorizontalOptions="Center"
+                   Margin="30,15,0,15"
+                   FontSize="16"
+                   FontAttributes="Bold"/>
+            <CollectionView Grid.Row="2" Grid.Column="0"
                             ItemsSource="{Binding CalorieEvents}"
                             ItemTemplate="{StaticResource TimeSeriesTemplateSelector}"/>
         </Grid>
