@@ -1,4 +1,5 @@
 using CalorieTracker.Application.Navigation;
+using CalorieTracker.MauiApp.Services;
 
 namespace App.Pages;
 
@@ -10,4 +11,12 @@ public partial class SettingsPage : ContentView, ITabPage
 	{
 		InitializeComponent();
 	}
+
+    private void Picker_SelectedIndexChanged(object sender, EventArgs e)
+    {
+        var picker = (Picker)sender;
+        var selected = picker.SelectedItem?.ToString();
+
+        ThemeService.SetTheme(selected);
+    }
 }

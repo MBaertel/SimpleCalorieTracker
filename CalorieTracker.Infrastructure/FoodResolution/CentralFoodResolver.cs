@@ -11,7 +11,7 @@ public class CentralFoodResolver : IFoodResolver
         _cache = cache;
     }
 
-    public async Task<FoodResolutionResult?> ResolveAsync(FoodQuery query, CancellationToken ct)
+    public async Task<IEnumerable<FoodResolutionResult>> ResolveAsync(FoodQuery query, CancellationToken ct)
     {
         var cached = await _cache.GetAsync(query, ct);
         if (cached is not null) return cached;
@@ -26,6 +26,6 @@ public class CentralFoodResolver : IFoodResolver
             }
         }
 
-        return null;
+        return new List<FoodResolutionResult>();
     }
 }

@@ -6,9 +6,9 @@ namespace CalorieTracker.Infrastructure.FoodResolution;
 /// </summary>
 public class NullFoodResolutionCache : IFoodResolutionCache
 {
-    public Task<FoodResolutionResult?> GetAsync(FoodQuery query, CancellationToken ct) =>
-        Task.FromResult<FoodResolutionResult?>(null);
+    public Task<IEnumerable<FoodResolutionResult>?> GetAsync(FoodQuery query, CancellationToken ct) =>
+        Task.FromResult<IEnumerable<FoodResolutionResult>?>(null);
 
-    public Task StoreAsync(FoodQuery query, FoodResolutionResult result, CancellationToken ct) =>
+    public Task StoreAsync(FoodQuery query, IEnumerable<FoodResolutionResult> result, CancellationToken ct) =>
         Task.CompletedTask;
 }

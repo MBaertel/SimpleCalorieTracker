@@ -19,13 +19,13 @@ public class OpenFoodFactsProvider : IFoodProvider
             "User-Agent", "CalorieTracker/1.0 (hleonmiguel@gmail.com)");
     }
 
-    public async Task<FoodResolutionResult?> ResolveAsync(FoodQuery query, CancellationToken ct)
+    public async Task<IEnumerable<FoodResolutionResult>> ResolveAsync(FoodQuery query, CancellationToken ct)
     {
         if (!string.IsNullOrWhiteSpace(query.Barcode)) return await ByBarcodeAsync(query.Barcode, ct);
-        return null;
+        return new List<FoodResolutionResult>();
     }
 
-    private async Task<FoodResolutionResult?> ByBarcodeAsync(string barcode, CancellationToken ct)
+    private async Task<IEnumerable<FoodResolutionResult>> ByBarcodeAsync(string barcode, CancellationToken ct)
     {
         var url = $"https://world.openfoodfacts.org/api/v2/product/{barcode}.json" +
                   "?fields=product_name,nutriments,code";
@@ -33,9 +33,11 @@ public class OpenFoodFactsProvider : IFoodProvider
         var response = await _http.GetFromJsonAsync<OffBarcodeResponse>(url, ct);
         if (response?.Status != 1 || response.Product is null) return null;
         var food = Map(response.Product, barcode);
-        if (food == null) return null;
+        if (food == null) return new List<FoodResolutionResult>();
 
-        return new FoodResolutionResult(food,Name,DateTimeOffset.Now);
+        var results = new List<FoodResolutionResult>();
+        results.Add(new FoodResolutionResult(food, Name, DateTimeOffset.Now));
+        return results;
     }
 
     private static Consumable? Map(OffProduct product, string barcode)

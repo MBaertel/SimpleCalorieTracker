@@ -10,6 +10,18 @@ public partial class ActionMenuOverlay : ContentView
 
     public event EventHandler Closed;
 
+    public static BindableProperty BackgroundColorProperty =
+        BindableProperty.Create(
+            nameof(BackgroundColor),
+            typeof(Color),
+            typeof(ActionMenuOverlay),
+            Colors.White);
+    public Color BackgroundColor
+    {
+        get => (Color)GetValue(BackgroundColorProperty);
+        set => SetValue(BackgroundColorProperty,value);
+    } 
+
     public ActionMenuOverlay(ActionMenuViewModel viewModel)
 	{
         ViewModel = viewModel;

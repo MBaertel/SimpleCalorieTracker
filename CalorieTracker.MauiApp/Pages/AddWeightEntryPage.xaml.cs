@@ -5,13 +5,13 @@ namespace CalorieTracker.MauiApp.Pages;
 
 public partial class AddWeightEntryPage : ContentPage
 {
-    public WeightEntryViewModel ViewModel { get; }
+    public WeightEntryPageViewModel ViewModel { get; }
 
     public AddWeightEntryPage()
     {
         var trackingService = App.App.Services.GetRequiredService<ITrackingService>();
 
-        ViewModel = new WeightEntryViewModel(trackingService)
+        ViewModel = new WeightEntryPageViewModel(trackingService)
         {
             Weight = 0,
             Note = string.Empty,

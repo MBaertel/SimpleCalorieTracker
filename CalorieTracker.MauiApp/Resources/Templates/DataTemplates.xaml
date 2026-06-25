@@ -1,0 +1,81 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ResourceDictionary xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:App.Controls"
+             xmlns:entries="clr-namespace:CalorieTracker.Domain.Tracking;assembly=CalorieTracker.Domain"
+             xmlns:selectors="clr-namespace:CalorieTracker.MauiApp.Selectors"
+             xmlns:converters="clr-namespace:CalorieTracker.MauiApp.Converters"
+             x:Class="CalorieTracker.MauiApp.Resources.Templates.DataTemplates">
+    <DataTemplate x:Key="IntakeEntryTemplate">
+        <Border Margin="0,10,0,0">
+            <Grid RowDefinitions="Auto,Auto"
+                  ColumnDefinitions="Auto,Auto,Auto,Auto,*,Auto">
+                <controls:MultitoneSvgView Grid.Row="0" Grid.Column="0" Grid.RowSpan="2"
+                                           Source="chef_hat.svg"
+                                           WidthRequest="30"
+                                           HeightRequest="30"/>
+                <Border Grid.Row="0" Grid.Column="1" Grid.RowSpan="2"
+                        StrokeThickness="1" Stroke="Black"/>
+                <Label Grid.Row="0" Grid.Column="2" 
+                       Text="{Binding Path=Timestamp.Date, StringFormat='{0:dd.MM.yyyy}'}"
+                       Margin="5,0,0,0"/>
+                <Label Grid.Row="1" Grid.Column="2"
+                       Text="{Binding Path=Timestamp.TimeOfDay,StringFormat='{0:hh\\:mm}'}"
+                       Margin="5,0,0,0"/>
+                <Label Grid.Row="0" Grid.Column="3" Grid.RowSpan="2"
+                       Text="{Binding Path=Note}"
+                       VerticalOptions="Center"
+                       Margin="20,0,0,0"/>
+                <Label Grid.Row="0" Grid.Column="4" Grid.RowSpan="2"
+                       Text="{Binding Path=CaloriesConsumed}"
+                       HorizontalOptions="End"
+                       VerticalOptions="Center"/>
+                <Label Grid.Row="0" Grid.Column="5" Grid.RowSpan="2"
+                       Text="kcal"
+                       VerticalOptions="Center"
+                       Margin="5,0,5,0"/>
+            </Grid>
+        </Border>
+    </DataTemplate>
+
+    <DataTemplate x:Key="ExcersizeEntryTemplate">
+        <Border Margin="0,10,0,0">
+            <Grid RowDefinitions="Auto,Auto"
+                  ColumnDefinitions="Auto,Auto,Auto,Auto,*,Auto">
+                <controls:MultitoneSvgView Grid.Row="0" Grid.Column="0" Grid.RowSpan="2"
+                                           Source="flame.svg"
+                                           WidthRequest="30"
+                                           HeightRequest="30"/>
+                <Border Grid.Row="0" Grid.Column="1" Grid.RowSpan="2"
+                        StrokeThickness="1" Stroke="Black"/>
+                <Label Grid.Row="0" Grid.Column="2" 
+                       Text="{Binding Path=Timestamp.Date,StringFormat='{0:dd.MM.yyyy}'}"
+                       Margin="5,0,0,0"/>
+                <Label Grid.Row="1" Grid.Column="2"
+                       Text="{Binding Path=Timestamp.TimeOfDay,StringFormat='{0:hh\\:mm}'}"
+                       Margin="5,0,0,0"/>
+                <Label Grid.Row="0" Grid.Column="3" Grid.RowSpan="2"
+                       Text="{Binding Path=Note}"
+                       VerticalOptions="Center"
+                       Margin="20,0,0,0"/>
+                <Label Grid.Row="0" Grid.Column="4" Grid.RowSpan="2"
+                       Text="{Binding Path=CaloriesBurned}"
+                       HorizontalOptions="End"
+                       VerticalOptions="Center"/>
+                <Label Grid.Row="0" Grid.Column="5" Grid.RowSpan="2"
+                       Text="kcal"
+                       VerticalOptions="Center"
+                       Margin="5,0,5,0"/>
+            </Grid>
+        </Border>
+    </DataTemplate>
+
+    <selectors:TypeTemplateSelector x:Key="TimeSeriesTemplateSelector">
+        <selectors:TypeTemplateSelector.Templates>
+            <selectors:TypeTemplate TargetType="{x:Type entries:IntakeEntry}"
+                                    Template="{StaticResource IntakeEntryTemplate}"/>
+            <selectors:TypeTemplate TargetType="{x:Type entries:ExerciseEntry}"
+                                    Template="{StaticResource ExcersizeEntryTemplate}"/>
+        </selectors:TypeTemplateSelector.Templates>
+    </selectors:TypeTemplateSelector>
+</ResourceDictionary>

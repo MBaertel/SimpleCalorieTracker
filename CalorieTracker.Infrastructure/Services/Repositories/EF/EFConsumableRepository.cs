@@ -37,6 +37,7 @@ public class EFConsumableRepository(CalorieDbContext db) : IConsumableRepository
             .Include(x => x.IngredientEntities)
             .AsNoTracking()
             .Where(x => Microsoft.EntityFrameworkCore.EF.Functions.Like(x.Name, $"%{name}%"))
+            .Take(100) 
             .ToListAsync(ct);
 
         var result = new List<Consumable>(entities.Count);

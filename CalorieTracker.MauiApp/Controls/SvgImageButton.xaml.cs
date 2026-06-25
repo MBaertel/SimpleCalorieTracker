@@ -107,6 +107,8 @@ public partial class SvgImageButton : ContentView
         set => SetValue(BorderPaddingProperty, value);
     }
 
+    public event EventHandler Clicked;
+ 
 	public SvgImageButton()
 	{
 		InitializeComponent();
@@ -121,5 +123,6 @@ public partial class SvgImageButton : ContentView
         if(!IsEnabled) return;
         if(Command?.CanExecute(CommandParameter) == true)
             Command.Execute(CommandParameter);
+        Clicked?.Invoke(this, e);
     }
 }

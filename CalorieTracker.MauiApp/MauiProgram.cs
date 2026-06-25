@@ -1,11 +1,13 @@
 ﻿using App.Pages;
 using CalorieTracker.Application.Common;
+using CalorieTracker.Application.Foods;
 using CalorieTracker.Application.Goals;
 using CalorieTracker.Application.Navigation;
 using CalorieTracker.Application.Preferences;
 using CalorieTracker.Application.Tracking;
 using CalorieTracker.Application.ViewModels;
 using CalorieTracker.Domain.Repositories;
+using CalorieTracker.Infrastructure.FoodResolution;
 using CalorieTracker.Infrastructure.FoodResolution.Providers;
 using CalorieTracker.Infrastructure.Persistence;
 using CalorieTracker.Infrastructure.Services.Repositories.EF;
@@ -44,8 +46,10 @@ namespace App
                 options.UseSqlite(connection);
             });
 
-            builder.Services.AddHttpClient<OpenFoodFactsProvider>();
-            builder.Services.AddHttpClient<UsdaProvider>();
+            builder.Services.AddScoped<IFoodProvider, OpenFoodFactsProvider>();
+            builder.Services.AddHttpClient<IFoodProvider,UsdaProvider>();
+            builder.Services.AddSingleton<IFoodResolutionCache, MemoryFoodResolutionCache>();
+            builder.Services.AddScoped<IFoodResolver, CentralFoodResolver>();
 
             builder.Services.AddScoped<IConsumableRepository, EFConsumableRepository>();
             builder.Services.AddScoped<IScheduleRepository,   EFScheduleRepository>();
@@ -55,11 +59,13 @@ namespace App
             builder.Services.AddScoped<IGoalService, GoalService>();
             builder.Services.AddScoped<ITrackingService, TrackingService>();
             builder.Services.AddScoped<IPreferenceManager, PreferenceService>();
-
-            builder.Services.AddScoped<PreferenceService>();
+            builder.Services.AddScoped<IFoodService, FoodService>();
 
             builder.Services.AddTransient<HomePageViewModel>();
             builder.Services.AddTransient<StatsPageViewModel>();
+            builder.Services.AddTransient<FoodPageViewModel>();
+
+            builder.Services.AddScoped<ConfigureSchedulePageViewModel>();
 
             builder.Services.AddTransient<ActionMenuViewModel>();
             builder.Services.AddTransient<IAction, AddWeightAction>();

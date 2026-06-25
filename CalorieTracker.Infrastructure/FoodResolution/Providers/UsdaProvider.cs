@@ -20,36 +20,39 @@ public class UsdaProvider : IFoodProvider
         _apiKey = Environment.GetEnvironmentVariable("USDA_API_KEY") ?? string.Empty;
     }
 
-    public async Task<FoodResolutionResult?> ResolveAsync(FoodQuery query, CancellationToken ct)
+    public async Task<IEnumerable<FoodResolutionResult>> ResolveAsync(FoodQuery query, CancellationToken ct)
     {
         if (query.Barcode is not null) return await ByBarcodeAsync(query.Barcode, ct);
-        if (query.Name    is not null) return await ByNameAsync(query.Name, ct);
-        return null;
+        if (query.Name    is not null) return await ByNameAsync(query, ct);
+        return new List<FoodResolutionResult>();
     }
 
-    private async Task<FoodResolutionResult?> ByBarcodeAsync(string barcode, CancellationToken ct)
+    private async Task<IEnumerable<FoodResolutionResult>> ByBarcodeAsync(string barcode, CancellationToken ct)
     {
         var url  = $"{BaseUrl}/foods/search?api_key={_apiKey}" +
                    $"&query={barcode}&dataType=Branded&pageSize=1";
         var resp = await _http.GetFromJsonAsync<UsdaSearchResponse>(url, ct);
         var food = resp?.Foods?.FirstOrDefault(f => f.GtinUpc == barcode)
                    ?? resp?.Foods?.FirstOrDefault();
-        if (food == null) return null;
+        if (food == null) return new List<FoodResolutionResult>();
         var consumable = Map(food, barcode);
 
-        return (new FoodResolutionResult(consumable, Name, DateTimeOffset.Now));
+        var results = new List<FoodResolutionResult>();
+        results.Add(new FoodResolutionResult(consumable, Name, DateTimeOffset.Now));
+        return results;
     }
 
-    private async Task<FoodResolutionResult?> ByNameAsync(string name, CancellationToken ct)
+    private async Task<IEnumerable<FoodResolutionResult?>> ByNameAsync(FoodQuery query, CancellationToken ct)
     {
         var url  = $"{BaseUrl}/foods/search?api_key={_apiKey}" +
-                   $"&query={Uri.EscapeDataString(name)}&pageSize=1";
+                   $"&query={Uri.EscapeDataString(query.Name)}&pageSize={query.maxCount}";
         var resp = await _http.GetFromJsonAsync<UsdaSearchResponse>(url, ct);
-        var food = resp?.Foods?.FirstOrDefault();
-        if (food == null) return null;
-        var consumable = Map(food, null);
+        var foods = resp?.Foods;
+        if (foods == null || !foods.Any()) return new List<FoodResolutionResult>();
+        var consumables = foods.Select(food => Map(food, null));
 
-        return (new FoodResolutionResult(consumable, Name, DateTimeOffset.Now));
+        var results = consumables.Select(c => new FoodResolutionResult(c,Name, DateTimeOffset.Now));
+        return results;
     }
 
     private static Consumable Map(UsdaFood food, string? barcode)

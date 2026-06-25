@@ -7,7 +7,7 @@ using System.Windows.Input;
 
 namespace CalorieTracker.Application.ViewModels
 {
-    public class WeightEntryViewModel
+    public class WeightEntryPageViewModel
     {
         private readonly ITrackingService _trackingService;
 
@@ -18,7 +18,7 @@ namespace CalorieTracker.Application.ViewModels
 
         public ICommand SaveEntryCommand { get; set; }
 
-        public WeightEntryViewModel(ITrackingService trackingService)
+        public WeightEntryPageViewModel(ITrackingService trackingService)
         {
             _trackingService = trackingService;
             SaveEntryCommand = new RelayCommand(x => LogEntry());

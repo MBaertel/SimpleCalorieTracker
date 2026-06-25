@@ -2,6 +2,9 @@
   "profiles": {
     "Windows Machine": {
       "commandName": "Project",
+      "environmentVariables": {
+        "USDA_API_KEY": "G5MNtnYHaaDVMTPSYfKV22hVN6YmtwoaDDaoHhHA"
+      },
       "nativeDebugging": false
     }
   }

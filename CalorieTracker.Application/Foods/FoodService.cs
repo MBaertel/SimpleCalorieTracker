@@ -15,16 +15,40 @@ public class FoodService(
             var local = await consumables.GetByBarcodeAsync(query.Barcode, ct);
             if (local is not null) return [ToDto(local, isExternal: false)];
 
-            var external = await resolver.ResolveAsync(new FoodQuery(query.Barcode), ct);
+            var external = (await resolver.ResolveAsync(new FoodQuery(query.Barcode), ct)).FirstOrDefault();
             return external is null ? [] : [ToDto(external.Consumable, isExternal: true)];
         }
 
         if (query.Name is not null)
         {
-            var results = await consumables.SearchAsync(query.Name, ct);
-            return results.Select(x => ToDto(x, isExternal: false))
-                .ToList()
-                .AsReadOnly();
+            var results = new List<FoodResultDto>();
+
+            var local = await consumables.SearchAsync(query.Name, ct);
+            results = results.Concat(local.Select(x => ToDto(x, false))).ToList();
+
+            if (local.Count < 20)
+            {
+                var remaining = 20 - local.Count;
+                var external = await resolver.ResolveAsync(new FoodQuery(null, query.Name,remaining), ct);
+                results = results.Concat(external.Select(x => ToDto(x.Consumable, true))).ToList();
+            }
+
+            foreach (var item in results.Where(x => x.IsExternal))
+            {
+                var consumable = item.Consumable;
+
+                if(consumable is Food food)
+                {
+                    await AddAsync(new AddFoodCommand(
+                            food.Name,
+                            food.Description,
+                            food.NutritionPer100g,
+                            food.Barcode),
+                        ct);
+                }
+            }
+
+            return results.AsReadOnly();
         }
 
         return [];

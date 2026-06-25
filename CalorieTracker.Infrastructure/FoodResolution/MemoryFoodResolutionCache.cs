@@ -4,16 +4,16 @@ public class MemoryFoodResolutionCache : IFoodResolutionCache
 {
     private const int MaxEntries = 50;
 
-    private readonly Dictionary<string, FoodResolutionResult> _store = new();
+    private readonly Dictionary<string, IEnumerable<FoodResolutionResult>> _store = new();
     private readonly Dictionary<DateTimeOffset, string> _keysByTime = new();
 
-    public Task<FoodResolutionResult?> GetAsync(FoodQuery query, CancellationToken ct)
+    public Task<IEnumerable<FoodResolutionResult>?> GetAsync(FoodQuery query, CancellationToken ct)
     {
         _store.TryGetValue(BuildKey(query), out var result);
-        return Task.FromResult<FoodResolutionResult?>(result);
+        return Task.FromResult<IEnumerable<FoodResolutionResult>?>(result);
     }
 
-    public Task StoreAsync(FoodQuery query, FoodResolutionResult result, CancellationToken ct)
+    public Task StoreAsync(FoodQuery query, IEnumerable<FoodResolutionResult> result, CancellationToken ct)
     {
         var key = BuildKey(query);
 

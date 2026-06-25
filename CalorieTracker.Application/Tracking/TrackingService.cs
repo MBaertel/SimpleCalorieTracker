@@ -31,6 +31,7 @@ public class TrackingService(
             Timestamp        = command.Timestamp ?? DateTime.UtcNow,
             ConsumableId     = command.ConsumableId,
             AmountGrams      = command.AmountGrams,
+            Note             = command.note,
             CaloriesConsumed = calories,
         };
 
@@ -57,6 +58,7 @@ public class TrackingService(
         {
             Timestamp = command.Timestamp ?? DateTime.UtcNow,
             WeightKg  = command.WeightKg,
+            Note = command.note,
         };
 
         await tracking.AddWeightAsync(entry, ct);
@@ -85,10 +87,10 @@ public class TrackingService(
                 {
                     name      = consumable.Name;
                     nutrition = consumable.GetNutrition(entry.AmountGrams.Value);
-                    
                 }
+
             }
-            else if (entry.CaloriesConsumed.HasValue)
+            if (entry.CaloriesConsumed.HasValue && nutrition == null)
             {
                 nutrition = new Nutrition(entry.CaloriesConsumed.Value, 0, 0, 0, 0, 0, 0);
             }

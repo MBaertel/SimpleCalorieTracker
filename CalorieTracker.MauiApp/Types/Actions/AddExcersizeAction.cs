@@ -9,6 +9,6 @@ namespace CalorieTracker.MauiApp.Types.Actions
     {
         public string Title => "Add Excersize Entry";
         public string Route => "AddExcersizeEntryPage";
-        public string? Icon => "chart_1.svg";
+        public string? Icon => "flame.svg";
     }
 }
