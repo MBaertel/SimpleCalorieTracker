@@ -3,8 +3,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="App.Pages.StatsPage">
     <ScrollView>
-        <VerticalStackLayout>
-            <Label Text="Stats Go Here"
+        <VerticalStackLayout Margin="0,50,0,0">
+            <Label Text="Work In Progress"
                    VerticalOptions="Center" 
                    HorizontalOptions="Center" />
         </VerticalStackLayout>

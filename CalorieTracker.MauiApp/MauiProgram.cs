@@ -63,6 +63,7 @@ namespace App
 
             builder.Services.AddTransient<HomePageViewModel>();
             builder.Services.AddTransient<StatsPageViewModel>();
+            builder.Services.AddTransient<FoodPageViewModel>();
 
             builder.Services.AddScoped<ConfigureSchedulePageViewModel>();
 

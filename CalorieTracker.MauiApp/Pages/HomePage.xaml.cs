@@ -6,7 +6,6 @@ namespace App.Pages;
 public partial class HomePage : ContentView, ITabPage
 {
     private readonly HomePageViewModel _viewModel;
-
     public PageInformation Info => new PageInformation("Home", "home.svg", 0);
 
     public HomePage(HomePageViewModel vm)
