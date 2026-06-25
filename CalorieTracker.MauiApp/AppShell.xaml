@@ -3,14 +3,14 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:local="clr-namespace:App"
              x:Class="CalorieTracker.MauiApp.AppShell"
-             Title="AppShell"
              Shell.NavBarHasShadow="False">
 
     <Shell.TitleView>
-        <Grid/>
+        <Grid HeightRequest="0" BackgroundColor="{DynamicResource BackgroundColor}"/>
     </Shell.TitleView>
     
     <ShellContent Route="Main"
-                  ContentTemplate="{DataTemplate local:AppFramePage}"/>
+                  ContentTemplate="{DataTemplate local:AppFramePage}"
+                  Shell.NavBarIsVisible="False"/>
 
 </Shell>

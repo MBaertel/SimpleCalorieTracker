@@ -1,36 +1,50 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:App.Controls"
+             xmlns:converters="clr-namespace:CalorieTracker.MauiApp.Converters"
              x:Class="CalorieTracker.MauiApp.Pages.AddIntakeEntryPage"
              Title="AddIntakeEntryPage">
+    <ContentPage.Resources>
+        <converters:NullBoolConverter x:Key="NullBool"/>
+        <converters:NullBoolInverter x:Key="NullBoolInverter"/>
+    </ContentPage.Resources>
     <VerticalStackLayout Margin="10">
         <Label Text="Track Calorie Intake" FontSize="Title" Margin="0,5,0,20"/>
         <Grid x:Name="Root"
               RowDefinitions="Auto,Auto,Auto,Auto"
-              ColumnDefinitions="Auto,*">
+              ColumnDefinitions="Auto,*,Auto">
             <Label Grid.Row="0" Grid.Column="0"
-                   Text="Grams"
+                   Text="Name"
                    VerticalOptions="Center"/>
-            <Border Grid.Row="0" Grid.Column="1">
-                    <Border.GestureRecognizers>
-                        <TapGestureRecognizer Command="{Binding OpenConsumableSelectionCommand}"/>
-                    </Border.GestureRecognizers>
-                    <Label Text="{Binding Consumable.Name,TargetNullValue='Select Food'}"/>
-            </Border>
+            <Entry Grid.Row="0" Grid.Column="1"
+                   Text="{Binding Title}"
+                   Margin="5,0,0,10"
+                   IsEnabled="{Binding Consumable, Converter={StaticResource NullBool}}"/>
+            <controls:SvgImageButton Grid.Row="0" Grid.Column="2"
+                                     Source="search.svg"
+                                     BorderColor="Transparent"
+                                     Clicked="SelectButton_Clicked"
+                                     Margin="5,0,0,10"
+                                     HeightRequest="40"
+                                     WidthRequest="40"/>
             <Label Grid.Row="1" Grid.Column="0"
                    Text="Grams"
+                   IsVisible="{Binding Consumable, Converter={StaticResource NullBoolInverter}}"
                    VerticalOptions="Center"/>
             <Entry Grid.Row="1" Grid.Column="1"
                    Text="{Binding AmountGrams}"
+                   IsVisible="{Binding Consumable, Converter={StaticResource NullBoolInverter}}"
                    Margin="5,0,0,10"/>
             <Label Grid.Row="2" Grid.Column="0"
                    Text="Burned Calories"
                    VerticalOptions="Center"/>
             <Entry Grid.Row="2" Grid.Column="1"
-                   Text="{Binding CaloriesBurned}"
-                   Margin="5,0,0,10"/>
+                   Text="{Binding CaloriesConsumed}"
+                   Margin="5,0,0,10"
+                   IsEnabled="{Binding Consumable, Converter={StaticResource NullBool}}"/>
             <Button Grid.Row="3" Grid.ColumnSpan="2" Text="Save"
-                    Clicked="Button_Clicked"
+                    Clicked="SaveButton_Clicked"
                     Command="{Binding SaveEntryCommand}"
                     Margin="0,30,0,0"/>
         </Grid>

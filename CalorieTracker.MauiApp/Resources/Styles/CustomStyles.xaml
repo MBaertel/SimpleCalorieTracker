@@ -32,4 +32,8 @@
         <Setter Property="BackgroundColor" Value="{DynamicResource AccentColor}"/>
     </Style>
 
+    <Style TargetType="ContentPage">
+        <Setter Property="Shell.NavBarIsVisible" Value="False"/>
+    </Style>
+
 </ResourceDictionary>

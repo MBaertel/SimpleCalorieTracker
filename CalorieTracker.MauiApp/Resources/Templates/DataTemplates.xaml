@@ -4,6 +4,7 @@
              xmlns:controls="clr-namespace:App.Controls"
              xmlns:entries="clr-namespace:CalorieTracker.Domain.Tracking;assembly=CalorieTracker.Domain"
              xmlns:selectors="clr-namespace:CalorieTracker.MauiApp.Selectors"
+             xmlns:converters="clr-namespace:CalorieTracker.MauiApp.Converters"
              x:Class="CalorieTracker.MauiApp.Resources.Templates.DataTemplates">
     <DataTemplate x:Key="IntakeEntryTemplate">
         <Border Margin="0,0,0,5">
@@ -22,7 +23,7 @@
                        Text="{Binding Path=Timestamp.TimeOfDay,StringFormat='{0:hh\\:mm}'}"
                        Margin="5,0,0,0"/>
                 <Label Grid.Row="0" Grid.Column="3" Grid.RowSpan="2"
-                       Text="{Binding Path=Consumable.Name}"
+                       Text="{Binding Path=Note}"
                        VerticalOptions="Center"
                        Margin="20,0,0,0"/>
                 <Label Grid.Row="0" Grid.Column="4" Grid.RowSpan="2"

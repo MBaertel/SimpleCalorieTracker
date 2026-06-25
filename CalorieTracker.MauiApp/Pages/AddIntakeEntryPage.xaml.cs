@@ -18,4 +18,14 @@ public partial class AddIntakeEntryPage : ContentPage
         InitializeComponent();
         BindingContext = ViewModel;
     }
+
+    private void SelectButton_Clicked(object sender, EventArgs e)
+    {
+        Shell.Current.GoToAsync("SelectConsumablePage");
+    }
+
+    private void SaveButton_Clicked(object sender, EventArgs e)
+    {
+        Shell.Current.GoToAsync("..");
+    }
 }
