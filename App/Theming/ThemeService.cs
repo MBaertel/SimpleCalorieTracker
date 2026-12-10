@@ -16,26 +16,45 @@ namespace App.Theming
 
         public ThemeService(IEnumerable<ThemeDefinition> themes, IPreferences preferences)
         {
-            Themes = themes.ToList();
-            if (Themes.Count == 0)
+            Definitions = themes.ToList();
+            if (Definitions.Count == 0)
                 throw new InvalidOperationException("At least one theme must be registered.");
 
             _preferences = preferences;
-            CurrentTheme = Themes[0];
+            CurrentTheme = Definitions[0];
         }
 
-        public IReadOnlyList<ThemeDefinition> Themes { get; }
+        public IReadOnlyList<ThemeDefinition> Definitions { get; }
         public ThemeDefinition CurrentTheme { get; private set; }
+        public string CurrentThemeId => CurrentTheme.Id;
+
+        /// <summary>Each theme with preview colours for the light/dark mode currently shown.</summary>
+        public IReadOnlyList<ThemeSwatch> Themes
+        {
+            get
+            {
+                var dark = (_application ?? Application.Current)?.RequestedTheme == AppTheme.Dark;
+                return Definitions.Select(theme =>
+                {
+                    var palette = theme.Create(dark);
+                    return new ThemeSwatch(theme.Id, theme.DisplayName,
+                        Hex(palette[ThemeKeys.Bg]), Hex(palette[ThemeKeys.Surface]), Hex(palette[ThemeKeys.Accent]));
+                }).ToList();
+            }
+        }
+
+        private static string Hex(object color) => ((Color)color).ToArgbHex(includeAlpha: false);
         public AppearanceMode Appearance { get; private set; }
 
         public event EventHandler? ThemeChanged;
 
+        /// <summary>Applies the persisted theme. Call once, before the first window is created.</summary>
         public void Initialize(Application application)
         {
             _application = application;
 
             var savedTheme = _preferences.Get(ThemePreferenceKey, CurrentTheme.Id);
-            CurrentTheme = Themes.FirstOrDefault(x => x.Id == savedTheme) ?? CurrentTheme;
+            CurrentTheme = Definitions.FirstOrDefault(x => x.Id == savedTheme) ?? CurrentTheme;
             Appearance = Enum.TryParse<AppearanceMode>(_preferences.Get(AppearancePreferenceKey, nameof(AppearanceMode.System)), out var mode)
                 ? mode
                 : AppearanceMode.System;
@@ -46,7 +65,7 @@ namespace App.Theming
 
         public void SetTheme(string themeId)
         {
-            var theme = Themes.FirstOrDefault(x => x.Id == themeId)
+            var theme = Definitions.FirstOrDefault(x => x.Id == themeId)
                 ?? throw new ArgumentException($"Unknown theme '{themeId}'.", nameof(themeId));
 
             CurrentTheme = theme;

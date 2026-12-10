@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:controls="clr-namespace:App.Controls"
              xmlns:utils="clr-namespace:App.Utils"
-             xmlns:vm="clr-namespace:App.ViewModels"
+             xmlns:vm="clr-namespace:Presentation.ViewModels;assembly=Presentation"
              x:Class="App.Views.StatsView"
              x:DataType="vm:StatsViewModel">
 

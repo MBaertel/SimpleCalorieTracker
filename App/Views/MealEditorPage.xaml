@@ -4,7 +4,7 @@
              xmlns:controls="clr-namespace:App.Controls"
              xmlns:utils="clr-namespace:App.Utils"
              xmlns:views="clr-namespace:App.Views"
-             xmlns:vm="clr-namespace:App.ViewModels"
+             xmlns:vm="clr-namespace:Presentation.ViewModels;assembly=Presentation"
              x:Class="App.Views.MealEditorPage"
              x:DataType="vm:MealEditorViewModel"
              NavigationPage.HasNavigationBar="False">

@@ -1,4 +1,3 @@
-using App.Utils;
 using System.Globalization;
 
 namespace App.Services
@@ -9,12 +8,12 @@ namespace App.Services
         {
             var text = await PromptTextAsync(title, message,
                 initialValue is { } v ? Math.Round(v, 1).ToString("0.#", CultureInfo.CurrentCulture) : null,
-                accept, Keyboard.Numeric);
+                accept, InputKind.Numeric);
 
             return Parse.PositiveDecimal(text);
         }
 
-        public async Task<string?> PromptTextAsync(string title, string message, string? initialValue = null, string accept = "OK", Keyboard? keyboard = null)
+        public async Task<string?> PromptTextAsync(string title, string message, string? initialValue = null, string accept = "OK", InputKind kind = InputKind.Text)
         {
             var text = await CurrentPage.DisplayPromptAsync(
                 title,
@@ -22,7 +21,7 @@ namespace App.Services
                 accept: accept,
                 cancel: "Cancel",
                 initialValue: initialValue ?? string.Empty,
-                keyboard: keyboard ?? Keyboard.Default);
+                keyboard: kind == InputKind.Numeric ? Keyboard.Numeric : Keyboard.Default);
 
             return string.IsNullOrWhiteSpace(text) ? null : text.Trim();
         }

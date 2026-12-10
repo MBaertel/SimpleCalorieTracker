@@ -3,7 +3,6 @@ using App.Navigation;
 using App.Resources.Themes;
 using App.Services;
 using App.Theming;
-using App.ViewModels;
 using App.Views;
 using ApplicationLibrary.ExercisePlan;
 using ApplicationLibrary.Foods;
@@ -120,7 +119,9 @@ namespace App
             services.AddSingleton(new ThemeDefinition("fresh", "Fresh", () => new DefaultLightTheme(), () => new DefaultDarkTheme()));
             services.AddSingleton(new ThemeDefinition("plum", "Plum", () => new PlumTheme()));
             services.AddSingleton(Preferences.Default);
-            services.AddSingleton<IThemeService, ThemeService>();
+            services.AddSingleton<ThemeService>();
+            services.AddSingleton<IThemeService>(x => x.GetRequiredService<ThemeService>());
+            services.AddSingleton<IUiDispatcher, MauiUiDispatcher>();
 
             services.AddSingleton<INavigationService, NavigationService>();
             services.AddSingleton<IDialogService, DialogService>();
@@ -142,24 +143,15 @@ namespace App
             services.AddSingleton<ProfileView>();
 
             // Pushed pages start fresh each time.
-            services.AddTransient<FoodSearchViewModel>();
-            services.AddTransient<FoodSearchPage>();
-            services.AddTransient<FoodEditorViewModel>();
-            services.AddTransient<FoodEditorPage>();
-            services.AddTransient<MealEditorViewModel>();
-            services.AddTransient<MealEditorPage>();
-            services.AddTransient<LogExerciseViewModel>();
-            services.AddTransient<LogExercisePage>();
-            services.AddTransient<PlannedExerciseEditorViewModel>();
-            services.AddTransient<PlannedExercisePage>();
-            services.AddTransient<SupplementEditorViewModel>();
-            services.AddTransient<SupplementEditorPage>();
-            services.AddTransient<MicronutrientsViewModel>();
-            services.AddTransient<MicronutrientsPage>();
-            services.AddTransient<PlanSetupViewModel>();
-            services.AddTransient<PlanSetupPage>();
-            services.AddTransient<ExerciseEditorViewModel>();
-            services.AddTransient<ExerciseEditorPage>();
+            services.AddPage<FoodSearchPage, FoodSearchViewModel>();
+            services.AddPage<FoodEditorPage, FoodEditorViewModel>();
+            services.AddPage<MealEditorPage, MealEditorViewModel>();
+            services.AddPage<LogExercisePage, LogExerciseViewModel>();
+            services.AddPage<PlannedExercisePage, PlannedExerciseEditorViewModel>();
+            services.AddPage<SupplementEditorPage, SupplementEditorViewModel>();
+            services.AddPage<MicronutrientsPage, MicronutrientsViewModel>();
+            services.AddPage<PlanSetupPage, PlanSetupViewModel>();
+            services.AddPage<ExerciseEditorPage, ExerciseEditorViewModel>();
         }
     }
 }

@@ -1,4 +1,4 @@
-﻿using App.Theming;
+using App.Theming;
 using App.Views;
 
 namespace App
@@ -7,7 +7,7 @@ namespace App
     {
         private readonly IServiceProvider _services;
 
-        public App(IServiceProvider services, IThemeService themes)
+        public App(IServiceProvider services, ThemeService themes)
         {
             _services = services;
             InitializeComponent();

@@ -6,10 +6,10 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:controls="clr-namespace:App.Controls"
-             xmlns:nav="clr-namespace:App.Navigation"
+             xmlns:nav="clr-namespace:Presentation.Navigation;assembly=Presentation"
              xmlns:utils="clr-namespace:App.Utils"
              xmlns:views="clr-namespace:App.Views"
-             xmlns:vm="clr-namespace:App.ViewModels"
+             xmlns:vm="clr-namespace:Presentation.ViewModels;assembly=Presentation"
              x:Class="App.Views.MainPage"
              x:DataType="vm:MainViewModel"
              NavigationPage.HasNavigationBar="False">

@@ -1,0 +1,255 @@
+using ApplicationLibrary.ExercisePlan;
+using ApplicationLibrary.Foods;
+using ApplicationLibrary.Goals;
+using ApplicationLibrary.HealthPlan;
+using ApplicationLibrary.Persistence.Consumables;
+using ApplicationLibrary.Persistence.Supplements;
+using ApplicationLibrary.Persistence.Tracking;
+using ApplicationLibrary.TrackingService;
+using ApplicationServices.DailySummary;
+using ApplicationServices.EventRouting.Services;
+using Microsoft.Extensions.DependencyInjection;
+using Presentation.Navigation;
+using Presentation.Services;
+using Presentation.Theming;
+using Presentation.ViewModels;
+using Tests.Application;
+
+namespace Tests.Presentation
+{
+    /// <summary>Dialogs answered from queues; every prompt and alert is recorded.</summary>
+    internal sealed class FakeDialogs : IDialogService
+    {
+        public Queue<decimal?> Numbers { get; } = new();
+        public Queue<string?> Texts { get; } = new();
+        public Queue<bool> Confirms { get; } = new();
+        public Queue<string?> Choices { get; } = new();
+
+        public List<string> Prompts { get; } = new();
+        public List<(string Title, string Message)> Alerts { get; } = new();
+        public List<string[]> ChoiceOptions { get; } = new();
+        public InputKind? LastInputKind { get; private set; }
+
+        public Task<decimal?> PromptNumberAsync(string title, string message, decimal? initialValue = null, string accept = "Add")
+        {
+            Prompts.Add(title);
+            return Task.FromResult(Numbers.Count > 0 ? Numbers.Dequeue() : null);
+        }
+
+        public Task<string?> PromptTextAsync(string title, string message, string? initialValue = null, string accept = "OK", InputKind kind = InputKind.Text)
+        {
+            Prompts.Add(title);
+            LastInputKind = kind;
+            return Task.FromResult(Texts.Count > 0 ? Texts.Dequeue() : null);
+        }
+
+        public Task<bool> ConfirmAsync(string title, string message, string accept, string cancel = "Cancel")
+        {
+            Prompts.Add(title);
+            return Task.FromResult(Confirms.Count > 0 && Confirms.Dequeue());
+        }
+
+        public Task AlertAsync(string title, string message)
+        {
+            Alerts.Add((title, message));
+            return Task.CompletedTask;
+        }
+
+        public Task<string?> ChooseAsync(string title, params string[] options)
+        {
+            Prompts.Add(title);
+            ChoiceOptions.Add(options);
+            return Task.FromResult(Choices.Count > 0 ? Choices.Dequeue() : null);
+        }
+    }
+
+    /// <summary>Creates the pushed view model from the container (like the app does) and records the stack.</summary>
+    internal sealed class FakeNavigation : INavigationService
+    {
+        private IServiceProvider? _services;
+
+        public List<object> Stack { get; } = new();
+        public int Pops { get; private set; }
+        public object? Top => Stack.Count > 0 ? Stack[^1] : null;
+
+        public void Attach(IServiceProvider services) => _services = services;
+
+        public Task PushAsync<TViewModel>(Action<TViewModel>? configure = null) where TViewModel : class
+        {
+            var viewModel = _services!.GetRequiredService<TViewModel>();
+            configure?.Invoke(viewModel);
+            Stack.Add(viewModel);
+            return Task.CompletedTask;
+        }
+
+        public Task PopAsync()
+        {
+            Pops++;
+            if (Stack.Count > 0) Stack.RemoveAt(Stack.Count - 1);
+            return Task.CompletedTask;
+        }
+
+        public T Pushed<T>() where T : class => Stack.OfType<T>().LastOrDefault()
+            ?? throw new AssertFailedException($"{typeof(T).Name} was not pushed. Stack: {string.Join(", ", Stack.Select(x => x.GetType().Name))}");
+    }
+
+    /// <summary>Runs posted work straight away, on the calling thread.</summary>
+    internal sealed class ImmediateDispatcher : IUiDispatcher
+    {
+        public void Post(Action action) => action();
+    }
+
+    internal sealed class FakeThemes : IThemeService
+    {
+        public IReadOnlyList<ThemeSwatch> Themes { get; } = new[]
+        {
+            new ThemeSwatch("fresh", "Fresh", "#F4F4F0", "#FFFFFF", "#1E7A4F"),
+            new ThemeSwatch("plum", "Plum", "#3B2440", "#4A2F50", "#2EE8C8"),
+        };
+
+        public string CurrentThemeId { get; private set; } = "fresh";
+        public AppearanceMode Appearance { get; private set; }
+        public event EventHandler? ThemeChanged;
+
+        public void SetTheme(string themeId)
+        {
+            CurrentThemeId = themeId;
+            ThemeChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        public void SetAppearance(AppearanceMode appearance)
+        {
+            Appearance = appearance;
+            ThemeChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    internal sealed class FakeScanner : IBarcodeScanner
+    {
+        public Queue<string?> Codes { get; } = new();
+        public Task<string?> ScanAsync() => Task.FromResult(Codes.Count > 0 ? Codes.Dequeue() : null);
+    }
+
+    /// <summary>A lookup whose online source can't be reached.</summary>
+    internal sealed class UnreachableLookup : IFoodLookupService
+    {
+        public string OnlineSourceName => "Fake DB";
+        public Task<global::Domain.Foods.Food?> FindByBarcodeAsync(string barcode, CancellationToken cancellationToken = default) =>
+            throw new HttpRequestException("offline");
+        public Task<IReadOnlyList<global::Domain.Foods.Food>> SearchOnlineAsync(string query, CancellationToken cancellationToken = default) =>
+            throw new HttpRequestException("offline");
+        public Task<global::Domain.Foods.Food> ImportAsync(global::Domain.Foods.Food food) => throw new HttpRequestException("offline");
+    }
+
+    /// <summary>
+    /// The real application services (in-memory SQLite, fixed clock) plus fake platform services,
+    /// in a container registered like the app's, so view models are created and navigate as in the app.
+    /// </summary>
+    internal sealed class UiApp
+    {
+        /// <param name="now">Defaults to today at noon: view models use the real date, so the backend clock must agree.</param>
+        /// <param name="configure">Runs last, so a test can replace a registration (e.g. a failing lookup).</param>
+        public UiApp(DateTime? now = null, Action<IServiceCollection>? configure = null)
+        {
+            Backend = new TestApp(DateTime.SpecifyKind(now ?? DateTime.Today.AddHours(12), DateTimeKind.Unspecified));
+            var services = new ServiceCollection();
+            var b = Backend;
+            services.AddSingleton<IConsumableQueries>(b.ConsumableQueries);
+            services.AddSingleton<IConsumableRepository>(b.Consumables);
+            services.AddSingleton<ISupplementQueries>(b.SupplementQueries);
+            services.AddSingleton<ISupplementRepository>(b.Supplements);
+            services.AddSingleton<ITrackingQueries>(b.TrackingQueries);
+            services.AddSingleton<ITrackingService>(b.Tracking);
+            services.AddSingleton<IDailySummaryService>(b.Summaries);
+            services.AddSingleton<IExercisePlanService>(b.Plan);
+            services.AddSingleton<IGoalService>(b.Goals);
+            services.AddSingleton<IHealthPlanService>(b.HealthPlan);
+            services.AddSingleton<IExerciseLibraryService>(b.Library);
+            services.AddSingleton<IFoodLookupService>(b.Lookup);
+            services.AddSingleton<IEventBus>(b.Bus);
+
+            services.AddSingleton<IDialogService>(Dialogs);
+            services.AddSingleton<INavigationService>(Navigation);
+            services.AddSingleton<IUiDispatcher>(new ImmediateDispatcher());
+            services.AddSingleton<IThemeService>(Themes);
+            services.AddSingleton<IBarcodeScanner>(Scanner);
+            services.AddSingleton<MealDraft>();
+            services.AddSingleton<FoodActions>();
+
+            // Same lifetimes as the app: tabs and the sheet live for the app's lifetime, pushed pages are fresh.
+            services.AddSingleton<MainViewModel>();
+            services.AddSingleton<AddSheetViewModel>();
+            services.AddSingleton<HomeViewModel>();
+            services.AddSingleton<StatsViewModel>();
+            services.AddSingleton<FoodViewModel>();
+            services.AddSingleton<ProfileViewModel>();
+            services.AddTransient<FoodSearchViewModel>();
+            services.AddTransient<FoodEditorViewModel>();
+            services.AddTransient<MealEditorViewModel>();
+            services.AddTransient<LogExerciseViewModel>();
+            services.AddTransient<PlannedExerciseEditorViewModel>();
+            services.AddTransient<SupplementEditorViewModel>();
+            services.AddTransient<MicronutrientsViewModel>();
+            services.AddTransient<PlanSetupViewModel>();
+            services.AddTransient<ExerciseEditorViewModel>();
+
+            configure?.Invoke(services);
+            Services = services.BuildServiceProvider();
+            Navigation.Attach(Services);
+        }
+
+        public TestApp Backend { get; }
+        public FakeDialogs Dialogs { get; } = new();
+        public FakeNavigation Navigation { get; } = new();
+        public FakeThemes Themes { get; } = new();
+        public FakeScanner Scanner { get; } = new();
+        public IServiceProvider Services { get; }
+
+        public T Get<T>() where T : notnull => Services.GetRequiredService<T>();
+    }
+
+    /// <summary>Base for UI tests: a fixed culture so formatted text is predictable.</summary>
+    public abstract class UiTest
+    {
+        private System.Globalization.CultureInfo? _culture, _uiCulture;
+
+        [TestInitialize]
+        public void UseEnglishCulture()
+        {
+            _culture = System.Globalization.CultureInfo.CurrentCulture;
+            _uiCulture = System.Globalization.CultureInfo.CurrentUICulture;
+            System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.GetCultureInfo("en-US");
+            System.Globalization.CultureInfo.CurrentUICulture = System.Globalization.CultureInfo.GetCultureInfo("en-US");
+        }
+
+        [TestCleanup]
+        public void RestoreCulture()
+        {
+            System.Globalization.CultureInfo.CurrentCulture = _culture!;
+            System.Globalization.CultureInfo.CurrentUICulture = _uiCulture!;
+        }
+    }
+
+    internal static class CommandExtensions
+    {
+        /// <summary>Waits for debounced work (e.g. search as you type) to show its result.</summary>
+        public static async Task Eventually(Func<bool> condition, string because, int timeoutMs = 5000)
+        {
+            var until = DateTime.UtcNow.AddMilliseconds(timeoutMs);
+            while (!condition())
+            {
+                if (DateTime.UtcNow > until) throw new AssertFailedException($"Timed out waiting: {because}");
+                await Task.Delay(20);
+            }
+        }
+
+        /// <summary>Runs a command and waits for it when it is asynchronous.</summary>
+        public static async Task RunAsync(this System.Windows.Input.ICommand command, object? parameter = null)
+        {
+            if (command is global::Presentation.Utils.AsyncRelayCommand async)
+                await async.ExecuteAsync(parameter);
+            else
+                command.Execute(parameter);
+        }
+    }
+}

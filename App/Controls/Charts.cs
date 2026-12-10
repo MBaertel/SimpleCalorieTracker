@@ -1,15 +1,5 @@
 namespace App.Controls
 {
-    public enum BarState
-    {
-        WithinTarget,
-        OverTarget,
-        /// <summary>Not final yet (e.g. today).</summary>
-        Pending
-    }
-
-    public sealed record ChartBar(double Value, BarState State);
-
     /// <summary>Bars coloured by target state, with a dashed target line.</summary>
     public class BarChart : DrawnView
     {

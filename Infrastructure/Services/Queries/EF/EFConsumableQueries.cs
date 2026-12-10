@@ -18,11 +18,13 @@ namespace Infrastructure.Services.Queries.EF
         public async Task<IReadOnlyList<ConsumableSummary>> Search(string name, StringComparisonType comparison = StringComparisonType.StartsWith)
         {
             var query = _dbContext.Consumables.AsNoTracking();
+            // Case-insensitive, so "oat" finds "Oats" (SQLite's lower() covers ASCII letters).
+            var lowered = name.ToLower();
             query = comparison switch
             {
-                StringComparisonType.StartsWith => query.Where(x => x.Name.StartsWith(name)),
-                StringComparisonType.EndsWith => query.Where(x => x.Name.EndsWith(name)),
-                StringComparisonType.Contains => query.Where(x => x.Name.Contains(name)),
+                StringComparisonType.StartsWith => query.Where(x => x.Name.ToLower().StartsWith(lowered)),
+                StringComparisonType.EndsWith => query.Where(x => x.Name.ToLower().EndsWith(lowered)),
+                StringComparisonType.Contains => query.Where(x => x.Name.ToLower().Contains(lowered)),
                 _ => throw new ArgumentOutOfRangeException(nameof(comparison), comparison, null)
             };
 
