@@ -1,27 +1,29 @@
-﻿using Domain.Foods;
-using Infrastructure.Services.Repositories;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using ApplicationLibrary.Persistence.Consumables;
+using Domain.Foods;
 
 namespace Infrastructure.Persistence.Entities
 {
     internal class ConsumableEntity
     {
         public Guid Id { get; set; }
-        public string Name { get; set; }
-        public string Description { get; set; }
-
-        public string ImageUri { get; set; }
-
+        public string Name { get; set; } = string.Empty;
+        public string? Description { get; set; }
+        public string ImageUri { get; set; } = string.Empty;
         public ConsumableType ConsumableType { get; set; }
 
-        public NutritionEntity Nutrition { get; set; }
+        // Foods
+        public NutritionEntity? Nutrition { get; set; }
         public string? Barcode { get; set; }
+        public string? ServingLabel { get; set; }
+        public decimal? ServingGrams { get; set; }
 
-        public List<IngredientEntity> IngredientEntities { get; set; }
+        // Meals
+        public List<IngredientEntity> IngredientEntities { get; set; } = new();
+        public decimal? CookedWeightGrams { get; set; }
+        public int? Portions { get; set; }
+
+        public Serving? Serving =>
+            ServingGrams is { } grams && grams > 0 ? new Serving(ServingLabel ?? "serving", grams) : null;
 
         public async Task<Consumable> ToDomain(IConsumableRepository repository)
         {
@@ -29,22 +31,23 @@ namespace Infrastructure.Persistence.Entities
             {
                 ConsumableType.Food => ToFood(),
                 ConsumableType.Meal => await ToMeal(repository),
+                _ => throw new InvalidOperationException($"Consumable {Id} has no known type.")
             };
         }
 
-        private Food ToFood()
-        {
-            return new Food(Id, Name, Description, ImageUri, Nutrition.ToDomain(),Barcode);
-        }
+        private Food ToFood() =>
+            new Food(Id, Name, Description, ImageUri, Nutrition?.ToDomain() ?? new(), Barcode, Serving);
 
         private async Task<Meal> ToMeal(IConsumableRepository repository)
         {
             var ingredients = new List<Ingredient>();
             foreach (var ingredient in IngredientEntities)
             {
-                ingredients.Add(await ingredient.ToDomain(repository));
+                // An ingredient whose consumable was removed can't contribute anything; skip it instead of failing.
+                if (await ingredient.ToDomain(repository) is { } domain)
+                    ingredients.Add(domain);
             }
-            return new Meal(Id, Name, Description, ImageUri,ingredients);
+            return new Meal(Id, Name, Description, ImageUri, ingredients, CookedWeightGrams, Portions);
         }
     }
 }

@@ -1,11 +1,8 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
-namespace Domain.Types
+﻿namespace Domain.Types
 {
+    /// <summary>
+    /// Macronutrients in grams (calories in kcal) plus whatever micronutrients are known.
+    /// </summary>
     public struct Nutrition
     {
         public decimal Calories;
@@ -15,8 +12,10 @@ namespace Domain.Types
         public decimal Sugar;
         public decimal Salt;
         public decimal Fiber;
+        private MicronutrientAmounts? _micronutrients;
 
-        public Nutrition(decimal calories, decimal protein, decimal carbs, decimal fat, decimal sugar, decimal salt, decimal fiber)
+        public Nutrition(decimal calories, decimal protein, decimal carbs, decimal fat, decimal sugar, decimal salt, decimal fiber,
+            MicronutrientAmounts? micronutrients = null)
         {
             Calories = calories;
             Protein = protein;
@@ -25,6 +24,14 @@ namespace Domain.Types
             Sugar = sugar;
             Salt = salt;
             Fiber = fiber;
+            _micronutrients = micronutrients;
+        }
+
+        /// <summary>Never null; empty when nothing is known (also for <c>default(Nutrition)</c>).</summary>
+        public MicronutrientAmounts Micronutrients
+        {
+            readonly get => _micronutrients ?? MicronutrientAmounts.Empty;
+            set => _micronutrients = value;
         }
 
         public static Nutrition operator +(Nutrition a, Nutrition b) =>
@@ -35,7 +42,8 @@ namespace Domain.Types
                     a.Fat + b.Fat,
                     a.Sugar + b.Sugar,
                     a.Salt + b.Salt,
-                    a.Fiber + b.Fiber
+                    a.Fiber + b.Fiber,
+                    a.Micronutrients + b.Micronutrients
                 );
 
         public static Nutrition operator *(Nutrition a, decimal b) =>
@@ -46,7 +54,8 @@ namespace Domain.Types
                     a.Fat * b,
                     a.Sugar * b,
                     a.Salt * b,
-                    a.Fiber * b
+                    a.Fiber * b,
+                    a.Micronutrients * b
                 );
     }
 }

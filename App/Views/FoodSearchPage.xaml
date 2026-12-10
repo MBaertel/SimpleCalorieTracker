@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:App.Controls"
+             xmlns:utils="clr-namespace:App.Utils"
+             xmlns:vm="clr-namespace:App.ViewModels"
+             x:Class="App.Views.FoodSearchPage"
+             x:DataType="vm:FoodSearchViewModel"
+             NavigationPage.HasNavigationBar="False"
+             NavigationPage.HasBackButton="False">
+
+    <ContentPage.Resources>
+        <utils:InvertedBoolConverter x:Key="Not" />
+    </ContentPage.Resources>
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20,20,20,32" Spacing="16">
+
+            <!-- Header -->
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                <controls:IconButton Icon="{x:Static controls:Icons.ChevronLeft}"
+                                     Command="{Binding BackCommand}"
+                                     SemanticProperties.Description="Back" />
+                <VerticalStackLayout Grid.Column="1" Spacing="1" VerticalOptions="Center">
+                    <Label Text="{Binding Title}" Style="{StaticResource Title3}" />
+                    <Label Text="{Binding DateText}" Style="{StaticResource Footnote}" />
+                </VerticalStackLayout>
+            </Grid>
+
+            <!-- Search box + scan -->
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <Border HeightRequest="48" Padding="14,0"
+                        BackgroundColor="{DynamicResource Surface}"
+                        Stroke="{DynamicResource LineBrush}" StrokeThickness="1"
+                        StrokeShape="RoundRectangle 14">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                        <controls:IconView Data="{x:Static controls:Icons.Search}" Color="{DynamicResource Muted}"
+                                           WidthRequest="20" HeightRequest="20" VerticalOptions="Center" />
+                        <Entry x:Name="SearchEntry" Grid.Column="1"
+                               Text="{Binding Query}"
+                               Placeholder="Search foods and meals"
+                               ReturnType="Search"
+                               ClearButtonVisibility="WhileEditing"
+                               VerticalOptions="Center"
+                               SemanticProperties.Description="Search food" />
+                    </Grid>
+                </Border>
+                <controls:IconButton Grid.Column="1" Style="{StaticResource AccentSquareIconButton}"
+                                     Icon="{x:Static controls:Icons.Barcode}"
+                                     Command="{Binding ScanCommand}"
+                                     SemanticProperties.Description="Scan barcode" />
+            </Grid>
+
+            <controls:SegmentedControl Appearance="Chips"
+                                       Items="{Binding Filters}"
+                                       SelectedIndex="{Binding FilterIndex}" />
+
+            <!-- Local results -->
+            <VerticalStackLayout Spacing="8">
+                <Label Text="On this device" Style="{StaticResource Overline}" />
+                <Border Style="{StaticResource ListCard}">
+                    <VerticalStackLayout>
+                        <Label Text="{Binding EmptyText}" Style="{StaticResource Caption}" Padding="0,12"
+                               IsVisible="{Binding HasResults, Converter={StaticResource Not}}" />
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding Results}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="vm:ConsumableItem">
+                                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12" Padding="0,10">
+                                        <VerticalStackLayout Spacing="3" VerticalOptions="Center">
+                                            <Label Text="{Binding Name}" Style="{StaticResource BodyStrong}" />
+                                            <HorizontalStackLayout Spacing="6">
+                                                <Border Style="{StaticResource Badge}">
+                                                    <Label Text="{Binding BadgeText}" Style="{StaticResource BadgeText}" />
+                                                </Border>
+                                                <Label Text="{Binding Subtitle}" Style="{StaticResource Footnote}" VerticalOptions="Center" />
+                                            </HorizontalStackLayout>
+                                        </VerticalStackLayout>
+                                        <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
+                                            <Label Text="{Binding CaloriesText}" Style="{StaticResource Number}" HorizontalOptions="End" />
+                                            <Label Text="{Binding CaloriesUnit}" Style="{StaticResource Micro}" HorizontalOptions="End" />
+                                        </VerticalStackLayout>
+                                        <controls:IconButton Grid.Column="2" Style="{StaticResource SoftIconButton}"
+                                                             Icon="{x:Static controls:Icons.Plus}"
+                                                             Command="{Binding AddCommand, Source={RelativeSource AncestorType={x:Type vm:FoodSearchViewModel}}}"
+                                                             CommandParameter="{Binding}"
+                                                             SemanticProperties.Description="{Binding Name, StringFormat='Add {0}'}" />
+                                        <BoxView Grid.ColumnSpan="3" Style="{StaticResource Divider}" VerticalOptions="End"
+                                                 Margin="0,0,0,-10" IsVisible="{Binding ShowDivider}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                    </VerticalStackLayout>
+                </Border>
+            </VerticalStackLayout>
+
+            <!-- Online database; picking a result saves it on the device. -->
+            <VerticalStackLayout Spacing="8">
+                <Label Text="{Binding OnlineHeader}" Style="{StaticResource Overline}" />
+                <Border Style="{StaticResource ListCard}">
+                    <VerticalStackLayout>
+                        <Label Text="{Binding OnlineStatus}" Style="{StaticResource Caption}" Padding="0,12"
+                               IsVisible="{Binding HasOnlineStatus}" />
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding OnlineResults}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="vm:ConsumableItem">
+                                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12" Padding="0,10">
+                                        <VerticalStackLayout Spacing="3" VerticalOptions="Center">
+                                            <Label Text="{Binding Name}" Style="{StaticResource BodyStrong}" />
+                                            <Label Text="{Binding Subtitle}" Style="{StaticResource Footnote}" LineBreakMode="TailTruncation" />
+                                        </VerticalStackLayout>
+                                        <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
+                                            <Label Text="{Binding CaloriesText}" Style="{StaticResource Number}" HorizontalOptions="End" />
+                                            <Label Text="{Binding CaloriesUnit}" Style="{StaticResource Micro}" HorizontalOptions="End" />
+                                        </VerticalStackLayout>
+                                        <controls:IconButton Grid.Column="2" Style="{StaticResource SoftIconButton}"
+                                                             Icon="{x:Static controls:Icons.Plus}"
+                                                             Command="{Binding AddOnlineCommand, Source={RelativeSource AncestorType={x:Type vm:FoodSearchViewModel}}}"
+                                                             CommandParameter="{Binding}"
+                                                             SemanticProperties.Description="{Binding Name, StringFormat='Add {0}'}" />
+                                        <BoxView Grid.ColumnSpan="3" Style="{StaticResource Divider}" VerticalOptions="End"
+                                                 Margin="0,0,0,-10" IsVisible="{Binding ShowDivider}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                    </VerticalStackLayout>
+                </Border>
+            </VerticalStackLayout>
+
+            <!-- Fallback actions -->
+            <Border Style="{StaticResource DashedCard}">
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="Can't find it?" Style="{StaticResource BodyStrong}" HorizontalOptions="Center" />
+                    <Label Text="Scan the barcode or enter the nutrition label by hand."
+                           Style="{StaticResource Caption}" HorizontalTextAlignment="Center" />
+                    <HorizontalStackLayout Spacing="8" HorizontalOptions="Center">
+                        <Button Text="Scan barcode" Style="{StaticResource OutlineButton}" Command="{Binding ScanCommand}" />
+                        <Button Text="Create food" Command="{Binding CreateFoodCommand}" />
+                    </HorizontalStackLayout>
+                </VerticalStackLayout>
+            </Border>
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

@@ -17,6 +17,12 @@ namespace App.ViewModels
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
         }
 
+        protected void OnPropertiesChanged(params string[] propertyNames)
+        {
+            foreach (var name in propertyNames)
+                OnPropertyChanged(name);
+        }
+
         protected bool SetProperty<T>(
             ref T backingField,
             T value,

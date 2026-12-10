@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Not part of the design: goals, the exercise plan and appearance. Uses the same building blocks. -->
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:App.Controls"
+             xmlns:utils="clr-namespace:App.Utils"
+             xmlns:vm="clr-namespace:App.ViewModels"
+             x:Class="App.Views.ProfileView"
+             x:DataType="vm:ProfileViewModel">
+
+    <ContentView.Resources>
+        <utils:InvertedBoolConverter x:Key="Not" />
+        <Style x:Key="Swatch" TargetType="Border">
+            <Setter Property="WidthRequest" Value="20" />
+            <Setter Property="HeightRequest" Value="20" />
+            <Setter Property="StrokeShape" Value="Ellipse" />
+            <Setter Property="StrokeThickness" Value="1" />
+            <Setter Property="Stroke" Value="{DynamicResource LineBrush}" />
+        </Style>
+    </ContentView.Resources>
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20,24,20,120" Spacing="16">
+
+            <Label Text="Profile" Style="{StaticResource Title1}" />
+
+            <!-- Health plan: targets worked out from body data and goals -->
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="Health plan" Style="{StaticResource SectionTitle}" />
+                    <Label Text="Answer a few questions about your body and goals, and get calorie, macro and exercise targets that adapt as your weight changes."
+                           Style="{StaticResource Caption}" IsVisible="{Binding HasHealthPlan, Converter={StaticResource Not}}" />
+                    <Label Text="{Binding PlanSummary}" Style="{StaticResource BodyStrong}" IsVisible="{Binding HasHealthPlan}" />
+                    <Label Text="{Binding PlanDetail}" Style="{StaticResource Caption}" IsVisible="{Binding HasHealthPlan}" />
+                    <Label Text="{Binding PlanProgress}" Style="{StaticResource Footnote}" IsVisible="{Binding HasPlanProgress}" />
+                    <Button Text="{Binding PlanButtonText}" Style="{StaticResource SmallSoftButton}" Command="{Binding SetUpPlanCommand}"
+                            HorizontalOptions="Start" Margin="0,6,0,0" />
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Goals: tap a row to change it -->
+            <Border Style="{StaticResource Card}" Padding="16,8">
+                <VerticalStackLayout>
+                    <Label Text="Daily goals" Style="{StaticResource SectionTitle}" Padding="0,8" />
+                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding Goals}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="vm:GoalRow">
+                                <controls:TapBorder StrokeThickness="0" BackgroundColor="Transparent" Padding="0,11"
+                                                    Command="{Binding EditGoalCommand, Source={RelativeSource AncestorType={x:Type vm:ProfileViewModel}}}"
+                                                    CommandParameter="{Binding}">
+                                    <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
+                                        <Label Text="{Binding Title}" Style="{StaticResource BodyMedium}" VerticalOptions="Center" />
+                                        <Border Grid.Column="1" Style="{StaticResource Badge}" IsVisible="{Binding IsManual}">
+                                            <Label Text="Manual" Style="{StaticResource BadgeText}" />
+                                        </Border>
+                                        <Label Grid.Column="2" Text="{Binding ValueText}" Style="{StaticResource Number}" VerticalOptions="Center" />
+                                        <controls:IconView Grid.Column="3" Data="{x:Static controls:Icons.ChevronRight}" Color="{DynamicResource Muted}"
+                                                           WidthRequest="16" HeightRequest="16" VerticalOptions="Center" />
+                                    </Grid>
+                                </controls:TapBorder>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Weekly exercise plan -->
+            <Border Style="{StaticResource Card}" Padding="16,8">
+                <VerticalStackLayout>
+                    <Grid ColumnDefinitions="*,Auto" Padding="0,8">
+                        <Label Text="Exercise plan" Style="{StaticResource SectionTitle}" VerticalOptions="Center" />
+                        <controls:IconButton Grid.Column="1" Style="{StaticResource SoftIconButton}" Icon="{x:Static controls:Icons.Plus}"
+                                             Command="{Binding AddPlannedCommand}" SemanticProperties.Description="Plan an exercise" />
+                    </Grid>
+                    <Label Text="Plan recurring sessions; they show up on Home on their days, ready to log."
+                           Style="{StaticResource Caption}" Padding="0,0,0,10" IsVisible="{Binding HasPlan, Converter={StaticResource Not}}" />
+                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding Plan}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="vm:PlanItem">
+                                <controls:TapBorder StrokeThickness="0" BackgroundColor="Transparent" Padding="0,10"
+                                                    Command="{Binding OpenPlannedCommand, Source={RelativeSource AncestorType={x:Type vm:ProfileViewModel}}}"
+                                                    CommandParameter="{Binding}">
+                                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                                        <VerticalStackLayout Spacing="1">
+                                            <Label Text="{Binding Name}" Style="{StaticResource BodyMedium}" />
+                                            <Label Text="{Binding Detail}" Style="{StaticResource Footnote}" />
+                                        </VerticalStackLayout>
+                                        <Border Grid.Column="1" Style="{StaticResource Badge}" IsVisible="{Binding IsGenerated}">
+                                            <Label Text="Plan" Style="{StaticResource BadgeText}" />
+                                        </Border>
+                                        <controls:IconView Grid.Column="2" Data="{x:Static controls:Icons.ChevronRight}" Color="{DynamicResource Muted}"
+                                                           WidthRequest="16" HeightRequest="16" VerticalOptions="Center" />
+                                    </Grid>
+                                </controls:TapBorder>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="Appearance" Style="{StaticResource SectionTitle}" />
+                    <controls:SegmentedControl Items="{Binding AppearanceOptions}" SelectedIndex="{Binding AppearanceIndex}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Border Style="{StaticResource Card}" Padding="16,8">
+                <VerticalStackLayout>
+                    <Label Text="Theme" Style="{StaticResource SectionTitle}" Padding="0,8" />
+                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding Themes}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ThemeOption">
+                                <controls:TapBorder StrokeThickness="0" BackgroundColor="Transparent" Padding="0,10"
+                                                    Command="{Binding SelectThemeCommand, Source={RelativeSource AncestorType={x:Type vm:ProfileViewModel}}}"
+                                                    CommandParameter="{Binding}">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                        <HorizontalStackLayout Spacing="-6" VerticalOptions="Center">
+                                            <Border Style="{StaticResource Swatch}" BackgroundColor="{Binding Background}" />
+                                            <Border Style="{StaticResource Swatch}" BackgroundColor="{Binding Surface}" />
+                                            <Border Style="{StaticResource Swatch}" BackgroundColor="{Binding Accent}" />
+                                        </HorizontalStackLayout>
+                                        <Label Grid.Column="1" Text="{Binding Name}" Style="{StaticResource BodyMedium}" VerticalOptions="Center" />
+                                        <controls:IconView Grid.Column="2" Data="{x:Static controls:Icons.Check}"
+                                                           Color="{DynamicResource Accent}" StrokeWidth="2.4"
+                                                           WidthRequest="20" HeightRequest="20" VerticalOptions="Center"
+                                                           IsVisible="{Binding IsSelected}" />
+                                    </Grid>
+                                </controls:TapBorder>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+            </Border>
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentView>

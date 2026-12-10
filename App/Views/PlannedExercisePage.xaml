@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<views:ActivatingPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:App.Controls"
+             xmlns:utils="clr-namespace:App.Utils"
+             xmlns:views="clr-namespace:App.Views"
+             xmlns:vm="clr-namespace:App.ViewModels"
+             x:Class="App.Views.PlannedExercisePage"
+             x:DataType="vm:PlannedExerciseEditorViewModel"
+             NavigationPage.HasNavigationBar="False">
+
+    <ContentPage.Resources>
+        <utils:InvertedBoolConverter x:Key="Not" />
+    </ContentPage.Resources>
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20,20,20,32" Spacing="16">
+            <controls:PageHeader Title="{Binding Title}" Subtitle="Repeats every week on the chosen days" />
+
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="14">
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="Exercise" Style="{StaticResource FieldLabel}" />
+                    <Border Style="{StaticResource Field}">
+                        <Entry Text="{Binding Name}" Placeholder="e.g. Squats" VerticalOptions="Center" />
+                    </Border>
+                </VerticalStackLayout>
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="Days" Style="{StaticResource FieldLabel}" />
+                    <Grid ColumnDefinitions="*,*,*,*,*,*,*" ColumnSpacing="6" BindableLayout.ItemsSource="{Binding Days}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="vm:DayToggle">
+                                <controls:TapBorder HeightRequest="40" StrokeShape="RoundRectangle 12" StrokeThickness="1"
+                                                    Stroke="{DynamicResource LineBrush}" BackgroundColor="{DynamicResource Surface}"
+                                                    Command="{Binding ToggleDayCommand, Source={RelativeSource AncestorType={x:Type vm:PlannedExerciseEditorViewModel}}}"
+                                                    CommandParameter="{Binding}"
+                                                    Grid.Column="{Binding Index}">
+                                    <controls:TapBorder.Triggers>
+                                        <DataTrigger TargetType="controls:TapBorder" Binding="{Binding IsSelected}" Value="True">
+                                            <Setter Property="BackgroundColor" Value="{DynamicResource Ink}" />
+                                        </DataTrigger>
+                                    </controls:TapBorder.Triggers>
+                                    <Label Text="{Binding Label}" FontSize="12" FontFamily="InterSemiBold"
+                                           HorizontalOptions="Center" VerticalOptions="Center" TextColor="{DynamicResource Ink}">
+                                        <Label.Triggers>
+                                            <DataTrigger TargetType="Label" Binding="{Binding IsSelected}" Value="True">
+                                                <Setter Property="TextColor" Value="{DynamicResource Bg}" />
+                                            </DataTrigger>
+                                        </Label.Triggers>
+                                    </Label>
+                                </controls:TapBorder>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </Grid>
+                </VerticalStackLayout>
+                <controls:SegmentedControl Items="{Binding Kinds}" SelectedIndex="{Binding Kind}" />
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="10" IsVisible="{Binding IsCardio}">
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="Duration" Style="{StaticResource FieldLabel}" />
+                    <Border Style="{StaticResource Field}">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                            <Entry Text="{Binding Minutes}" Placeholder="30" Keyboard="Numeric" VerticalOptions="Center" />
+                            <Label Grid.Column="1" Text="min" Style="{StaticResource FieldUnit}" />
+                        </Grid>
+                    </Border>
+                </VerticalStackLayout>
+                    <ContentView Grid.Column="1">
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="Burns about" Style="{StaticResource FieldLabel}" />
+                    <Border Style="{StaticResource Field}">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                            <Entry Text="{Binding Calories}" Placeholder="245" Keyboard="Numeric" VerticalOptions="Center" />
+                            <Label Grid.Column="1" Text="kcal" Style="{StaticResource FieldUnit}" />
+                        </Grid>
+                    </Border>
+                </VerticalStackLayout>
+                    </ContentView>
+                </Grid>
+                <VerticalStackLayout Spacing="14" IsVisible="{Binding IsStrength}">
+                    <Grid ColumnDefinitions="*,*,*" ColumnSpacing="10">
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="Sets" Style="{StaticResource FieldLabel}" />
+                    <Border Style="{StaticResource Field}">
+                        <Entry Text="{Binding Sets}" Placeholder="3" Keyboard="Numeric" VerticalOptions="Center" />
+                    </Border>
+                </VerticalStackLayout>
+                        <ContentView Grid.Column="1">
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="Reps" Style="{StaticResource FieldLabel}" />
+                    <Border Style="{StaticResource Field}">
+                        <Entry Text="{Binding Reps}" Placeholder="10" Keyboard="Numeric" VerticalOptions="Center" />
+                    </Border>
+                </VerticalStackLayout>
+                        </ContentView>
+                        <ContentView Grid.Column="2">
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="Weight" Style="{StaticResource FieldLabel}" />
+                    <Border Style="{StaticResource Field}">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                            <Entry Text="{Binding Weight}" Placeholder="60" Keyboard="Numeric" VerticalOptions="Center" />
+                            <Label Grid.Column="1" Text="kg" Style="{StaticResource FieldUnit}" />
+                        </Grid>
+                    </Border>
+                </VerticalStackLayout>
+                        </ContentView>
+                    </Grid>
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="Burns about (optional)" Style="{StaticResource FieldLabel}" />
+                    <Border Style="{StaticResource Field}">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                            <Entry Text="{Binding Calories}" Placeholder="0" Keyboard="Numeric" VerticalOptions="Center" />
+                            <Label Grid.Column="1" Text="kcal" Style="{StaticResource FieldUnit}" />
+                        </Grid>
+                    </Border>
+                </VerticalStackLayout>
+                </VerticalStackLayout>
+                </VerticalStackLayout>
+            </Border>
+            <Label Text="{Binding Error}" Style="{StaticResource ErrorText}" IsVisible="{Binding HasError}" />
+            <Button Text="Save" Style="{StaticResource WideButton}" Command="{Binding SaveCommand}" />
+            <Button Text="Remove from plan" Style="{StaticResource DangerButton}" Command="{Binding DeleteCommand}" IsVisible="{Binding IsExisting}" />
+        </VerticalStackLayout>
+    </ScrollView>
+</views:ActivatingPage>

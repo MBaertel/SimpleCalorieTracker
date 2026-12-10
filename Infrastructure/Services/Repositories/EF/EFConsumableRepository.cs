@@ -1,206 +1,50 @@
-﻿using Domain.Foods;
+﻿using ApplicationLibrary.Persistence.Consumables;
+using Domain.Foods;
 using Infrastructure.Persistence;
 using Infrastructure.Persistence.Entities;
-using Infrastructure.Services.Repositories.Enum;
 using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Security.Cryptography.X509Certificates;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace Infrastructure.Services.Repositories.EF
 {
     public class EFConsumableRepository : IConsumableRepository
     {
-        private CalorieDbContext _dbContext;
+        private readonly CalorieDbContext _dbContext;
 
         public EFConsumableRepository(CalorieDbContext dbContext)
         {
             _dbContext = dbContext;
         }
 
-        public async Task<bool> DeleteConsumable(Consumable consumable)
-        {
-            var toDelete = await _dbContext.Consumables.FirstOrDefaultAsync(x => x.Id == consumable.Id);
-            if (toDelete == null) return false;
-            
-            _dbContext.Consumables.Remove(toDelete);
-
-            try
-            {
-                await _dbContext.SaveChangesAsync();
-                return true;
-            }
-            catch (Exception ex)
-            {
-                return false;
-            }
-        }
-
-        public async Task<bool> DeleteConsumbale(Guid id)
-        {
-            var toDelete = await _dbContext.Consumables.FirstOrDefaultAsync(x => x.Id == id);
-            if (toDelete == null) return false;
-
-            _dbContext.Consumables.Remove(toDelete);
-
-            try
-            {
-                await _dbContext.SaveChangesAsync();
-                return true;
-            }
-            catch (Exception ex)
-            {
-                return false;
-            }
-        }
-
-        public async Task<IEnumerable<Consumable>> GetByName(string name, StringComparisonType comparator = StringComparisonType.StarsWith)
-        {
-            var consumables = comparator switch
-            {
-                StringComparisonType.StarsWith => _dbContext.Consumables
-                    .AsNoTracking()
-                    .Where(x => x.Name.StartsWith(name))
-                    .Include(x => x.IngredientEntities)
-                    .Include(x => x.Nutrition),
-                StringComparisonType.EndsWith => _dbContext.Consumables
-                    .AsNoTracking()
-                    .Where(x => x.Name.StartsWith(name))
-                    .Include(x => x.IngredientEntities)
-                    .Include(x => x.Nutrition),
-                StringComparisonType.Contains => _dbContext.Consumables
-                    .AsNoTracking()
-                    .Where(x => x.Name.StartsWith(name))
-                    .Include(x => x.IngredientEntities)
-                    .Include(x => x.Nutrition),
-            };
-
-            var domainConsumables = new List<Consumable>();
-            foreach (var consumable in await consumables.ToListAsync())
-            {
-                domainConsumables.Add(await consumable.ToDomain(this));
-            }
-            return domainConsumables;
-        }
-
-        public async Task<Consumable> GetConsumable(Guid id)
+        public async Task<Consumable?> Get(Guid id)
         {
             var consumable = await _dbContext.Consumables
+                .AsNoTracking()
                 .Include(x => x.Nutrition)
                 .Include(x => x.IngredientEntities)
                 .FirstOrDefaultAsync(x => x.Id == id);
-
             if (consumable == null) return null;
+
             return await consumable.ToDomain(this);
         }
 
-        public async Task<Guid?> InsertConsumable(Consumable consumable)
+        public async Task<Guid?> Add(Consumable consumable)
         {
             try
             {
-                var entity = await CreateConsumableEntity(consumable);
-    
+                var entity = await CreateEntity(consumable);
                 _dbContext.Add(entity);
                 await _dbContext.SaveChangesAsync();
-                
+                _dbContext.ChangeTracker.Clear();
                 return entity.Id;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
+                _dbContext.ChangeTracker.Clear();
                 return null;
             }
         }
 
-        private async Task<ConsumableEntity> CreateConsumableEntity(Consumable consumable)
-        {
-                var entity = new ConsumableEntity()
-                {
-                    Id = consumable.Id,
-                    Name = consumable.Name,
-                    Description = consumable.Description,
-                    ImageUri = consumable.ImageUri,
-                    ConsumableType = GetConsumableType(consumable.GetType())
-                };
-
-            if(entity.ConsumableType == ConsumableType.Meal)
-            {
-                entity.IngredientEntities = await UpdateIngredients(consumable);
-            }
-            if(entity.ConsumableType == ConsumableType.Food)
-            {
-                entity.Nutrition = GetNutrition(consumable);
-                entity.Barcode = (consumable as Food)?.Barcode;
-            }
-
-            return entity;
-        }
-
-        private async Task<List<IngredientEntity>> UpdateIngredients(Consumable consumable)
-        {
-            var ingredientsResult = new List<IngredientEntity>();
-            if (consumable is Meal meal)
-            {
-                foreach (var ingredient in meal.Ingredients)
-                {
-                    var consumableEntity = await _dbContext.Consumables
-                        .FirstOrDefaultAsync(x => x.Id == ingredient.Consumable.Id);
-
-                    if (consumableEntity == null)
-                    {
-                        consumableEntity = await CreateConsumableEntity(ingredient.Consumable);
-
-                        _dbContext.Add(consumableEntity);
-                    }
-
-                    var ingredientEntity = new IngredientEntity()
-                    {
-                        Id = Guid.NewGuid(),
-                        MealId = consumable.Id,
-                        Consumable = consumableEntity,
-                        ConsumableId = consumableEntity.Id,
-                        Grams = ingredient.Grams,
-                    };
-
-                    ingredientsResult.Add(ingredientEntity);
-                }
-            }
-            return ingredientsResult;
-        }
-
-        private NutritionEntity GetNutrition(Consumable consumable)
-        {
-            if(consumable is Food food)
-            {
-                return new NutritionEntity()
-                {
-                    Id = Guid.NewGuid(),
-                    ConsumableId = food.Id,
-                    Calories = food.NutritionPer100g.Calories,
-                    Carbs = food.NutritionPer100g.Carbs,
-                    Fat = food.NutritionPer100g.Fat,
-                    Protein = food.NutritionPer100g.Protein,
-                    Fiber = food.NutritionPer100g.Fiber,
-                    Salt = food.NutritionPer100g.Salt,
-                    Sugar = food.NutritionPer100g.Sugar,
-                };
-            }
-            else
-            {
-                return null;
-            }
-        }
-
-        private ConsumableType GetConsumableType(Type type)
-        {
-            if (type == typeof(Food)) return ConsumableType.Food;
-            if (type == typeof(Meal)) return ConsumableType.Meal;
-            return ConsumableType.None;
-        }
-
-        public async Task<bool> UpdateConsumable(Consumable consumable)
+        public async Task<bool> Update(Consumable consumable)
         {
             try
             {
@@ -210,24 +54,121 @@ namespace Infrastructure.Services.Repositories.EF
                     .FirstOrDefaultAsync(x => x.Id == consumable.Id);
                 if (entity == null) return false;
 
-                entity.Nutrition = GetNutrition(consumable);
-                entity.IngredientEntities = await UpdateIngredients(consumable);
-
                 entity.Name = consumable.Name;
                 entity.Description = consumable.Description;
                 entity.ImageUri = consumable.ImageUri;
 
-                if(entity.ConsumableType == ConsumableType.Food)
-                    entity.Barcode = (consumable as Food)?.Barcode;
+                switch (consumable)
+                {
+                    case Food food:
+                        if (entity.Nutrition == null)
+                            // Added explicitly: a new row with its key already set would otherwise be treated as existing.
+                            entity.Nutrition = _dbContext.Nutrition.Add(NutritionEntity.FromDomain(food.Id, food.NutritionPer100g)).Entity;
+                        else
+                            entity.Nutrition.CopyFrom(food.NutritionPer100g);
+                        ApplyFood(entity, food);
+                        break;
+
+                    case Meal meal:
+                        _dbContext.Ingredients.RemoveRange(entity.IngredientEntities);
+                        var ingredients = await CreateIngredients(meal);
+                        _dbContext.Ingredients.AddRange(ingredients);
+                        entity.IngredientEntities = ingredients;
+                        entity.CookedWeightGrams = meal.CookedWeightGrams;
+                        entity.Portions = meal.Portions;
+                        break;
+                }
 
                 await _dbContext.SaveChangesAsync();
-
+                _dbContext.ChangeTracker.Clear();
                 return true;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
+                _dbContext.ChangeTracker.Clear();
                 return false;
-            } 
+            }
+        }
+
+        public async Task<bool> Delete(Guid id)
+        {
+            try
+            {
+                var toDelete = await _dbContext.Consumables.FirstOrDefaultAsync(x => x.Id == id);
+                if (toDelete == null) return false;
+
+                _dbContext.Consumables.Remove(toDelete);
+                await _dbContext.SaveChangesAsync();
+                _dbContext.ChangeTracker.Clear();
+                return true;
+            }
+            catch (Exception)
+            {
+                // Typically: still used as an ingredient of a meal (restricted delete).
+                _dbContext.ChangeTracker.Clear();
+                return false;
+            }
+        }
+
+        private async Task<ConsumableEntity> CreateEntity(Consumable consumable)
+        {
+            var entity = new ConsumableEntity
+            {
+                Id = consumable.Id,
+                Name = consumable.Name,
+                Description = consumable.Description,
+                ImageUri = consumable.ImageUri,
+            };
+
+            switch (consumable)
+            {
+                case Food food:
+                    entity.ConsumableType = ConsumableType.Food;
+                    entity.Nutrition = NutritionEntity.FromDomain(food.Id, food.NutritionPer100g);
+                    ApplyFood(entity, food);
+                    break;
+
+                case Meal meal:
+                    entity.ConsumableType = ConsumableType.Meal;
+                    entity.IngredientEntities = await CreateIngredients(meal);
+                    entity.CookedWeightGrams = meal.CookedWeightGrams;
+                    entity.Portions = meal.Portions;
+                    break;
+
+                default:
+                    throw new NotSupportedException($"Can't store a {consumable.GetType().Name}.");
+            }
+
+            return entity;
+        }
+
+        private static void ApplyFood(ConsumableEntity entity, Food food)
+        {
+            entity.Barcode = food.Barcode;
+            entity.ServingLabel = food.Serving?.Label;
+            entity.ServingGrams = food.Serving?.Grams;
+        }
+
+        private async Task<List<IngredientEntity>> CreateIngredients(Meal meal)
+        {
+            var result = new List<IngredientEntity>();
+            foreach (var ingredient in meal.Ingredients)
+            {
+                // Ingredients that aren't saved yet are saved along with the meal.
+                var exists = _dbContext.Consumables.Local.Any(x => x.Id == ingredient.Consumable.Id)
+                    || await _dbContext.Consumables.AnyAsync(x => x.Id == ingredient.Consumable.Id);
+                if (!exists)
+                    _dbContext.Add(await CreateEntity(ingredient.Consumable));
+
+                result.Add(new IngredientEntity
+                {
+                    Id = Guid.NewGuid(),
+                    MealId = meal.Id,
+                    ConsumableId = ingredient.Consumable.Id,
+                    Grams = ingredient.Grams,
+                });
+            }
+            return result;
         }
     }
 }

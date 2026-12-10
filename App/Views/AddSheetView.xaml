@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Bottom sheet opened by the Add button. BindingContext is set by MainPage. -->
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:App.Controls"
+             xmlns:utils="clr-namespace:App.Utils"
+             xmlns:vm="clr-namespace:App.ViewModels"
+             x:Class="App.Views.AddSheetView"
+             x:DataType="vm:AddSheetViewModel">
+
+    <ContentView.Resources>
+        <utils:InvertedBoolConverter x:Key="Not" />
+        <Style x:Key="TileLabel" TargetType="Label">
+            <Setter Property="FontFamily" Value="InterSemiBold" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="HorizontalOptions" Value="Center" />
+        </Style>
+        <Style x:Key="TileIcon" TargetType="controls:IconView">
+            <Setter Property="WidthRequest" Value="26" />
+            <Setter Property="HeightRequest" Value="26" />
+            <Setter Property="HorizontalOptions" Value="Center" />
+        </Style>
+    </ContentView.Resources>
+
+    <Border BackgroundColor="{DynamicResource Surface}"
+            StrokeThickness="0"
+            StrokeShape="RoundRectangle 28,28,0,0"
+            Padding="20,10,20,112">
+        <VerticalStackLayout Spacing="18">
+            <BoxView WidthRequest="40" HeightRequest="5" CornerRadius="3"
+                     Color="{DynamicResource Line}" HorizontalOptions="Center" />
+
+            <Label Text="Add to today" Style="{StaticResource Title3}" />
+
+            <Grid ColumnDefinitions="*,*,*" RowDefinitions="92,92" ColumnSpacing="10" RowSpacing="10">
+                <controls:TapBorder Style="{StaticResource Tile}" BackgroundColor="{DynamicResource Accent}"
+                                    Command="{Binding ScanBarcodeCommand}">
+                    <VerticalStackLayout Spacing="8" VerticalOptions="Center">
+                        <controls:IconView Style="{StaticResource TileIcon}" Data="{x:Static controls:Icons.Barcode}" Color="{DynamicResource OnAccent}" />
+                        <Label Style="{StaticResource TileLabel}" Text="Scan barcode" TextColor="{DynamicResource OnAccent}" />
+                    </VerticalStackLayout>
+                </controls:TapBorder>
+                <controls:TapBorder Grid.Column="1" Style="{StaticResource Tile}" BackgroundColor="{DynamicResource Soft}"
+                                    Command="{Binding SearchFoodCommand}">
+                    <VerticalStackLayout Spacing="8" VerticalOptions="Center">
+                        <controls:IconView Style="{StaticResource TileIcon}" Data="{x:Static controls:Icons.Search}" Color="{DynamicResource Accent}" />
+                        <Label Style="{StaticResource TileLabel}" Text="Search food" />
+                    </VerticalStackLayout>
+                </controls:TapBorder>
+                <controls:TapBorder Grid.Column="2" Style="{StaticResource Tile}" BackgroundColor="{DynamicResource Soft}"
+                                    Command="{Binding QuickKcalCommand}">
+                    <VerticalStackLayout Spacing="8" VerticalOptions="Center">
+                        <controls:IconView Style="{StaticResource TileIcon}" Data="{x:Static controls:Icons.Bolt}" Color="{DynamicResource Accent}" />
+                        <Label Style="{StaticResource TileLabel}" Text="Quick kcal" />
+                    </VerticalStackLayout>
+                </controls:TapBorder>
+                <controls:TapBorder Grid.Row="1" Style="{StaticResource Tile}"
+                                    Command="{Binding CustomMealCommand}">
+                    <VerticalStackLayout Spacing="8" VerticalOptions="Center">
+                        <controls:IconView Style="{StaticResource TileIcon}" Data="{x:Static controls:Icons.Pot}" />
+                        <Label Style="{StaticResource TileLabel}" Text="Custom meal" />
+                    </VerticalStackLayout>
+                </controls:TapBorder>
+                <controls:TapBorder Grid.Row="1" Grid.Column="1" Style="{StaticResource Tile}"
+                                    Command="{Binding ExerciseCommand}">
+                    <VerticalStackLayout Spacing="8" VerticalOptions="Center">
+                        <controls:IconView Style="{StaticResource TileIcon}" Data="{x:Static controls:Icons.Dumbbell}" Color="{DynamicResource Burn}" />
+                        <Label Style="{StaticResource TileLabel}" Text="Exercise" />
+                    </VerticalStackLayout>
+                </controls:TapBorder>
+                <controls:TapBorder Grid.Row="1" Grid.Column="2" Style="{StaticResource Tile}"
+                                    Command="{Binding WeightCommand}">
+                    <VerticalStackLayout Spacing="8" VerticalOptions="Center">
+                        <controls:IconView Style="{StaticResource TileIcon}" Data="{x:Static controls:Icons.Scale}" />
+                        <Label Style="{StaticResource TileLabel}" Text="Weight" />
+                    </VerticalStackLayout>
+                </controls:TapBorder>
+            </Grid>
+
+            <VerticalStackLayout Spacing="4">
+                <Label Text="Recent" Style="{StaticResource Overline}" Margin="0,0,0,4" />
+                <Label Text="Foods you log will show up here." Style="{StaticResource Caption}"
+                       IsVisible="{Binding HasRecent, Converter={StaticResource Not}}" />
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Recent}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="vm:RecentItem">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Padding="0,6">
+                                <VerticalStackLayout Spacing="1" VerticalOptions="Center">
+                                    <HorizontalStackLayout Spacing="8">
+                                        <Label Text="{Binding Name}" Style="{StaticResource BodyMedium}" />
+                                        <Border Style="{StaticResource Badge}" IsVisible="{Binding IsMeal}">
+                                            <Label Text="Meal" Style="{StaticResource BadgeText}" />
+                                        </Border>
+                                    </HorizontalStackLayout>
+                                    <Label Text="{Binding Subtitle}" Style="{StaticResource Footnote}" />
+                                </VerticalStackLayout>
+                                <controls:IconButton Grid.Column="1" Style="{StaticResource OutlineAccentIconButton}"
+                                                     Icon="{x:Static controls:Icons.Plus}"
+                                                     Command="{Binding AddRecentCommand, Source={RelativeSource AncestorType={x:Type vm:AddSheetViewModel}}}"
+                                                     CommandParameter="{Binding}"
+                                                     SemanticProperties.Description="{Binding Name, StringFormat='Add {0}'}" />
+                            </Grid>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+    </Border>
+</ContentView>

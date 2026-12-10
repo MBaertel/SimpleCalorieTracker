@@ -1,0 +1,245 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:App.Controls"
+             xmlns:utils="clr-namespace:App.Utils"
+             xmlns:vm="clr-namespace:App.ViewModels"
+             x:Class="App.Views.HomeView"
+             x:DataType="vm:HomeViewModel">
+
+    <ContentView.Resources>
+        <utils:InvertedBoolConverter x:Key="Not" />
+    </ContentView.Resources>
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20,20,20,120" Spacing="16">
+
+            <!-- Day header -->
+            <Grid ColumnDefinitions="Auto,*,Auto">
+                <controls:IconButton Icon="{x:Static controls:Icons.ChevronLeft}"
+                                     Command="{Binding PreviousDayCommand}"
+                                     SemanticProperties.Description="Previous day" />
+                <VerticalStackLayout Grid.Column="1" Spacing="2" HorizontalOptions="Center" VerticalOptions="Center">
+                    <Label Text="{Binding DayTitle}" Style="{StaticResource Title2}" HorizontalOptions="Center" />
+                    <Label Text="{Binding DateText}" Style="{StaticResource Caption}" HorizontalOptions="Center" />
+                </VerticalStackLayout>
+                <controls:IconButton Grid.Column="2"
+                                     Icon="{x:Static controls:Icons.ChevronRight}"
+                                     Command="{Binding NextDayCommand}"
+                                     SemanticProperties.Description="Next day" />
+            </Grid>
+
+            <!-- Calorie budget gauge -->
+            <VerticalStackLayout WidthRequest="300" HorizontalOptions="Center">
+                <Grid HeightRequest="168">
+                    <controls:CalorieGauge Value="{Binding Eaten}" Maximum="{Binding Budget}" />
+                    <VerticalStackLayout VerticalOptions="End" Margin="0,0,0,6" Spacing="2">
+                        <Label Text="{Binding RemainingText}" Style="{StaticResource NumberHero}" HorizontalOptions="Center" />
+                        <Label Text="{Binding RemainingCaption}" Style="{StaticResource Caption}" HorizontalOptions="Center" />
+                    </VerticalStackLayout>
+                </Grid>
+                <Grid ColumnDefinitions="*,*" Margin="0,-4,0,0">
+                    <Label Text="0" Style="{StaticResource Footnote}" />
+                    <Label Grid.Column="1" Text="{Binding BudgetText}" Style="{StaticResource Footnote}" HorizontalOptions="End" />
+                </Grid>
+            </VerticalStackLayout>
+
+            <!-- Eaten / Goal / Burned -->
+            <Border Style="{StaticResource Card}" Padding="4,14">
+                <Grid ColumnDefinitions="*,1,*,1,*">
+                    <VerticalStackLayout Spacing="2" HorizontalOptions="Center">
+                        <Label Text="Eaten" Style="{StaticResource Footnote}" HorizontalOptions="Center" />
+                        <Label Text="{Binding EatenText}" Style="{StaticResource NumberSmall}" HorizontalOptions="Center" />
+                    </VerticalStackLayout>
+                    <BoxView Grid.Column="1" Color="{DynamicResource Line}" />
+                    <VerticalStackLayout Grid.Column="2" Spacing="2" HorizontalOptions="Center">
+                        <Label Text="Goal" Style="{StaticResource Footnote}" HorizontalOptions="Center" />
+                        <Label Text="{Binding GoalText}" Style="{StaticResource NumberSmall}" HorizontalOptions="Center" />
+                    </VerticalStackLayout>
+                    <BoxView Grid.Column="3" Color="{DynamicResource Line}" />
+                    <VerticalStackLayout Grid.Column="4" Spacing="2" HorizontalOptions="Center">
+                        <HorizontalStackLayout Spacing="4" HorizontalOptions="Center">
+                            <controls:IconView Data="{x:Static controls:Icons.Flame}" Color="{DynamicResource Burn}"
+                                               StrokeWidth="2.4" WidthRequest="13" HeightRequest="13" VerticalOptions="Center" />
+                            <Label Text="Burned" Style="{StaticResource Footnote}" />
+                        </HorizontalStackLayout>
+                        <Label Text="{Binding BurnedText}" Style="{StaticResource NumberSmall}" HorizontalOptions="Center" />
+                    </VerticalStackLayout>
+                </Grid>
+            </Border>
+
+            <!-- Plan setup prompt, until a plan exists -->
+            <controls:TapBorder Style="{StaticResource DashedCard}" Command="{Binding SetUpPlanCommand}" IsVisible="{Binding ShowPlanSetup}">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <VerticalStackLayout Spacing="2">
+                        <Label Text="Build your health plan" Style="{StaticResource BodyStrong}" />
+                        <Label Text="Calorie, macro and exercise targets from your body and goals, updated as your weight changes."
+                               Style="{StaticResource Footnote}" />
+                    </VerticalStackLayout>
+                    <controls:IconView Grid.Column="1" Data="{x:Static controls:Icons.ChevronRight}" Color="{DynamicResource Muted}"
+                                       WidthRequest="18" HeightRequest="18" VerticalOptions="Center" />
+                </Grid>
+            </controls:TapBorder>
+
+            <!-- Macros -->
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="Macros" Style="{StaticResource SectionTitle}" />
+                    <controls:MeterRow Title="Protein" Value="{Binding Protein.Value}" Target="{Binding Protein.Target}"
+                                       Progress="{Binding Protein.Progress}" FillColor="{DynamicResource Protein}" />
+                    <controls:MeterRow Title="Carbs" Value="{Binding Carbs.Value}" Target="{Binding Carbs.Target}"
+                                       Progress="{Binding Carbs.Progress}" FillColor="{DynamicResource Carbs}" />
+                    <controls:MeterRow Title="Fat" Value="{Binding Fat.Value}" Target="{Binding Fat.Target}"
+                                       Progress="{Binding Fat.Progress}" FillColor="{DynamicResource Fat}" />
+                    <Label Text="{Binding MacroNote}" Style="{StaticResource Footnote}" IsVisible="{Binding HasMacroNote}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Steps / Active -->
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                <controls:TapBorder Style="{StaticResource Card}" Padding="16,14" Command="{Binding SetStepsCommand}"
+                                    SemanticProperties.Description="Enter steps">
+                    <VerticalStackLayout Spacing="8">
+                        <HorizontalStackLayout Spacing="6">
+                            <controls:IconView Data="{x:Static controls:Icons.Steps}" Color="{DynamicResource Muted}"
+                                               WidthRequest="16" HeightRequest="16" VerticalOptions="Center" />
+                            <Label Text="Steps" Style="{StaticResource Caption}" />
+                        </HorizontalStackLayout>
+                        <Label Text="{Binding StepsText}" Style="{StaticResource NumberMedium}" />
+                        <controls:Meter HeightRequest="6" Progress="{Binding StepsProgress}" />
+                        <Label Text="{Binding StepsGoalText}" Style="{StaticResource Footnote}" />
+                    </VerticalStackLayout>
+                </controls:TapBorder>
+                <Border Grid.Column="1" Style="{StaticResource Card}" Padding="16,14">
+                    <VerticalStackLayout Spacing="8">
+                        <HorizontalStackLayout Spacing="6">
+                            <controls:IconView Data="{x:Static controls:Icons.Bolt}" Color="{DynamicResource Muted}"
+                                               WidthRequest="16" HeightRequest="16" VerticalOptions="Center" />
+                            <Label Text="Active" Style="{StaticResource Caption}" />
+                        </HorizontalStackLayout>
+                        <Label>
+                            <Label.FormattedText>
+                                <FormattedString>
+                                    <Span Text="{Binding ActiveText}" FontFamily="GroteskBold" FontSize="22" TextColor="{DynamicResource Ink}" />
+                                    <Span Text=" min" FontFamily="InterMedium" FontSize="13" TextColor="{DynamicResource Muted}" />
+                                </FormattedString>
+                            </Label.FormattedText>
+                        </Label>
+                        <controls:Meter HeightRequest="6" Progress="{Binding ActiveProgress}" FillColor="{DynamicResource Burn}" />
+                        <Label Text="{Binding ActiveGoalText}" Style="{StaticResource Footnote}" />
+                    </VerticalStackLayout>
+                </Border>
+            </Grid>
+
+            <!-- Planned exercise -->
+            <Border Style="{StaticResource Card}" Padding="16,14">
+                <VerticalStackLayout Spacing="6">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <Label Text="Planned today" Style="{StaticResource SectionTitle}" />
+                        <Label Grid.Column="1" Text="{Binding PlanSummary}" Style="{StaticResource Footnote}" VerticalOptions="Center" />
+                    </Grid>
+                    <Label Text="{Binding PlanEmptyText}" Style="{StaticResource Caption}"
+                           IsVisible="{Binding HasSessions, Converter={StaticResource Not}}" />
+                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding Sessions}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="vm:PlannedSessionItem">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Padding="0,8">
+                                    <Border WidthRequest="24" HeightRequest="24" StrokeShape="Ellipse" StrokeThickness="1.5"
+                                            Stroke="{DynamicResource LineBrush}" BackgroundColor="Transparent" VerticalOptions="Center">
+                                        <Border.Triggers>
+                                            <DataTrigger TargetType="Border" Binding="{Binding IsDone}" Value="True">
+                                                <Setter Property="BackgroundColor" Value="{DynamicResource Accent}" />
+                                                <Setter Property="Stroke" Value="{DynamicResource AccentBrush}" />
+                                            </DataTrigger>
+                                        </Border.Triggers>
+                                        <controls:IconView Data="{x:Static controls:Icons.Check}" Color="{DynamicResource OnAccent}" StrokeWidth="2.6"
+                                                           WidthRequest="14" HeightRequest="14" IsVisible="{Binding IsDone}" />
+                                    </Border>
+                                    <VerticalStackLayout Grid.Column="1" Spacing="1" VerticalOptions="Center">
+                                        <Label Text="{Binding Name}" Style="{StaticResource BodyMedium}" />
+                                        <Label Text="{Binding Detail}" Style="{StaticResource Footnote}" />
+                                    </VerticalStackLayout>
+                                    <Button Grid.Column="2" Text="Log" Style="{StaticResource SmallSoftButton}" VerticalOptions="Center"
+                                            IsVisible="{Binding IsOpen}"
+                                            Command="{Binding LogSessionCommand, Source={RelativeSource AncestorType={x:Type vm:HomeViewModel}}}"
+                                            CommandParameter="{Binding}" />
+                                </Grid>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Food log for the selected day; tap an entry to delete it. -->
+            <Border Style="{StaticResource Card}" Padding="16,6">
+                <VerticalStackLayout>
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Padding="0,10">
+                        <VerticalStackLayout Spacing="1" VerticalOptions="Center">
+                            <Label Text="Food log" Style="{StaticResource BodyStrong}" />
+                            <Label Text="{Binding LogSummary}" Style="{StaticResource Footnote}" />
+                        </VerticalStackLayout>
+                        <controls:IconButton Grid.Column="1" Style="{StaticResource SoftIconButton}"
+                                             Icon="{x:Static controls:Icons.Plus}"
+                                             Command="{Binding AddCommand}"
+                                             SemanticProperties.Description="Add entry" />
+                    </Grid>
+                    <BoxView Style="{StaticResource Divider}" IsVisible="{Binding HasEntries}" />
+                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding Entries}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="vm:EntryItem">
+                                <controls:TapBorder StrokeThickness="0" BackgroundColor="Transparent"
+                                                    Command="{Binding DeleteEntryCommand, Source={RelativeSource AncestorType={x:Type vm:HomeViewModel}}}"
+                                                    CommandParameter="{Binding}">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Padding="0,10">
+                                        <VerticalStackLayout Spacing="1" VerticalOptions="Center">
+                                            <Label Text="{Binding Title}" Style="{StaticResource BodyMedium}" />
+                                            <Label Text="{Binding Subtitle}" Style="{StaticResource Footnote}" />
+                                        </VerticalStackLayout>
+                                        <Label Grid.Column="1" Text="{Binding ValueText}" Style="{StaticResource Number}" VerticalOptions="Center">
+                                            <Label.Triggers>
+                                                <DataTrigger TargetType="Label" Binding="{Binding IsExercise}" Value="True">
+                                                    <Setter Property="TextColor" Value="{DynamicResource Burn}" />
+                                                </DataTrigger>
+                                            </Label.Triggers>
+                                        </Label>
+                                        <BoxView Grid.ColumnSpan="2" Style="{StaticResource Divider}" VerticalOptions="End"
+                                                 Margin="0,0,0,-10" IsVisible="{Binding ShowDivider}" />
+                                    </Grid>
+                                </controls:TapBorder>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Micronutrients: the three that need attention most -->
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="14">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <Label Text="Micronutrients" Style="{StaticResource SectionTitle}" VerticalOptions="Center" />
+                        <Button Grid.Column="1" Text="{Binding AllMicronutrientsText}" Style="{StaticResource SmallSoftButton}"
+                                Command="{Binding ShowMicronutrientsCommand}" />
+                    </Grid>
+                    <Label Text="No micronutrient data yet. Scanned products and supplements usually have it."
+                           Style="{StaticResource Caption}" IsVisible="{Binding HasMicronutrients, Converter={StaticResource Not}}" />
+                    <VerticalStackLayout Spacing="14" BindableLayout.ItemsSource="{Binding Micronutrients}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="vm:MicronutrientItem">
+                                <controls:MeterRow Title="{Binding Name}" Value="{Binding Value}" Target="{Binding Target}"
+                                                   Progress="{Binding Progress}" Note="{Binding Note}" MeterHeight="6"
+                                                   FillColor="{DynamicResource Accent}">
+                                    <controls:MeterRow.Triggers>
+                                        <DataTrigger TargetType="controls:MeterRow" Binding="{Binding IsWarning}" Value="True">
+                                            <Setter Property="FillColor" Value="{DynamicResource Burn}" />
+                                        </DataTrigger>
+                                    </controls:MeterRow.Triggers>
+                                </controls:MeterRow>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+            </Border>
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentView>

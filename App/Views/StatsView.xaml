@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:App.Controls"
+             xmlns:utils="clr-namespace:App.Utils"
+             xmlns:vm="clr-namespace:App.ViewModels"
+             x:Class="App.Views.StatsView"
+             x:DataType="vm:StatsViewModel">
+
+    <ContentView.Resources>
+        <utils:InvertedBoolConverter x:Key="Not" />
+        <Style x:Key="CardCaption" TargetType="Label" BasedOn="{StaticResource Caption}">
+            <Setter Property="FontFamily" Value="InterMedium" />
+        </Style>
+        <Style x:Key="LegendSwatch" TargetType="BoxView">
+            <Setter Property="WidthRequest" Value="10" />
+            <Setter Property="HeightRequest" Value="10" />
+            <Setter Property="CornerRadius" Value="3" />
+            <Setter Property="VerticalOptions" Value="Center" />
+        </Style>
+    </ContentView.Resources>
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20,24,20,120" Spacing="16">
+
+            <VerticalStackLayout Spacing="14">
+                <Label Text="Statistics" Style="{StaticResource Title1}" />
+                <controls:SegmentedControl Items="{Binding Periods}" SelectedIndex="{Binding SelectedPeriod}" />
+            </VerticalStackLayout>
+
+            <!-- Weight -->
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="12">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <VerticalStackLayout Spacing="2">
+                            <Label Text="Weight" Style="{StaticResource CardCaption}" />
+                            <Label>
+                                <Label.FormattedText>
+                                    <FormattedString>
+                                        <Span Text="{Binding WeightText}" FontFamily="GroteskBold" FontSize="28" TextColor="{DynamicResource Ink}" />
+                                        <Span Text=" kg" FontFamily="InterMedium" FontSize="15" TextColor="{DynamicResource Muted}" />
+                                    </FormattedString>
+                                </Label.FormattedText>
+                            </Label>
+                        </VerticalStackLayout>
+                        <Border Grid.Column="1" Style="{StaticResource Badge}" Padding="10,4" StrokeShape="RoundRectangle 10"
+                                VerticalOptions="Start" IsVisible="{Binding HasWeight}">
+                            <Label Text="{Binding WeightDeltaText}" FontFamily="InterSemiBold" FontSize="13" TextColor="{DynamicResource Accent}" />
+                        </Border>
+                    </Grid>
+                    <controls:LineChart Values="{Binding WeightValues}" IsVisible="{Binding HasWeight}" />
+                    <Grid ColumnDefinitions="*,*" IsVisible="{Binding HasWeight}">
+                        <Label Text="{Binding WeightStartLabel}" Style="{StaticResource Footnote}" />
+                        <Label Grid.Column="1" Text="{Binding WeightEndLabel}" Style="{StaticResource Footnote}" HorizontalOptions="End" />
+                    </Grid>
+                    <Label Text="{Binding ProjectionText}" Style="{StaticResource Footnote}" IsVisible="{Binding HasProjection}" />
+                    <Label Text="No weight logged in this period." Style="{StaticResource Caption}"
+                           IsVisible="{Binding HasWeight, Converter={StaticResource Not}}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Calorie intake -->
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="12">
+                    <VerticalStackLayout Spacing="2">
+                        <Label Text="Average intake" Style="{StaticResource CardCaption}" />
+                        <Label>
+                            <Label.FormattedText>
+                                <FormattedString>
+                                    <Span Text="{Binding AverageIntakeText}" FontFamily="GroteskBold" FontSize="28" TextColor="{DynamicResource Ink}" />
+                                    <Span Text=" kcal / day" FontFamily="InterMedium" FontSize="15" TextColor="{DynamicResource Muted}" />
+                                </FormattedString>
+                            </Label.FormattedText>
+                        </Label>
+                    </VerticalStackLayout>
+                    <controls:BarChart Bars="{Binding IntakeBars}" Target="{Binding IntakeTarget}" IsVisible="{Binding HasIntake}" />
+                    <Label Text="Nothing logged in this period." Style="{StaticResource Caption}"
+                           IsVisible="{Binding HasIntake, Converter={StaticResource Not}}" />
+                    <HorizontalStackLayout Spacing="14" IsVisible="{Binding HasIntake}">
+                        <HorizontalStackLayout Spacing="6">
+                            <BoxView Style="{StaticResource LegendSwatch}" Color="{DynamicResource Accent}" />
+                            <Label Text="Within target" Style="{StaticResource Footnote}" />
+                        </HorizontalStackLayout>
+                        <HorizontalStackLayout Spacing="6">
+                            <BoxView Style="{StaticResource LegendSwatch}" Color="{DynamicResource Burn}" />
+                            <Label Text="Over target" Style="{StaticResource Footnote}" />
+                        </HorizontalStackLayout>
+                        <HorizontalStackLayout Spacing="6">
+                            <BoxView WidthRequest="14" HeightRequest="1.5" Color="{DynamicResource Ink}" VerticalOptions="Center" />
+                            <Label Text="{Binding TargetLegend}" Style="{StaticResource Footnote}" />
+                        </HorizontalStackLayout>
+                    </HorizontalStackLayout>
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Goals -->
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="14">
+                    <Label Text="{Binding GoalsTitle}" Style="{StaticResource SectionTitle}" />
+                    <controls:MeterRow Title="Calories" Value="{Binding CalorieGoal.Value}" Target="{Binding CalorieGoal.Target}"
+                                       Progress="{Binding CalorieGoal.Progress}" />
+                    <controls:MeterRow Title="Protein" Value="{Binding ProteinGoal.Value}" Target="{Binding ProteinGoal.Target}"
+                                       Progress="{Binding ProteinGoal.Progress}" />
+                    <controls:MeterRow Title="Steps" Value="{Binding StepsGoal.Value}" Target="{Binding StepsGoal.Target}"
+                                       Progress="{Binding StepsGoal.Progress}" />
+                    <controls:MeterRow Title="Exercise plan" Value="{Binding ExerciseGoal.Value}" Target="{Binding ExerciseGoal.Target}"
+                                       Progress="{Binding ExerciseGoal.Progress}" />
+                </VerticalStackLayout>
+            </Border>
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentView>

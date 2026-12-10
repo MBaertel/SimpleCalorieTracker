@@ -1,124 +1,129 @@
-﻿using Domain.Tracking;
+using Domain.Health;
+using Domain.Tracking;
+using Domain.Types;
+using Infrastructure.Persistence.Conversion;
 using Infrastructure.Persistence.Entities;
 using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.Linq;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using System.Runtime.CompilerServices;
-using System.Text;
-using System.Threading.Tasks;
 
 [assembly: InternalsVisibleTo("Microsoft.EntityFrameworkCore.Design")]
 namespace Infrastructure.Persistence
 {
-
     public class CalorieDbContext : DbContext
     {
         internal DbSet<ConsumableEntity> Consumables => this.Set<ConsumableEntity>();
         internal DbSet<NutritionEntity> Nutrition => this.Set<NutritionEntity>();
         internal DbSet<IngredientEntity> Ingredients => this.Set<IngredientEntity>();
-
+        internal DbSet<SupplementEntity> Supplements => this.Set<SupplementEntity>();
         internal DbSet<ScheduleEntity> Schedules => this.Set<ScheduleEntity>();
         internal DbSet<ScheduleEntry> ScheduleEntries => this.Set<ScheduleEntry>();
-
+        internal DbSet<PlannedExerciseEntity> PlannedExercises => this.Set<PlannedExerciseEntity>();
+        internal DbSet<GoalsEntity> Goals => this.Set<GoalsEntity>();
+        internal DbSet<GoalHistoryEntity> GoalHistory => this.Set<GoalHistoryEntity>();
+        internal DbSet<HealthProfileEntity> HealthProfiles => this.Set<HealthProfileEntity>();
+        internal DbSet<ExerciseDefinitionEntity> ExerciseLibrary => this.Set<ExerciseDefinitionEntity>();
         internal DbSet<IntakeEntry> IntakeEntries => this.Set<IntakeEntry>();
         internal DbSet<ExcersizeEntry> ExcersizeEntries => this.Set<ExcersizeEntry>();
         internal DbSet<WeightEntry> WeightEntries => this.Set<WeightEntry>();
+        internal DbSet<StepsEntry> StepsEntries => this.Set<StepsEntry>();
+        internal DbSet<SupplementEntry> SupplementEntries => this.Set<SupplementEntry>();
 
         public CalorieDbContext(DbContextOptions<CalorieDbContext> options)
-            :base(options)
+            : base(options)
         {
-
         }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
-
             ConfigureConsumables(modelBuilder);
             ConfigureNutrients(modelBuilder);
             ConfigureIngredients(modelBuilder);
-
+            ConfigureSupplements(modelBuilder);
             ConfigureSchedules(modelBuilder);
+            ConfigurePlan(modelBuilder);
+            ConfigureHealth(modelBuilder);
             ConfigureTimeSeries(modelBuilder);
         }
 
-        private void ConfigureConsumables(ModelBuilder modelBuilder)
+        private static void ConfigureConsumables(ModelBuilder modelBuilder)
         {
             modelBuilder.Entity<ConsumableEntity>(e =>
             {
                 e.ToTable("Consumables");
-
                 e.HasKey(x => x.Id);
-
                 e.Property(x => x.Name)
                     .IsRequired()
                     .HasMaxLength(200);
-
                 e.Property(x => x.ImageUri)
                     .IsRequired()
                     .HasMaxLength(500);
-
                 e.Property(x => x.ConsumableType)
                     .HasConversion<string>()
                     .IsRequired();
-
+                e.Ignore(x => x.Serving);
                 e.HasIndex(x => x.ConsumableType);
+                e.HasIndex(x => x.Barcode);
             });
         }
 
-        private void ConfigureNutrients(ModelBuilder modelBuilder)
+        private static void ConfigureNutrients(ModelBuilder modelBuilder)
         {
             modelBuilder.Entity<NutritionEntity>(entity =>
             {
                 entity.ToTable("Nutrition");
-
                 entity.HasKey(x => x.Id);
-
                 entity.Property(x => x.Calories).IsRequired();
-
+                MapMicronutrients(entity.Property(x => x.Micronutrients));
                 entity.HasOne<ConsumableEntity>()
                     .WithOne(c => c.Nutrition)
                     .HasForeignKey<NutritionEntity>(x => x.ConsumableId)
                     .OnDelete(DeleteBehavior.Cascade);
-
                 entity.HasIndex(x => x.ConsumableId)
                     .IsUnique();
             });
-        } 
+        }
 
-        private void ConfigureIngredients(ModelBuilder modelBuilder)
+        private static void ConfigureIngredients(ModelBuilder modelBuilder)
         {
             modelBuilder.Entity<IngredientEntity>(entity =>
             {
                 entity.ToTable("Ingredients");
-
                 entity.HasKey(x => x.Id);
-
                 entity.Property(x => x.Grams)
                     .IsRequired();
-
                 entity.HasOne<ConsumableEntity>()
-                    .WithMany()
+                    .WithMany(x => x.IngredientEntities)
                     .HasForeignKey(x => x.MealId)
                     .OnDelete(DeleteBehavior.Cascade);
-
                 entity.HasOne(x => x.Consumable)
                     .WithMany()
                     .HasForeignKey(x => x.ConsumableId)
                     .OnDelete(DeleteBehavior.Restrict);
-
                 entity.HasIndex(x => x.MealId);
                 entity.HasIndex(x => x.ConsumableId);
             });
         }
 
-        private void ConfigureSchedules(ModelBuilder modelBuilder)
+        private static void ConfigureSupplements(ModelBuilder modelBuilder)
+        {
+            modelBuilder.Entity<SupplementEntity>(entity =>
+            {
+                entity.ToTable("Supplements");
+                entity.HasKey(x => x.Id);
+                entity.Property(x => x.Name).IsRequired().HasMaxLength(200);
+                entity.Property(x => x.DoseLabel).IsRequired().HasMaxLength(50);
+                MapMicronutrients(entity.Property(x => x.PerDose));
+            });
+        }
+
+        private static void ConfigureSchedules(ModelBuilder modelBuilder)
         {
             modelBuilder.Entity<ScheduleEntry>(entity =>
             {
                 entity.ToTable("ScheduleEntries");
-                entity.HasKey(x => new {x.ScheduleId,x.Day});
+                entity.HasKey(x => new { x.ScheduleId, x.Day });
                 entity.Property(x => x.Target)
                     .IsRequired();
             });
@@ -129,7 +134,6 @@ namespace Infrastructure.Persistence
                 entity.HasKey(x => x.Id);
                 entity.Property(x => x.Name)
                     .IsRequired();
-
                 entity.HasMany(x => x.Targets)
                     .WithOne()
                     .HasForeignKey(x => x.ScheduleId)
@@ -137,38 +141,97 @@ namespace Infrastructure.Persistence
             });
         }
 
-        private void ConfigureTimeSeries(ModelBuilder modelBuilder)
+        private static void ConfigurePlan(ModelBuilder modelBuilder)
+        {
+            modelBuilder.Entity<PlannedExerciseEntity>(entity =>
+            {
+                entity.ToTable("PlannedExercises");
+                entity.HasKey(x => x.Id);
+                entity.Property(x => x.Name).IsRequired().HasMaxLength(200);
+            });
+
+            modelBuilder.Entity<GoalsEntity>(entity =>
+            {
+                entity.ToTable("Goals");
+                entity.HasKey(x => x.Id);
+                entity.Property(x => x.Id).ValueGeneratedNever();
+            });
+
+            modelBuilder.Entity<GoalHistoryEntity>(entity =>
+            {
+                entity.ToTable("GoalHistory");
+                entity.HasKey(x => x.Id);
+                entity.HasIndex(x => x.EffectiveFrom).IsUnique();
+            });
+        }
+
+        private static void ConfigureHealth(ModelBuilder modelBuilder)
+        {
+            modelBuilder.Entity<HealthProfileEntity>(entity =>
+            {
+                entity.ToTable("HealthProfile");
+                entity.HasKey(x => x.Id);
+                entity.Property(x => x.Id).ValueGeneratedNever();
+            });
+
+            modelBuilder.Entity<ExerciseDefinitionEntity>(entity =>
+            {
+                entity.ToTable("ExerciseLibrary");
+                entity.HasKey(x => x.Id);
+                entity.Property(x => x.Id).ValueGeneratedNever();
+                entity.Property(x => x.Name).IsRequired().HasMaxLength(200);
+                entity.Property(x => x.Category).HasConversion<string>().IsRequired();
+                entity.HasIndex(x => x.Category);
+                // Built-ins are seeded, so they exist as soon as the database is created.
+                entity.HasData(BuiltInExercises.Create().Select((x, i) => ExerciseDefinitionEntity.From(x, i)));
+            });
+        }
+
+        private static void ConfigureTimeSeries(ModelBuilder modelBuilder)
         {
             modelBuilder.Entity<IntakeEntry>(entity =>
             {
-                entity.ToTable("IntakeEntries");
-                entity.HasKey(x => x.Timestamp);
+                ConfigureEntry(entity, "IntakeEntries");
                 entity.Property(x => x.CaloriesConsumed)
                     .IsRequired();
-
-                entity.HasIndex(x => x.Timestamp);
+                MapMicronutrients(entity.Property(x => x.Micronutrients));
             });
 
             modelBuilder.Entity<ExcersizeEntry>(entity =>
             {
-                entity.ToTable("ExcersizeEntries");
-                entity.HasKey(x => x.Timestamp);
+                ConfigureEntry(entity, "ExcersizeEntries");
                 entity.Property(x => x.CaloriesBurned)
                     .IsRequired();
-
-                entity.HasIndex(x => x.Timestamp);
+                entity.HasIndex(x => x.PlannedExerciseId);
             });
 
             modelBuilder.Entity<WeightEntry>(entity =>
             {
-                entity.ToTable("WeightEntries");
-                entity.HasKey(x => x.Timestamp);
+                ConfigureEntry(entity, "WeightEntries");
                 entity.Property(x => x.WeightKg)
                     .IsRequired();
+            });
 
-                entity.HasIndex(x => x.Timestamp);
+            modelBuilder.Entity<StepsEntry>(entity => ConfigureEntry(entity, "StepsEntries"));
+
+            modelBuilder.Entity<SupplementEntry>(entity =>
+            {
+                ConfigureEntry(entity, "SupplementEntries");
+                MapMicronutrients(entity.Property(x => x.Micronutrients));
             });
         }
 
+        private static void ConfigureEntry<T>(EntityTypeBuilder<T> entity, string table) where T : TimeSeriesEntry
+        {
+            entity.ToTable(table);
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.Id).ValueGeneratedNever();
+            entity.HasIndex(x => x.Timestamp);
+        }
+
+        private static void MapMicronutrients(PropertyBuilder<MicronutrientAmounts> property) =>
+            property
+                .HasConversion(MicronutrientAmountsConversion.Converter, MicronutrientAmountsConversion.Comparer)
+                .IsRequired();
     }
 }

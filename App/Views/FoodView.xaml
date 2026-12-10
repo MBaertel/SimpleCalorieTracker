@@ -1,0 +1,211 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:App.Controls"
+             xmlns:utils="clr-namespace:App.Utils"
+             xmlns:vm="clr-namespace:App.ViewModels"
+             x:Class="App.Views.FoodView"
+             x:DataType="vm:FoodViewModel">
+
+    <ContentView.Resources>
+        <utils:InvertedBoolConverter x:Key="Not" />
+        <Style x:Key="LegendSwatch" TargetType="BoxView">
+            <Setter Property="WidthRequest" Value="10" />
+            <Setter Property="HeightRequest" Value="10" />
+            <Setter Property="CornerRadius" Value="3" />
+            <Setter Property="VerticalOptions" Value="Center" />
+        </Style>
+    </ContentView.Resources>
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20,24,20,120" Spacing="16">
+
+            <Grid ColumnDefinitions="*,Auto">
+                <Label Text="Food" Style="{StaticResource Title1}" VerticalOptions="Center" />
+                <controls:IconButton Grid.Column="1" Icon="{x:Static controls:Icons.Search}"
+                                     Command="{Binding SearchCommand}"
+                                     SemanticProperties.Description="Search your foods" />
+            </Grid>
+
+            <controls:SegmentedControl Items="{Binding Segments}" SelectedIndex="{Binding SelectedSegment}" />
+
+            <!-- Meals -->
+            <VerticalStackLayout Spacing="16" IsVisible="{Binding IsMeals}">
+                <!-- The meal being put together -->
+                <controls:TapBorder Style="{StaticResource Card}" BackgroundColor="{DynamicResource Soft}" Stroke="{DynamicResource SoftBrush}"
+                                    Command="{Binding ContinueMealCommand}" IsVisible="{Binding HasDraft}">
+                    <VerticalStackLayout Spacing="12">
+                        <VerticalStackLayout Spacing="2">
+                            <Label Text="Cooking now" Style="{StaticResource Overline}" TextColor="{DynamicResource Accent}" />
+                            <Label Text="{Binding DraftTitle}" Style="{StaticResource Title3}" />
+                            <Label Text="{Binding DraftSubtitle}" Style="{StaticResource Footnote}" />
+                        </VerticalStackLayout>
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                            <Button Text="Scan ingredient" Style="{StaticResource OutlineButton}" Command="{Binding ScanIngredientCommand}" />
+                            <Button Grid.Column="1" Text="Finish meal" Command="{Binding ContinueMealCommand}" />
+                        </Grid>
+                    </VerticalStackLayout>
+                </controls:TapBorder>
+
+                <controls:TapBorder Style="{StaticResource DashedButton}" Command="{Binding CreateMealCommand}"
+                                    IsVisible="{Binding HasDraft, Converter={StaticResource Not}}">
+                    <HorizontalStackLayout Spacing="8" HorizontalOptions="Center" VerticalOptions="Center">
+                        <controls:IconView Data="{x:Static controls:Icons.Plus}" WidthRequest="20" HeightRequest="20" VerticalOptions="Center" />
+                        <Label Text="Create new meal" Style="{StaticResource BodyStrong}" VerticalOptions="Center" />
+                    </HorizontalStackLayout>
+                </controls:TapBorder>
+
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="{Binding MealsHeader}" Style="{StaticResource Overline}" />
+                    <Border Style="{StaticResource ListCard}">
+                        <VerticalStackLayout>
+                            <Label Text="No meals yet." Style="{StaticResource Caption}" Padding="0,12"
+                                   IsVisible="{Binding HasMeals, Converter={StaticResource Not}}" />
+                            <VerticalStackLayout BindableLayout.ItemsSource="{Binding Meals}">
+                                <BindableLayout.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:ConsumableItem">
+                                        <controls:TapBorder StrokeThickness="0" BackgroundColor="Transparent"
+                                                            Command="{Binding OpenMealCommand, Source={RelativeSource AncestorType={x:Type vm:FoodViewModel}}}"
+                                                            CommandParameter="{Binding}">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Padding="0,12">
+                                            <VerticalStackLayout Spacing="6">
+                                                <Label Text="{Binding Name}" Style="{StaticResource BodyStrong}" />
+                                                <Label Text="{Binding Subtitle}" Style="{StaticResource Footnote}" />
+                                                <controls:MacroSplitBar WidthRequest="140" HorizontalOptions="Start"
+                                                                        Protein="{Binding ProteinShare}"
+                                                                        Carbs="{Binding CarbsShare}"
+                                                                        Fat="{Binding FatShare}" />
+                                            </VerticalStackLayout>
+                                            <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
+                                                <Label Text="{Binding CaloriesText}" Style="{StaticResource Number}" HorizontalOptions="End" />
+                                                <Label Text="{Binding CaloriesUnit}" Style="{StaticResource Micro}" HorizontalOptions="End" />
+                                            </VerticalStackLayout>
+                                            <BoxView Grid.ColumnSpan="2" Style="{StaticResource Divider}" VerticalOptions="End"
+                                                     Margin="0,0,0,-12" IsVisible="{Binding ShowDivider}" />
+                                        </Grid>
+                                        </controls:TapBorder>
+                                    </DataTemplate>
+                                </BindableLayout.ItemTemplate>
+                            </VerticalStackLayout>
+                        </VerticalStackLayout>
+                    </Border>
+                    <HorizontalStackLayout Spacing="14" IsVisible="{Binding HasMeals}">
+                        <HorizontalStackLayout Spacing="6">
+                            <BoxView Style="{StaticResource LegendSwatch}" Color="{DynamicResource Protein}" />
+                            <Label Text="Protein" Style="{StaticResource Footnote}" />
+                        </HorizontalStackLayout>
+                        <HorizontalStackLayout Spacing="6">
+                            <BoxView Style="{StaticResource LegendSwatch}" Color="{DynamicResource Carbs}" />
+                            <Label Text="Carbs" Style="{StaticResource Footnote}" />
+                        </HorizontalStackLayout>
+                        <HorizontalStackLayout Spacing="6">
+                            <BoxView Style="{StaticResource LegendSwatch}" Color="{DynamicResource Fat}" />
+                            <Label Text="Fat" Style="{StaticResource Footnote}" />
+                        </HorizontalStackLayout>
+                    </HorizontalStackLayout>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+
+            <!-- My foods -->
+            <VerticalStackLayout Spacing="16" IsVisible="{Binding IsFoods}">
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                    <controls:TapBorder HeightRequest="48" StrokeThickness="0" StrokeShape="RoundRectangle 16"
+                                        BackgroundColor="{DynamicResource Accent}"
+                                        Command="{Binding CreateFoodCommand}">
+                        <HorizontalStackLayout Spacing="6" HorizontalOptions="Center" VerticalOptions="Center">
+                            <controls:IconView Data="{x:Static controls:Icons.Plus}" Color="{DynamicResource OnAccent}"
+                                               StrokeWidth="2.4" WidthRequest="18" HeightRequest="18" VerticalOptions="Center" />
+                            <Label Text="Create food" FontFamily="InterSemiBold" FontSize="14"
+                                   TextColor="{DynamicResource OnAccent}" VerticalOptions="Center" />
+                        </HorizontalStackLayout>
+                    </controls:TapBorder>
+                    <controls:TapBorder Grid.Column="1" HeightRequest="48" StrokeThickness="1" StrokeShape="RoundRectangle 16"
+                                        BackgroundColor="{DynamicResource Surface}" Stroke="{DynamicResource LineBrush}"
+                                        Command="{Binding ScanProductCommand}">
+                        <HorizontalStackLayout Spacing="6" HorizontalOptions="Center" VerticalOptions="Center">
+                            <controls:IconView Data="{x:Static controls:Icons.Barcode}"
+                                               WidthRequest="18" HeightRequest="18" VerticalOptions="Center" />
+                            <Label Text="Scan product" FontFamily="InterSemiBold" FontSize="14" VerticalOptions="Center" />
+                        </HorizontalStackLayout>
+                    </controls:TapBorder>
+                </Grid>
+
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="{Binding FoodsHeader}" Style="{StaticResource Overline}" />
+                    <Border Style="{StaticResource ListCard}">
+                        <VerticalStackLayout>
+                            <Label Text="No foods yet." Style="{StaticResource Caption}" Padding="0,12"
+                                   IsVisible="{Binding HasFoods, Converter={StaticResource Not}}" />
+                            <VerticalStackLayout BindableLayout.ItemsSource="{Binding Foods}">
+                                <BindableLayout.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:ConsumableItem">
+                                        <controls:TapBorder StrokeThickness="0" BackgroundColor="Transparent"
+                                                            Command="{Binding OpenFoodCommand, Source={RelativeSource AncestorType={x:Type vm:FoodViewModel}}}"
+                                                            CommandParameter="{Binding}">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Padding="0,12">
+                                            <VerticalStackLayout Spacing="2" VerticalOptions="Center">
+                                                <Label Text="{Binding Name}" Style="{StaticResource BodyStrong}" />
+                                                <Label Text="{Binding Subtitle}" Style="{StaticResource Footnote}" />
+                                            </VerticalStackLayout>
+                                            <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
+                                                <Label Text="{Binding CaloriesText}" Style="{StaticResource Number}" HorizontalOptions="End" />
+                                                <Label Text="{Binding CaloriesUnit}" Style="{StaticResource Micro}" HorizontalOptions="End" />
+                                            </VerticalStackLayout>
+                                            <BoxView Grid.ColumnSpan="2" Style="{StaticResource Divider}" VerticalOptions="End"
+                                                     Margin="0,0,0,-12" IsVisible="{Binding ShowDivider}" />
+                                        </Grid>
+                                        </controls:TapBorder>
+                                    </DataTemplate>
+                                </BindableLayout.ItemTemplate>
+                            </VerticalStackLayout>
+                        </VerticalStackLayout>
+                    </Border>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+
+            <!-- Supplements -->
+            <VerticalStackLayout Spacing="16" IsVisible="{Binding IsSupplements}">
+                <controls:TapBorder Style="{StaticResource DashedButton}" Command="{Binding AddSupplementCommand}">
+                    <HorizontalStackLayout Spacing="8" HorizontalOptions="Center" VerticalOptions="Center">
+                        <controls:IconView Data="{x:Static controls:Icons.Plus}" WidthRequest="20" HeightRequest="20" VerticalOptions="Center" />
+                        <Label Text="Add supplement" Style="{StaticResource BodyStrong}" VerticalOptions="Center" />
+                    </HorizontalStackLayout>
+                </controls:TapBorder>
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="{Binding SupplementsHeader}" Style="{StaticResource Overline}" />
+                    <Border Style="{StaticResource ListCard}">
+                        <VerticalStackLayout>
+                            <Label Text="No supplements yet. Add the ones you take to count their vitamins and minerals."
+                                   Style="{StaticResource Caption}" Padding="0,12"
+                                   IsVisible="{Binding HasSupplements, Converter={StaticResource Not}}" />
+                            <VerticalStackLayout BindableLayout.ItemsSource="{Binding Supplements}">
+                                <BindableLayout.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:SupplementItem">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Padding="0,12">
+                                            <controls:TapBorder StrokeThickness="0" BackgroundColor="Transparent"
+                                                                Command="{Binding OpenSupplementCommand, Source={RelativeSource AncestorType={x:Type vm:FoodViewModel}}}"
+                                                                CommandParameter="{Binding}">
+                                                <VerticalStackLayout Spacing="2">
+                                                    <Label Text="{Binding Name}" Style="{StaticResource BodyStrong}" />
+                                                    <Label Text="{Binding Detail}" Style="{StaticResource Footnote}" />
+                                                    <Label Text="{Binding TakenText}" Style="{StaticResource Footnote}" TextColor="{DynamicResource Accent}"
+                                                           IsVisible="{Binding IsTaken}" />
+                                                </VerticalStackLayout>
+                                            </controls:TapBorder>
+                                            <Button Grid.Column="1" Text="Log" Style="{StaticResource SmallSoftButton}" VerticalOptions="Center"
+                                                    Command="{Binding LogSupplementCommand, Source={RelativeSource AncestorType={x:Type vm:FoodViewModel}}}"
+                                                    CommandParameter="{Binding}" />
+                                            <BoxView Grid.ColumnSpan="2" Style="{StaticResource Divider}" VerticalOptions="End"
+                                                     Margin="0,0,0,-12" IsVisible="{Binding ShowDivider}" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </BindableLayout.ItemTemplate>
+                            </VerticalStackLayout>
+                        </VerticalStackLayout>
+                    </Border>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentView>

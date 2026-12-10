@@ -1,0 +1,52 @@
+using App.Utils;
+using System.Globalization;
+
+namespace App.Services
+{
+    public sealed class DialogService : IDialogService
+    {
+        public async Task<decimal?> PromptNumberAsync(string title, string message, decimal? initialValue = null, string accept = "Add")
+        {
+            var text = await PromptTextAsync(title, message,
+                initialValue is { } v ? Math.Round(v, 1).ToString("0.#", CultureInfo.CurrentCulture) : null,
+                accept, Keyboard.Numeric);
+
+            return Parse.PositiveDecimal(text);
+        }
+
+        public async Task<string?> PromptTextAsync(string title, string message, string? initialValue = null, string accept = "OK", Keyboard? keyboard = null)
+        {
+            var text = await CurrentPage.DisplayPromptAsync(
+                title,
+                message,
+                accept: accept,
+                cancel: "Cancel",
+                initialValue: initialValue ?? string.Empty,
+                keyboard: keyboard ?? Keyboard.Default);
+
+            return string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+        }
+
+        public Task<bool> ConfirmAsync(string title, string message, string accept, string cancel = "Cancel") =>
+            CurrentPage.DisplayAlert(title, message, accept, cancel);
+
+        public Task AlertAsync(string title, string message) =>
+            CurrentPage.DisplayAlert(title, message, "OK");
+
+        public async Task<string?> ChooseAsync(string title, params string[] options)
+        {
+            var choice = await CurrentPage.DisplayActionSheet(title, "Cancel", null, options);
+            return options.Contains(choice) ? choice : null;
+        }
+
+        private static Page CurrentPage
+        {
+            get
+            {
+                var root = Application.Current?.Windows.FirstOrDefault()?.Page
+                    ?? throw new InvalidOperationException("No window is open.");
+                return root.Navigation.NavigationStack.LastOrDefault() ?? root;
+            }
+        }
+    }
+}

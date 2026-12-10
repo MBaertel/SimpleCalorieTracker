@@ -1,12 +1,15 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using ApplicationServices.EventRouting.Types;
+using Domain.Tracking;
 
 namespace ApplicationServices.EventRouting.Events.EntryLoggerEvents
 {
-    internal class WeightLogged
+    public class WeightLogged : EventBase
     {
+        public WeightEntry Entry { get; }
+
+        public WeightLogged(WeightEntry entry)
+        {
+            Entry = entry;
+        }
     }
 }

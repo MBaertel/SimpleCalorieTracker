@@ -1,74 +1,146 @@
-﻿using ApplicationServices.EventRouting.Events.EntryLoggerEvents;
+﻿using ApplicationLibrary.Persistence.Tracking;
+using ApplicationServices.EventRouting.Events.EntryLoggerEvents;
 using ApplicationServices.EventRouting.Services;
 using ApplicationServices.Utils;
 using Domain.Foods;
 using Domain.Tracking;
-using Infrastructure.Services.Repositories;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace ApplicationLibrary.TrackingService
 {
     public class DefaultTrackingService : ITrackingService
     {
         private readonly ITrackingRepository _trackingRepository;
+        private readonly ITrackingQueries _trackingQueries;
         private readonly IEventBus _eventBus;
-        public DefaultTrackingService(ITrackingRepository trackingRepository,IEventBus eventBus)
+        private readonly TimeProvider _clock;
+
+        public DefaultTrackingService(ITrackingRepository trackingRepository, ITrackingQueries trackingQueries, IEventBus eventBus,
+            TimeProvider? clock = null)
         {
             _trackingRepository = trackingRepository;
+            _trackingQueries = trackingQueries;
             _eventBus = eventBus;
+            _clock = clock ?? TimeProvider.System;
         }
-        
-        public async Task AddIntakeEntry(Consumable consumable, decimal amount, string? note = null)
+
+        public async Task<IntakeEntry> AddIntakeEntry(Consumable consumable, decimal grams, string? note = null, DateTime? day = null)
         {
-            var entry = new IntakeEntry()
+            if (grams <= 0) throw new ArgumentOutOfRangeException(nameof(grams), "The amount must be more than 0 g.");
+
+            var entry = new IntakeEntry
             {
-                Timestamp = DateTime.Now,
-                AmountGrams = amount,
+                Timestamp = TimestampFor(day),
+                AmountGrams = grams,
                 ConsumableId = consumable.Id,
-                CaloriesConsumed = consumable.GetNutrition(amount).Calories,
-                Note = note ?? ""
+                Note = note ?? string.Empty
             };
+            entry.SetNutrition(consumable.GetNutrition(grams));
 
-            var success = await _trackingRepository.InsertEntry(entry);
-            if (!success) return;
-            
+            await SaveAsync(entry);
             await _eventBus.PublishAsync(new IntakeLogged(entry));
+            return entry;
         }
 
-        public async Task AddIntakeEntry(decimal caloriesBurned, string? note = null)
+        public async Task<IntakeEntry> AddIntakeEntry(decimal calories, string? note = null, DateTime? day = null)
         {
-            var entry = new IntakeEntry()
+            if (calories <= 0) throw new ArgumentOutOfRangeException(nameof(calories), "Calories must be positive.");
+
+            var entry = new IntakeEntry
             {
-                Timestamp = DateTime.Now,
-                CaloriesConsumed = caloriesBurned,
-                Note = note ?? ""
+                Timestamp = TimestampFor(day),
+                CaloriesConsumed = calories,
+                Note = note ?? string.Empty
             };
 
-            var success = await _trackingRepository.InsertEntry(entry);
-            if (!success) return;
-
+            await SaveAsync(entry);
             await _eventBus.PublishAsync(new IntakeLogged(entry));
+            return entry;
         }
 
-        public async Task<IEnumerable<TimeSeriesEntry>> GetTimeSeriesEntries(DateTime date)
+        public async Task<ExcersizeEntry> AddExerciseEntry(string name, decimal caloriesBurned, int? durationMinutes = null,
+            Guid? plannedExerciseId = null, DateTime? day = null)
         {
-            var start = date.StartOfDay();
-            var end = date.EndOfDay();
+            if (string.IsNullOrWhiteSpace(name)) throw new ArgumentException("A name is required.", nameof(name));
+            if (caloriesBurned < 0) throw new ArgumentOutOfRangeException(nameof(caloriesBurned), "Calories can't be negative.");
+            if (durationMinutes is <= 0) throw new ArgumentOutOfRangeException(nameof(durationMinutes), "The duration must be positive.");
 
-            var intakeEntries = await _trackingRepository.GetIntakeEntries(start, end);
-            var excersizeEntries = await _trackingRepository.GetExcersizeEntries(start, end);
-            var weightEntries = await _trackingRepository.GetWeightEntries(start, end);
+            var entry = new ExcersizeEntry
+            {
+                Timestamp = TimestampFor(day),
+                Name = name.Trim(),
+                CaloriesBurned = caloriesBurned,
+                DurationMinutes = durationMinutes,
+                PlannedExerciseId = plannedExerciseId,
+            };
 
-            var entries = intakeEntries.Cast<TimeSeriesEntry>()
-                .Concat(excersizeEntries.Cast<TimeSeriesEntry>())
-                .Concat(weightEntries.Cast<TimeSeriesEntry>())
-                .OrderBy(x => x.Timestamp);
+            await SaveAsync(entry);
+            await _eventBus.PublishAsync(new ExcersizeLogged(entry));
+            return entry;
+        }
 
-            return entries;
+        public async Task<WeightEntry> AddWeightEntry(decimal weightKg, DateTime? day = null)
+        {
+            if (weightKg is <= 0 or > 700) throw new ArgumentOutOfRangeException(nameof(weightKg), "That isn't a plausible weight.");
+
+            var entry = new WeightEntry { Timestamp = TimestampFor(day), WeightKg = weightKg };
+
+            await SaveAsync(entry);
+            await _eventBus.PublishAsync(new WeightLogged(entry));
+            return entry;
+        }
+
+        public async Task<SupplementEntry> AddSupplementEntry(Supplement supplement, decimal doses = 1, DateTime? day = null)
+        {
+            if (doses <= 0) throw new ArgumentOutOfRangeException(nameof(doses), "Take at least part of a dose.");
+
+            var entry = new SupplementEntry
+            {
+                Timestamp = TimestampFor(day),
+                SupplementId = supplement.Id,
+                Doses = doses,
+                Micronutrients = supplement.GetMicronutrients(doses),
+                Note = supplement.Name,
+            };
+
+            await SaveAsync(entry);
+            await _eventBus.PublishAsync(new SupplementLogged(entry));
+            return entry;
+        }
+
+        public async Task<StepsEntry> SetSteps(DateTime day, int steps)
+        {
+            if (steps < 0) throw new ArgumentOutOfRangeException(nameof(steps), "Steps can't be negative.");
+
+            var existing = (await _trackingQueries.GetEntries(day.StartOfDay(), day.EndOfDay())).OfType<StepsEntry>().ToList();
+            foreach (var old in existing)
+                await _trackingRepository.Delete(old);
+
+            var entry = new StepsEntry { Timestamp = day.Date, Steps = steps };
+            await SaveAsync(entry);
+            await _eventBus.PublishAsync(new StepsLogged(entry));
+            return entry;
+        }
+
+        public async Task<bool> DeleteEntry(TimeSeriesEntry entry)
+        {
+            if (!await _trackingRepository.Delete(entry)) return false;
+            await _eventBus.PublishAsync(new EntryDeleted(entry));
+            return true;
+        }
+
+        public async Task<IEnumerable<TimeSeriesEntry>> GetTimeSeriesEntries(DateTime date) =>
+            await _trackingQueries.GetEntries(date.StartOfDay(), date.EndOfDay());
+
+        private async Task SaveAsync(TimeSeriesEntry entry)
+        {
+            if (!await _trackingRepository.Add(entry))
+                throw new InvalidOperationException("The entry could not be saved.");
+        }
+
+        private DateTime TimestampFor(DateTime? day)
+        {
+            var now = _clock.GetLocalNow().DateTime;
+            return day is { } d && d.Date != now.Date ? d.Date.AddHours(12) : now;
         }
     }
 }

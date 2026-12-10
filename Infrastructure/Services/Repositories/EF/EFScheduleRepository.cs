@@ -1,4 +1,5 @@
-﻿using Domain.Tracking;
+﻿using ApplicationLibrary.Persistence.Scheduling;
+using Domain.Tracking;
 using Infrastructure.Persistence;
 using Infrastructure.Persistence.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -10,7 +11,7 @@ using System.Threading.Tasks;
 
 namespace Infrastructure.Services.Repositories.EF
 {
-    public class EFScheduleRepository : IScheduleRespository
+    public class EFScheduleRepository : IScheduleRepository
     {
         private readonly CalorieDbContext _dbContext;
 
@@ -19,7 +20,7 @@ namespace Infrastructure.Services.Repositories.EF
             _dbContext = dbContext;
         }
 
-        public async Task<bool> DeleteSchedule(Guid id)
+        public async Task<bool> Delete(Guid id)
         {
             try
             {
@@ -36,30 +37,18 @@ namespace Infrastructure.Services.Repositories.EF
             }
         }
 
-        public Task<bool> DeleteSchedule(WeeklySchedule schedule)
-        {
-            return DeleteSchedule(schedule.Id);
-        }
-
-        public async Task<WeeklySchedule> GetSchedule(Guid id)
+        public async Task<WeeklySchedule?> Get(Guid id)
         {
             var entity = await _dbContext.Schedules
                 .AsNoTracking()
+                .Include(x => x.Targets)
                 .FirstOrDefaultAsync(x => x.Id == id);
 
             if (entity == null) return null;
             return entity.ToDomain();
         }
 
-        public async Task<List<WeeklySchedule>> GetWeeklySchedules()
-        {
-            return await _dbContext.Schedules
-                .AsNoTracking()
-                .Select(x => x.ToDomain())
-                .ToListAsync();
-        }
-
-        public async Task<bool> InsertSchedule(WeeklySchedule schedule)
+        public async Task<bool> Add(WeeklySchedule schedule)
         {
             try
             {
