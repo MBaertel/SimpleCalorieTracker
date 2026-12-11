@@ -21,7 +21,8 @@ namespace Tests.Infrastructure
                 .Options;
 
             var context = new CalorieDbContext(options);
-            context.Database.EnsureCreated();
+            // Same path as the app, so the tests also prove the migrations build a working schema.
+            context.Database.Migrate();
 
             return context;
         }

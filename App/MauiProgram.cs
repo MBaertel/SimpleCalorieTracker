@@ -30,6 +30,9 @@ namespace App
 {
     public static class MauiProgram
     {
+        private const string DataFolderName = "SimpleCalorieTracker";
+        private const string DatabaseFileName = "calorietracker.db3";
+
         public static MauiApp CreateMauiApp()
         {
             var builder = MauiApp.CreateBuilder();
@@ -58,8 +61,9 @@ namespace App
 
             using (var scope = app.Services.CreateScope())
             {
-                var context = app.Services.GetRequiredService<CalorieDbContext>();
-                context.Database.EnsureCreated();
+                var context = scope.ServiceProvider.GetRequiredService<CalorieDbContext>();
+                // Creates the database file on first start and upgrades it after schema changes.
+                context.Database.Migrate();
                 // The first day of use gets the default targets; earlier days have none (N/A).
                 scope.ServiceProvider.GetRequiredService<IGoalService>().EnsureStartedAsync().GetAwaiter().GetResult();
             }
@@ -72,12 +76,14 @@ namespace App
 
         private static void AddBackend(IServiceCollection services)
         {
-            var connection = new SqliteConnection("DataSource=:memory:");
-            connection.Open();
+            var connectionString = new SqliteConnectionStringBuilder
+            {
+                DataSource = Path.Combine(GetDataDirectory(), DatabaseFileName),
+            }.ToString();
 
             services.AddDbContext<CalorieDbContext>(options =>
             {
-                options.UseSqlite(connection);
+                options.UseSqlite(connectionString);
             });
 
             services.AddHttpClient<IOnlineFoodDatabase, StagingOFFClient>();
@@ -108,6 +114,21 @@ namespace App
             services.AddSingleton<HealthPlanCoordinator>();
             // The operations a future in-app assistant will call as tools.
             services.AddScoped<HealthPlanTools>();
+        }
+
+        /// <summary>Where the app keeps its data; created if missing.</summary>
+        private static string GetDataDirectory()
+        {
+#if WINDOWS
+            // The app ships unpackaged, where AppDataDirectory is named after assembly metadata; use a fixed folder instead:
+            // %LOCALAPPDATA%\SimpleCalorieTracker
+            var directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), DataFolderName);
+#else
+            // Private to the app (on Android: /data/data/<package>/files), removed when the app is uninstalled.
+            var directory = FileSystem.AppDataDirectory;
+#endif
+            Directory.CreateDirectory(directory);
+            return directory;
         }
 
         private static void AddUi(IServiceCollection services)
