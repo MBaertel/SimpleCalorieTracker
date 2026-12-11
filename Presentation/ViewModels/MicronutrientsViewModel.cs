@@ -40,14 +40,17 @@ namespace Presentation.ViewModels
     public sealed class MicronutrientsViewModel : ViewModelBase, IActivatable
     {
         private readonly IDailySummaryService _summaries;
-        private DateTime _date = DateTime.Today;
+        private readonly TimeProvider _clock;
+        private DateTime _date;
 
-        public MicronutrientsViewModel(IDailySummaryService summaries)
+        public MicronutrientsViewModel(IDailySummaryService summaries, TimeProvider clock)
         {
             _summaries = summaries;
+            _clock = clock;
+            _date = clock.Today();
         }
 
-        public string Subtitle => Format.RelativeDay(_date) + " · " + Format.LongDate(_date);
+        public string Subtitle => Format.RelativeDay(_date, _clock.Today()) +" · " + Format.LongDate(_date);
         public string CoverageText { get; private set; } = string.Empty;
         public ObservableCollection<MicronutrientItem> Items { get; } = new();
 

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+    "Merlot" theme, dark variant.
+    Palette: #9E0031 #8E0045 #770058 #600047 #44001A. Keys the palette does not cover are derived from it.
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                    x:Class="App.Resources.Themes.MerlotDarkTheme">
+    <Color x:Key="Bg">#44001A</Color>
+    <Color x:Key="Surface">#600047</Color>
+    <Color x:Key="Ink">#FBE9EF</Color>
+    <Color x:Key="Muted">#D4A9BA</Color>
+    <Color x:Key="Line">#770058</Color>
+    <Color x:Key="Track">#770058</Color>
+    <Color x:Key="Accent">#FF5C8A</Color>
+    <Color x:Key="OnAccent">#44001A</Color>
+    <Color x:Key="Soft">#8E0045</Color>
+    <Color x:Key="Protein">#7FA2F5</Color>
+    <Color x:Key="Carbs">#F2B65E</Color>
+    <Color x:Key="Fat">#C99BF0</Color>
+    <Color x:Key="Burn">#F08A55</Color>
+    <Color x:Key="WarnBg">#6A1A24</Color>
+    <Color x:Key="WarnInk">#F6B48C</Color>
+    <Color x:Key="InfoBg">#2F2A5A</Color>
+    <Color x:Key="InfoInk">#A9C1F7</Color>
+    <Color x:Key="Scrim">#99000000</Color>
+</ResourceDictionary>

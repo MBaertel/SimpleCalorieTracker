@@ -26,6 +26,7 @@ namespace Presentation.ViewModels
         private readonly IFoodLookupService _lookup;
         private readonly FoodActions _foodActions;
         private readonly INavigationService _navigation;
+        private readonly TimeProvider _clock;
         private readonly Dictionary<Guid, Food> _onlineFoods = new();
 
         private string _query = string.Empty;
@@ -41,8 +42,10 @@ namespace Presentation.ViewModels
             IConsumableRepository consumables,
             IFoodLookupService lookup,
             FoodActions foodActions,
-            INavigationService navigation)
+            INavigationService navigation,
+            TimeProvider clock)
         {
+            _clock = clock;
             _queries = queries;
             _consumables = consumables;
             _lookup = lookup;
@@ -60,7 +63,7 @@ namespace Presentation.ViewModels
         private bool IsPicking => _pickIngredient != null;
 
         public string Title => IsPicking ? "Add ingredient" : "Add to today";
-        public string DateText => IsPicking ? "Pick a food or meal, then enter its weight" : Format.LongDate(DateTime.Today);
+        public string DateText => IsPicking ? "Pick a food or meal, then enter its weight" : Format.LongDate(_clock.Today());
         public string OnlineHeader => _lookup.OnlineSourceName;
 
         public IList<string> Filters { get; } = new[] { "All", "My foods", "Meals" };

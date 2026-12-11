@@ -44,7 +44,7 @@ namespace Tests.Presentation
             Assert.IsFalse(string.IsNullOrEmpty(home.PlanEmptyText));
             Assert.AreEqual($"All {Micronutrients.All.Count}", home.AllMicronutrientsText);
 
-            await app.Backend.Tracking.SetSteps(DateTime.Today.AddDays(-1), 4000);
+            await app.Backend.Tracking.SetSteps(app.Today.AddDays(-1), 4000);
             Assert.AreEqual("goal N/A", home.StepsGoalText); // refreshed by the event
         }
 
@@ -71,7 +71,7 @@ namespace Tests.Presentation
                 MicronutrientAmounts.From(new Dictionary<Micronutrient, decimal> { [Micronutrient.Iron] = 14 }));
             await app.Backend.Supplements.Add(supplement);
             await app.Backend.Tracking.AddSupplementEntry(supplement, 2);
-            await app.Backend.Tracking.SetSteps(DateTime.Today, 5000);
+            await app.Backend.Tracking.SetSteps(app.Today, 5000);
             await home.ActivateAsync();
 
             Assert.AreEqual(2392.0, home.Eaten, 0.5);
@@ -135,7 +135,7 @@ namespace Tests.Presentation
 
             await home.PreviousDayCommand.RunAsync();
             Assert.AreEqual("Yesterday", home.DayTitle);
-            Assert.AreEqual(DateTime.Today.AddDays(-1), home.SelectedDate);
+            Assert.AreEqual(app.Today.AddDays(-1), home.SelectedDate);
             Assert.IsTrue(home.NextDayCommand.CanExecute(null));
             // Targets only exist from the day they were first set.
             Assert.AreEqual("N/A", home.GoalText);

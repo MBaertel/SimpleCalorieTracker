@@ -76,33 +76,6 @@ namespace Tests.Infrastructure
         }
 
         [TestMethod]
-        public async Task Schedule_repository_round_trip_and_failures()
-        {
-            var ctx = TestDbFactory.CreateSqliteContext();
-            var repo = new EFScheduleRepository(ctx);
-            var schedule = new WeeklySchedule("Cut", "lighter weekends", new decimal[] { 1600, 2000, 2000, 2000, 2000, 2000, 1600 }) { Id = Guid.NewGuid() };
-
-            Assert.IsTrue(await repo.Add(schedule));
-            Assert.AreEqual(7, await ctx.ScheduleEntries.CountAsync(x => x.ScheduleId == schedule.Id));
-            ctx.ChangeTracker.Clear();
-
-            var loaded = await repo.Get(schedule.Id);
-            Assert.IsNotNull(loaded);
-            Assert.AreEqual("Cut", loaded.Name);
-            Assert.AreEqual("lighter weekends", loaded.Description);
-            Assert.AreEqual(7, loaded.DailyGoals.Count);
-            Assert.IsNull(await repo.Get(Guid.NewGuid()));
-
-            // Same id again.
-            Assert.IsFalse(await repo.Add(schedule));
-            ctx.ChangeTracker.Clear();
-
-            Assert.IsTrue(await repo.Delete(schedule.Id));
-            Assert.IsNull(await repo.Get(schedule.Id));
-            Assert.IsFalse(await repo.Delete(schedule.Id));
-        }
-
-        [TestMethod]
         public async Task Supplement_repository_not_found_duplicates_and_failures()
         {
             var ctx = TestDbFactory.CreateSqliteContext();

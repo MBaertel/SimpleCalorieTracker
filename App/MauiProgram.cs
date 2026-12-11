@@ -13,7 +13,6 @@ using ApplicationLibrary.Persistence.Health;
 using ApplicationLibrary.Persistence.Consumables;
 using ApplicationLibrary.Persistence.Exercise;
 using ApplicationLibrary.Persistence.Goals;
-using ApplicationLibrary.Persistence.Scheduling;
 using ApplicationLibrary.Persistence.Supplements;
 using ApplicationLibrary.Persistence.Tracking;
 using ApplicationLibrary.TrackingService;
@@ -31,6 +30,9 @@ namespace App
 {
     public static class MauiProgram
     {
+        private const string DataFolderName = "SimpleCalorieTracker";
+        private const string DatabaseFileName = "calorietracker.db3";
+
         public static MauiApp CreateMauiApp()
         {
             var builder = MauiApp.CreateBuilder();
@@ -59,8 +61,9 @@ namespace App
 
             using (var scope = app.Services.CreateScope())
             {
-                var context = app.Services.GetRequiredService<CalorieDbContext>();
-                context.Database.EnsureCreated();
+                var context = scope.ServiceProvider.GetRequiredService<CalorieDbContext>();
+                // Creates the database file on first start and upgrades it after schema changes.
+                context.Database.Migrate();
                 // The first day of use gets the default targets; earlier days have none (N/A).
                 scope.ServiceProvider.GetRequiredService<IGoalService>().EnsureStartedAsync().GetAwaiter().GetResult();
             }
@@ -73,19 +76,23 @@ namespace App
 
         private static void AddBackend(IServiceCollection services)
         {
-            var connection = new SqliteConnection("DataSource=:memory:");
-            connection.Open();
+            var connectionString = new SqliteConnectionStringBuilder
+            {
+                DataSource = Path.Combine(GetDataDirectory(), DatabaseFileName),
+            }.ToString();
 
             services.AddDbContext<CalorieDbContext>(options =>
             {
-                options.UseSqlite(connection);
+                options.UseSqlite(connectionString);
             });
+
+            // One clock for services and view models, so they agree on what "today" is.
+            services.AddSingleton(TimeProvider.System);
 
             services.AddHttpClient<IOnlineFoodDatabase, StagingOFFClient>();
 
             // Write side
             services.AddScoped<IConsumableRepository, EFConsumableRepository>();
-            services.AddScoped<IScheduleRepository, EFScheduleRepository>();
             services.AddScoped<ITrackingRepository, EFTrackingRepository>();
             services.AddScoped<IGoalRepository, EFGoalRepository>();
             services.AddScoped<IExercisePlanRepository, EFExercisePlanRepository>();
@@ -94,7 +101,6 @@ namespace App
             services.AddScoped<IExerciseLibraryRepository, EFExerciseLibraryRepository>();
             // Read side
             services.AddScoped<IConsumableQueries, EFConsumableQueries>();
-            services.AddScoped<IScheduleQueries, EFScheduleQueries>();
             services.AddScoped<ITrackingQueries, EFTrackingQueries>();
             services.AddScoped<IExercisePlanQueries, EFExercisePlanQueries>();
             services.AddScoped<ISupplementQueries, EFSupplementQueries>();
@@ -113,11 +119,29 @@ namespace App
             services.AddScoped<HealthPlanTools>();
         }
 
+        /// <summary>Where the app keeps its data; created if missing.</summary>
+        private static string GetDataDirectory()
+        {
+#if WINDOWS
+            // The app ships unpackaged, where AppDataDirectory is named after assembly metadata; use a fixed folder instead:
+            // %LOCALAPPDATA%\SimpleCalorieTracker
+            var directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), DataFolderName);
+#else
+            // Private to the app (on Android: /data/data/<package>/files), removed when the app is uninstalled.
+            var directory = FileSystem.AppDataDirectory;
+#endif
+            Directory.CreateDirectory(directory);
+            return directory;
+        }
+
         private static void AddUi(IServiceCollection services)
         {
             // Themes: the first registered one is the default.
             services.AddSingleton(new ThemeDefinition("fresh", "Fresh", () => new DefaultLightTheme(), () => new DefaultDarkTheme()));
             services.AddSingleton(new ThemeDefinition("plum", "Plum", () => new PlumTheme()));
+            services.AddSingleton(new ThemeDefinition("merlot", "Merlot", () => new MerlotLightTheme(), () => new MerlotDarkTheme()));
+            services.AddSingleton(new ThemeDefinition("dusk", "Dusk", () => new DuskTheme()));
+            services.AddSingleton(new ThemeDefinition("brass", "Brass", () => new BrassTheme()));
             services.AddSingleton(Preferences.Default);
             services.AddSingleton<ThemeService>();
             services.AddSingleton<IThemeService>(x => x.GetRequiredService<ThemeService>());

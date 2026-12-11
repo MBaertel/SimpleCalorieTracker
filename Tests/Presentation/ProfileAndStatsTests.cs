@@ -74,7 +74,7 @@ namespace Tests.Presentation
             Assert.AreEqual("Rebuild plan", profile.PlanButtonText);
             StringAssert.Contains(profile.PlanSummary, "kg less a week");
             StringAssert.StartsWith(profile.PlanDetail, "70 kg → 62 kg · there around ");
-            Assert.IsFalse(profile.HasPlanProgress); // no sessions due yet, no trend yet
+            Assert.IsFalse(profile.HasPlanProgress); // no trend yet, and no session due on a Thursday (Mon/Wed/Fri plan)
             Assert.IsTrue(profile.HasPlan);
             Assert.IsTrue(profile.Plan.Any(x => x.IsGenerated));
 
@@ -112,7 +112,7 @@ namespace Tests.Presentation
         [TestMethod]
         public async Task Plan_progress_shows_the_measured_trend()
         {
-            var start = DateTime.Today.AddDays(-28).AddHours(12);
+            var start = UiApp.DefaultNow.AddDays(-28);
             var app = new UiApp(start);
             await app.Backend.Tracking.AddWeightEntry(72);
             var gaining = PlanProfiles.Female();
@@ -154,21 +154,21 @@ namespace Tests.Presentation
         public async Task Days_are_judged_against_their_own_targets()
         {
             // Goals set ten days ago; nothing before that has a target.
-            var start = DateTime.Today.AddDays(-10).AddHours(12);
+            var start = UiApp.DefaultNow.AddDays(-10);
             var app = new UiApp(start);
             await app.Backend.Goals.SaveGoalsAsync(new UserGoals { CaloriesPerDay = 2000, ProteinGrams = 100, CarbsGrams = 200, FatGrams = 60, StepsPerDay = 8000, ActiveMinutesPerDay = 30, ActiveMinutesPerWeek = 150 });
             app.Backend.Clock.Advance(TimeSpan.FromDays(10));
             var food = new Food(Guid.NewGuid(), "Rice", null, "", new Nutrition(100, 10, 20, 0, 0, 0, 0));
             await app.Backend.Consumables.Add(food);
 
-            await app.Backend.Tracking.AddIntakeEntry(2500, day: DateTime.Today.AddDays(-12)); // before any target
-            await app.Backend.Tracking.AddIntakeEntry(food, 1500, day: DateTime.Today.AddDays(-3)); // 1,500 kcal, 150 g protein
-            await app.Backend.Tracking.AddIntakeEntry(2600, day: DateTime.Today.AddDays(-2));       // over
+            await app.Backend.Tracking.AddIntakeEntry(2500, day: app.Today.AddDays(-12)); // before any target
+            await app.Backend.Tracking.AddIntakeEntry(food, 1500, day: app.Today.AddDays(-3)); // 1,500 kcal, 150 g protein
+            await app.Backend.Tracking.AddIntakeEntry(2600, day: app.Today.AddDays(-2));       // over
             await app.Backend.Tracking.AddIntakeEntry(900);                                         // today: pending
-            await app.Backend.Tracking.SetSteps(DateTime.Today.AddDays(-3), 9000);
-            await app.Backend.Tracking.SetSteps(DateTime.Today.AddDays(-2), 3000);
+            await app.Backend.Tracking.SetSteps(app.Today.AddDays(-3), 9000);
+            await app.Backend.Tracking.SetSteps(app.Today.AddDays(-2), 3000);
             for (var day = 20; day >= 0; day -= 5)
-                await app.Backend.Tracking.AddWeightEntry(80 - (20 - day) * 0.1m, DateTime.Today.AddDays(-day).AddHours(8));
+                await app.Backend.Tracking.AddWeightEntry(80 - (20 - day) * 0.1m, app.Today.AddDays(-day).AddHours(8));
 
             var stats = app.Get<StatsViewModel>();
             await stats.ActivateAsync();
@@ -215,13 +215,14 @@ namespace Tests.Presentation
         [TestMethod]
         public async Task A_year_view_judges_finished_months()
         {
-            var start = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1).AddMonths(-2).AddHours(12);
+            var now = UiApp.DefaultNow;
+            var start = new DateTime(now.Year, now.Month, 1).AddMonths(-2).AddHours(12);
             var app = new UiApp(start);
             await app.Backend.Goals.SaveGoalsAsync(new UserGoals { CaloriesPerDay = 2000, ProteinGrams = 100, CarbsGrams = 200, FatGrams = 60, StepsPerDay = 8000, ActiveMinutesPerDay = 30, ActiveMinutesPerWeek = 150 });
-            app.Backend.Clock.Advance(DateTime.Today.AddHours(12) - start);
+            app.Backend.Clock.Advance(now - start);
             await app.Backend.Tracking.AddIntakeEntry(2500, day: start.AddDays(3));
             await app.Backend.Tracking.AddIntakeEntry(1500, day: start.AddMonths(1).AddDays(3));
-            await app.Backend.Tracking.AddWeightEntry(80, DateTime.Today.AddDays(-40));
+            await app.Backend.Tracking.AddWeightEntry(80, app.Today.AddDays(-40));
 
             var stats = app.Get<StatsViewModel>();
             stats.SelectedPeriod = 2;

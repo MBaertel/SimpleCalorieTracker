@@ -42,10 +42,10 @@ namespace Presentation.Utils
 
         public static string Time(DateTime date) => date.ToString("t", CultureInfo.CurrentCulture);
 
-        /// <summary>"Today", "Yesterday" or the weekday name.</summary>
-        public static string RelativeDay(DateTime date)
+        /// <summary>"Today", "Yesterday" or the weekday name, counted from <paramref name="today"/>.</summary>
+        public static string RelativeDay(DateTime date, DateTime today)
         {
-            var days = (DateTime.Today - date.Date).Days;
+            var days = (today.Date - date.Date).Days;
             return days switch
             {
                 0 => "Today",

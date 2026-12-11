@@ -1,0 +1,35 @@
+name: Tests
+
+# Runs on every push and as a pre-merge check on pull requests.
+# To block merging on failure: Settings > Branches > branch protection for main > require the "Tests / test" check.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    # The test project and everything it references are plain net9.0, so no MAUI workload is needed.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+
+      - name: Test
+        run: dotnet test Tests/Tests.csproj --configuration Release
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: Tests/bin/Release/net9.0/TestResults/
+          if-no-files-found: ignore

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+    "Dusk" theme. Palette: #1B1725 #534B62 #A499B3 #D0BCD5 #226CE0.
+    Keys the palette does not cover are derived from it. Single variant: used in light and dark mode.
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                    x:Class="App.Resources.Themes.DuskTheme">
+    <Color x:Key="Bg">#1B1725</Color>
+    <Color x:Key="Surface">#272233</Color>
+    <Color x:Key="Ink">#EFE6F2</Color>
+    <Color x:Key="Muted">#A499B3</Color>
+    <Color x:Key="Line">#534B62</Color>
+    <Color x:Key="Track">#3A3347</Color>
+    <Color x:Key="Accent">#226CE0</Color>
+    <Color x:Key="OnAccent">#FFFFFF</Color>
+    <Color x:Key="Soft">#1F2C4A</Color>
+    <Color x:Key="Protein">#7FA2F5</Color>
+    <Color x:Key="Carbs">#F2B65E</Color>
+    <Color x:Key="Fat">#D0BCD5</Color>
+    <Color x:Key="Burn">#F08A55</Color>
+    <Color x:Key="WarnBg">#3A2418</Color>
+    <Color x:Key="WarnInk">#F6B48C</Color>
+    <Color x:Key="InfoBg">#1C2640</Color>
+    <Color x:Key="InfoInk">#A9C1F7</Color>
+    <Color x:Key="Scrim">#99000000</Color>
+</ResourceDictionary>

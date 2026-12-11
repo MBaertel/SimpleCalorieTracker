@@ -37,7 +37,7 @@ namespace Tests.Presentation
             vm.Calories = "320";
             await vm.SaveCommand.RunAsync();
 
-            var logged = (await app.Backend.Tracking.GetTimeSeriesEntries(DateTime.Today)).OfType<ExcersizeEntry>().Single();
+            var logged = (await app.Backend.Tracking.GetTimeSeriesEntries(app.Today)).OfType<ExcersizeEntry>().Single();
             Assert.AreEqual("Cycling", logged.Name);
             Assert.AreEqual(320m, logged.CaloriesBurned);
             Assert.AreEqual(40, logged.DurationMinutes);
@@ -80,7 +80,7 @@ namespace Tests.Presentation
             var app = new UiApp();
             var vm = app.Get<MicronutrientsViewModel>();
 
-            vm.Show(DateTime.Today.AddHours(15));
+            vm.Show(app.Today.AddHours(15));
             await vm.ActivateAsync();
             StringAssert.StartsWith(vm.Subtitle, "Today · ");
             StringAssert.StartsWith(vm.CoverageText, "None of today's foods");
