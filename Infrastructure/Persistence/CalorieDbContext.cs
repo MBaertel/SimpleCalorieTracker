@@ -16,8 +16,6 @@ namespace Infrastructure.Persistence
         internal DbSet<NutritionEntity> Nutrition => this.Set<NutritionEntity>();
         internal DbSet<IngredientEntity> Ingredients => this.Set<IngredientEntity>();
         internal DbSet<SupplementEntity> Supplements => this.Set<SupplementEntity>();
-        internal DbSet<ScheduleEntity> Schedules => this.Set<ScheduleEntity>();
-        internal DbSet<ScheduleEntry> ScheduleEntries => this.Set<ScheduleEntry>();
         internal DbSet<PlannedExerciseEntity> PlannedExercises => this.Set<PlannedExerciseEntity>();
         internal DbSet<GoalsEntity> Goals => this.Set<GoalsEntity>();
         internal DbSet<GoalHistoryEntity> GoalHistory => this.Set<GoalHistoryEntity>();
@@ -41,7 +39,6 @@ namespace Infrastructure.Persistence
             ConfigureNutrients(modelBuilder);
             ConfigureIngredients(modelBuilder);
             ConfigureSupplements(modelBuilder);
-            ConfigureSchedules(modelBuilder);
             ConfigurePlan(modelBuilder);
             ConfigureHealth(modelBuilder);
             ConfigureTimeSeries(modelBuilder);
@@ -115,29 +112,6 @@ namespace Infrastructure.Persistence
                 entity.Property(x => x.Name).IsRequired().HasMaxLength(200);
                 entity.Property(x => x.DoseLabel).IsRequired().HasMaxLength(50);
                 MapMicronutrients(entity.Property(x => x.PerDose));
-            });
-        }
-
-        private static void ConfigureSchedules(ModelBuilder modelBuilder)
-        {
-            modelBuilder.Entity<ScheduleEntry>(entity =>
-            {
-                entity.ToTable("ScheduleEntries");
-                entity.HasKey(x => new { x.ScheduleId, x.Day });
-                entity.Property(x => x.Target)
-                    .IsRequired();
-            });
-
-            modelBuilder.Entity<ScheduleEntity>(entity =>
-            {
-                entity.ToTable("Schedules");
-                entity.HasKey(x => x.Id);
-                entity.Property(x => x.Name)
-                    .IsRequired();
-                entity.HasMany(x => x.Targets)
-                    .WithOne()
-                    .HasForeignKey(x => x.ScheduleId)
-                    .OnDelete(DeleteBehavior.Cascade);
             });
         }
 

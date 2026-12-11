@@ -4,7 +4,7 @@ using Domain.Types;
 namespace Tests.Domain
 {
     [TestClass]
-    public class UserGoalsAndScheduleTests
+    public class UserGoalsTests
     {
         [TestMethod]
         public void Get_and_set_round_trip_every_single_target()
@@ -81,41 +81,6 @@ namespace Tests.Domain
             Assert.AreEqual(140m, day.ProteinGrams);
             Assert.AreEqual(9000, day.Steps);
             Assert.AreEqual(45, day.ActiveMinutes);
-        }
-
-        [TestMethod]
-        public void Weekly_schedule_without_targets_has_no_goals()
-        {
-            var schedule = new WeeklySchedule("Empty");
-
-            Assert.AreEqual(0, schedule.DailyGoals.Count);
-            Assert.IsNull(schedule.Description);
-            Assert.IsNull(schedule.GetDailyGoal(new DateTime(2026, 1, 5)));
-        }
-
-        [TestMethod]
-        public void Weekly_schedule_maps_targets_from_sunday_and_ignores_extras()
-        {
-            var schedule = new WeeklySchedule("Week", "desc", new decimal[] { 1800, 2000, 2100, 2200, 2300, 2400, 2500, 9999 });
-
-            Assert.AreEqual(7, schedule.DailyGoals.Count);
-            Assert.AreEqual(1800m, schedule.DailyGoals[DayOfWeek.Sunday]);
-            Assert.AreEqual(2500m, schedule.DailyGoals[DayOfWeek.Saturday]);
-
-            var monday = new DateTime(2026, 1, 5);
-            var goal = schedule.GetDailyGoal(monday);
-            Assert.IsNotNull(goal);
-            Assert.AreEqual(2000m, goal.CalorieTarget);
-            Assert.AreEqual(monday, goal.Date);
-        }
-
-        [TestMethod]
-        public void Weekly_schedule_with_fewer_targets_has_gaps()
-        {
-            var schedule = new WeeklySchedule("Short", null, new decimal[] { 1800, 2000 });
-
-            Assert.IsNotNull(schedule.GetDailyGoal(new DateTime(2026, 1, 4))); // Sunday
-            Assert.IsNull(schedule.GetDailyGoal(new DateTime(2026, 1, 6)));    // Tuesday
         }
 
         private static MicronutrientAmounts Of(params (Micronutrient, decimal)[] values) =>

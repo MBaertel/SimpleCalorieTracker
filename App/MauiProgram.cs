@@ -13,7 +13,6 @@ using ApplicationLibrary.Persistence.Health;
 using ApplicationLibrary.Persistence.Consumables;
 using ApplicationLibrary.Persistence.Exercise;
 using ApplicationLibrary.Persistence.Goals;
-using ApplicationLibrary.Persistence.Scheduling;
 using ApplicationLibrary.Persistence.Supplements;
 using ApplicationLibrary.Persistence.Tracking;
 using ApplicationLibrary.TrackingService;
@@ -85,7 +84,6 @@ namespace App
 
             // Write side
             services.AddScoped<IConsumableRepository, EFConsumableRepository>();
-            services.AddScoped<IScheduleRepository, EFScheduleRepository>();
             services.AddScoped<ITrackingRepository, EFTrackingRepository>();
             services.AddScoped<IGoalRepository, EFGoalRepository>();
             services.AddScoped<IExercisePlanRepository, EFExercisePlanRepository>();
@@ -94,7 +92,6 @@ namespace App
             services.AddScoped<IExerciseLibraryRepository, EFExerciseLibraryRepository>();
             // Read side
             services.AddScoped<IConsumableQueries, EFConsumableQueries>();
-            services.AddScoped<IScheduleQueries, EFScheduleQueries>();
             services.AddScoped<ITrackingQueries, EFTrackingQueries>();
             services.AddScoped<IExercisePlanQueries, EFExercisePlanQueries>();
             services.AddScoped<ISupplementQueries, EFSupplementQueries>();
