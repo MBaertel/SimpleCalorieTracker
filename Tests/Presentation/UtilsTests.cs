@@ -47,7 +47,8 @@ namespace Tests.Presentation
             var day = new DateTime(2026, 11, 28, 14, 5, 0);
             Assert.AreEqual("Saturday, November 28", Format.LongDate(day));
             Assert.AreEqual("28 Nov", Format.ShortDate(day));
-            Assert.AreEqual("2:05 PM", Format.Time(day));
+            // Linux (ICU) puts a narrow no-break space (U+202F) before "PM", Windows a plain space; both are right.
+            Assert.AreEqual("2:05 PM", Format.Time(day).Replace(' ', ' '));
             var today = day.Date;
             Assert.AreEqual("Today", Format.RelativeDay(day, today));
             Assert.AreEqual("Yesterday", Format.RelativeDay(today.AddDays(-1).AddHours(23), today));
