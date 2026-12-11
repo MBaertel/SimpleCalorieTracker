@@ -115,6 +115,9 @@ namespace App
             // Themes: the first registered one is the default.
             services.AddSingleton(new ThemeDefinition("fresh", "Fresh", () => new DefaultLightTheme(), () => new DefaultDarkTheme()));
             services.AddSingleton(new ThemeDefinition("plum", "Plum", () => new PlumTheme()));
+            services.AddSingleton(new ThemeDefinition("merlot", "Merlot", () => new MerlotLightTheme(), () => new MerlotDarkTheme()));
+            services.AddSingleton(new ThemeDefinition("dusk", "Dusk", () => new DuskTheme()));
+            services.AddSingleton(new ThemeDefinition("brass", "Brass", () => new BrassTheme()));
             services.AddSingleton(Preferences.Default);
             services.AddSingleton<ThemeService>();
             services.AddSingleton<IThemeService>(x => x.GetRequiredService<ThemeService>());
