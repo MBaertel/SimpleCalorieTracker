@@ -179,6 +179,7 @@ namespace Presentation.ViewModels
         private readonly ITrackingService _tracking;
         private readonly IDialogService _dialogs;
         private readonly INavigationService _navigation;
+        private readonly TimeProvider _clock;
 
         private bool _needsLoad = true;
         private HealthProfile? _existing;
@@ -192,7 +193,7 @@ namespace Presentation.ViewModels
 
         private int _step;
         private int _sexIndex = -1;
-        private DateTime _birthDate = DateTime.Today.AddYears(-30);
+        private DateTime _birthDate;
         private string _height = string.Empty, _weight = string.Empty, _bodyFat = string.Empty;
         private string _targetWeight = string.Empty, _targetBodyFat = string.Empty;
         private int _rateIndex = (int)ChangeRate.Medium;
@@ -207,8 +208,10 @@ namespace Presentation.ViewModels
         private string? _error;
 
         public PlanSetupViewModel(IHealthPlanService plan, IExerciseLibraryService library, IGoalService goals,
-            ITrackingService tracking, IDialogService dialogs, INavigationService navigation)
+            ITrackingService tracking, IDialogService dialogs, INavigationService navigation, TimeProvider clock)
         {
+            _clock = clock;
+            _birthDate = DefaultBirthDate;
             _plan = plan;
             _library = library;
             _goals = goals;
@@ -309,7 +312,8 @@ namespace Presentation.ViewModels
         public IList<string> SexOptions { get; } = new[] { "Female", "Male" };
         public int SexIndex { get => _sexIndex; set => SetProperty(ref _sexIndex, value); }
         public DateTime BirthDate { get => _birthDate; set => SetProperty(ref _birthDate, value.Date); }
-        public DateTime LatestBirthDate => DateTime.Today.AddYears(-13);
+        public DateTime LatestBirthDate => _clock.Today().AddYears(-13);
+        private DateTime DefaultBirthDate => _clock.Today().AddYears(-30);
         public string Height { get => _height; set => SetProperty(ref _height, value); }
         public string Weight { get => _weight; set { if (SetProperty(ref _weight, value)) UpdateRateHint(); } }
         public string BodyFat { get => _bodyFat; set { if (SetProperty(ref _bodyFat, value)) OnPropertyChanged(nameof(CanSuggestTargetWeight)); } }
@@ -444,7 +448,7 @@ namespace Presentation.ViewModels
 
             var p = _existing ?? new HealthProfile();
             SexIndex = p.Sex is { } sex ? (int)sex : -1;
-            BirthDate = p.BirthDate ?? DateTime.Today.AddYears(-30);
+            BirthDate = p.BirthDate ?? DefaultBirthDate;
             Height = Format.Input(p.HeightCm);
             Weight = Format.Input(_loggedWeight);
             BodyFat = Format.Input(p.BodyFatPercent);
@@ -544,9 +548,9 @@ namespace Presentation.ViewModels
         {
             if (Parse.PositiveDecimal(Weight) is not { } weight) { RateHint = string.Empty; return; }
             var profile = BuildProfile();
-            if (PlanInputs.Check(profile, weight, DateTime.Today).Count > 0) { RateHint = string.Empty; return; }
+            if (PlanInputs.Check(profile, weight, _clock.Today()).Count > 0) { RateHint = string.Empty; return; }
 
-            var estimate = EnergyCalculator.Estimate(profile, weight, DateTime.Today);
+            var estimate = EnergyCalculator.Estimate(profile, weight, _clock.Today());
             RateHint = DescribeRate(estimate);
         }
 
@@ -566,7 +570,7 @@ namespace Presentation.ViewModels
                     ExperienceLevel.Advanced => (4, 5),
                     _ => (3, 4),
                 };
-                var start = DateTime.Today;
+                var start = _clock.Today();
                 var squat = new PlannedExercise(Guid.Empty, "Squat", new[] { start.DayOfWeek })
                 {
                     Sets = sets, Reps = 10,
@@ -730,7 +734,7 @@ namespace Presentation.ViewModels
             Notes.Replace(proposal.Notes.Select(x => new NoteItem(x.Message, x.Kind == PlanNoteKind.Warning)));
             Sessions.Replace(proposal.Sessions.Select((x, i) =>
             {
-                var planned = x.ToPlannedExercise(DateTime.Today);
+                var planned = x.ToPlannedExercise(_clock.Today());
                 return new ProposedSessionItem(x.Name, $"{PlanText.Days(planned)} · {PlanText.Detail(planned)}", x.Reason,
                     PlanText.Progression(planned), i < proposal.Sessions.Count - 1);
             }));

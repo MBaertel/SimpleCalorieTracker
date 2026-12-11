@@ -32,10 +32,11 @@ namespace Presentation.ViewModels
         private readonly MainViewModel _main;
         private readonly IHealthPlanService _healthPlan;
         private readonly IUiDispatcher _dispatcher;
+        private readonly TimeProvider _clock;
         private bool _hasHealthPlan = true;
         private readonly Dictionary<Guid, string> _names = new();
 
-        private DateTime _selectedDate = DateTime.Today;
+        private DateTime _selectedDate;
         private DailySummary? _summary;
         private WeekActivity? _week;
         private bool _hasLoaded;
@@ -51,8 +52,11 @@ namespace Presentation.ViewModels
             IEventBus eventBus,
             MainViewModel main,
             IHealthPlanService healthPlan,
-            IUiDispatcher dispatcher)
+            IUiDispatcher dispatcher,
+            TimeProvider clock)
         {
+            _clock = clock;
+            _selectedDate = clock.Today();
             _dispatcher = dispatcher;
             _healthPlan = healthPlan;
             SetUpPlanCommand = new AsyncRelayCommand(() =>
@@ -67,7 +71,7 @@ namespace Presentation.ViewModels
             _main = main;
 
             PreviousDayCommand = new AsyncRelayCommand(() => ChangeDayAsync(-1));
-            NextDayCommand = new AsyncRelayCommand(() => ChangeDayAsync(1), () => SelectedDate < DateTime.Today);
+            NextDayCommand = new AsyncRelayCommand(() => ChangeDayAsync(1), () => SelectedDate < _clock.Today());
             AddCommand = new RelayCommand(_main.OpenAddSheet);
             SetStepsCommand = new AsyncRelayCommand(SetStepsAsync);
             LogSessionCommand = new AsyncRelayCommand(x => LogSessionAsync((PlannedSessionItem)x!));
@@ -98,7 +102,7 @@ namespace Presentation.ViewModels
             }
         }
 
-        public string DayTitle => Format.RelativeDay(SelectedDate);
+        public string DayTitle => Format.RelativeDay(SelectedDate, _clock.Today());
         public string DateText => Format.LongDate(SelectedDate);
 
         // Calorie budget: the goal plus what was burned. Days before any goals were set have no target (N/A).
@@ -177,8 +181,8 @@ namespace Presentation.ViewModels
         public Task ActivateAsync()
         {
             // Coming back after midnight should show the new day, not yesterday.
-            if (_hasLoaded && SelectedDate > DateTime.Today)
-                SelectedDate = DateTime.Today;
+            if (_hasLoaded && SelectedDate > _clock.Today())
+                SelectedDate = _clock.Today();
             return LoadAsync();
         }
 
@@ -193,7 +197,7 @@ namespace Presentation.ViewModels
         private Task ChangeDayAsync(int days)
         {
             var target = SelectedDate.AddDays(days);
-            if (target > DateTime.Today) return Task.CompletedTask;
+            if (target > _clock.Today()) return Task.CompletedTask;
             SelectedDate = target;
             return LoadAsync();
         }

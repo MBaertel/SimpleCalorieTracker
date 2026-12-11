@@ -48,9 +48,10 @@ namespace Tests.Presentation
             Assert.AreEqual("Saturday, November 28", Format.LongDate(day));
             Assert.AreEqual("28 Nov", Format.ShortDate(day));
             Assert.AreEqual("2:05 PM", Format.Time(day));
-            Assert.AreEqual("Today", Format.RelativeDay(DateTime.Now));
-            Assert.AreEqual("Yesterday", Format.RelativeDay(DateTime.Today.AddDays(-1)));
-            Assert.AreEqual(DateTime.Today.AddDays(-3).ToString("dddd", CultureInfo.CurrentCulture), Format.RelativeDay(DateTime.Today.AddDays(-3)));
+            var today = day.Date;
+            Assert.AreEqual("Today", Format.RelativeDay(day, today));
+            Assert.AreEqual("Yesterday", Format.RelativeDay(today.AddDays(-1).AddHours(23), today));
+            Assert.AreEqual("Wednesday", Format.RelativeDay(today.AddDays(-3), today));
         }
     }
 

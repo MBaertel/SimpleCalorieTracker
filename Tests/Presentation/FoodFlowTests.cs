@@ -15,7 +15,7 @@ namespace Tests.Presentation
             new(Guid.NewGuid(), "Oats", null, "", new Nutrition(370, 13, 60, 7, 1, 0, 10), barcode, serving);
 
         public static async Task<IReadOnlyList<IntakeEntry>> Intake(UiApp app) =>
-            (await app.Backend.Tracking.GetTimeSeriesEntries(DateTime.Today)).OfType<IntakeEntry>().ToList();
+            (await app.Backend.Tracking.GetTimeSeriesEntries(app.Today)).OfType<IntakeEntry>().ToList();
     }
 
     [TestClass]
@@ -297,7 +297,7 @@ namespace Tests.Presentation
             app.Dialogs.Numbers.Enqueue(81.5m);
             await sheet.WeightCommand.RunAsync();
             Assert.IsFalse(main.IsAddSheetOpen);
-            Assert.AreEqual(81.5m, (await app.Backend.Tracking.GetTimeSeriesEntries(DateTime.Today)).OfType<WeightEntry>().Single().WeightKg);
+            Assert.AreEqual(81.5m, (await app.Backend.Tracking.GetTimeSeriesEntries(app.Today)).OfType<WeightEntry>().Single().WeightKg);
 
             await sheet.SearchFoodCommand.RunAsync();
             await sheet.CustomMealCommand.RunAsync();
@@ -317,8 +317,8 @@ namespace Tests.Presentation
             await app.Backend.Consumables.Add(oats);
             var gone = Foods.Oats();
             await app.Backend.Consumables.Add(gone);
-            await app.Backend.Tracking.AddIntakeEntry(oats, 160, day: DateTime.Today.AddDays(-1));
-            await app.Backend.Tracking.AddIntakeEntry(gone, 50, day: DateTime.Today.AddDays(-1));
+            await app.Backend.Tracking.AddIntakeEntry(oats, 160, day: app.Today.AddDays(-1));
+            await app.Backend.Tracking.AddIntakeEntry(gone, 50, day: app.Today.AddDays(-1));
             await app.Backend.Tracking.AddIntakeEntry(300); // no consumable: not a recent item
             await app.Backend.Consumables.Delete(gone.Id);
 

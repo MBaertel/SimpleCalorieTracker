@@ -147,13 +147,17 @@ namespace Tests.Presentation
     /// </summary>
     internal sealed class UiApp
     {
-        /// <param name="now">Defaults to today at noon: view models use the real date, so the backend clock must agree.</param>
+        /// <summary>The default "now": a fixed Thursday at noon, so results don't depend on the day the tests run.</summary>
+        public static readonly DateTime DefaultNow = TestApp.Now.Date.AddHours(12);
+
+        /// <param name="now">Defaults to <see cref="DefaultNow"/>. View models and services share this clock.</param>
         /// <param name="configure">Runs last, so a test can replace a registration (e.g. a failing lookup).</param>
         public UiApp(DateTime? now = null, Action<IServiceCollection>? configure = null)
         {
-            Backend = new TestApp(DateTime.SpecifyKind(now ?? DateTime.Today.AddHours(12), DateTimeKind.Unspecified));
+            Backend = new TestApp(DateTime.SpecifyKind(now ?? DefaultNow, DateTimeKind.Unspecified));
             var services = new ServiceCollection();
             var b = Backend;
+            services.AddSingleton<TimeProvider>(b.Clock);
             services.AddSingleton<IConsumableQueries>(b.ConsumableQueries);
             services.AddSingleton<IConsumableRepository>(b.Consumables);
             services.AddSingleton<ISupplementQueries>(b.SupplementQueries);
@@ -204,6 +208,9 @@ namespace Tests.Presentation
         public FakeThemes Themes { get; } = new();
         public FakeScanner Scanner { get; } = new();
         public IServiceProvider Services { get; }
+
+        /// <summary>Today by the app's clock; use it instead of DateTime.Today.</summary>
+        public DateTime Today => Backend.Clock.GetLocalNow().Date;
 
         public T Get<T>() where T : notnull => Services.GetRequiredService<T>();
     }

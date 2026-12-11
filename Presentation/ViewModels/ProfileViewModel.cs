@@ -55,12 +55,14 @@ namespace Presentation.ViewModels
         private readonly IDialogService _dialogs;
         private readonly INavigationService _navigation;
         private readonly IHealthPlanService _healthPlan;
+        private readonly TimeProvider _clock;
         private bool _hasLoaded;
 
         public ProfileViewModel(IThemeService themes, IGoalService goals, IExercisePlanService plan,
             IDialogService dialogs, INavigationService navigation, IHealthPlanService healthPlan, IEventBus eventBus,
-            IUiDispatcher dispatcher)
+            IUiDispatcher dispatcher, TimeProvider clock)
         {
+            _clock = clock;
             _themes = themes;
             _goals = goals;
             _plan = plan;
@@ -129,7 +131,7 @@ namespace Presentation.ViewModels
             var plan = await _plan.GetPlanAsync();
             // Show this week's numbers (progression applied); the editor still gets the stored session.
             Plan.Replace(plan.Select((x, i) => new PlanItem(x, x.Name,
-                $"{PlanText.Days(x)} · {PlanText.Detail(x.AsOf(DateTime.Today))}", x.IsGenerated, i < plan.Count - 1)));
+                $"{PlanText.Days(x)} · {PlanText.Detail(x.AsOf(_clock.Today()))}", x.IsGenerated, i < plan.Count - 1)));
             OnPropertyChanged(nameof(HasPlan));
             _hasLoaded = true;
         }

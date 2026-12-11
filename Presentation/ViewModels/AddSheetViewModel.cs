@@ -23,6 +23,7 @@ namespace Presentation.ViewModels
         private readonly ITrackingService _tracking;
         private readonly ITrackingQueries _trackingQueries;
         private readonly IConsumableRepository _consumables;
+        private readonly TimeProvider _clock;
 
         public AddSheetViewModel(
             MainViewModel main,
@@ -31,8 +32,10 @@ namespace Presentation.ViewModels
             IDialogService dialogs,
             ITrackingService tracking,
             ITrackingQueries trackingQueries,
-            IConsumableRepository consumables)
+            IConsumableRepository consumables,
+            TimeProvider clock)
         {
+            _clock = clock;
             _main = main;
             _foodActions = foodActions;
             _navigation = navigation;
@@ -65,7 +68,7 @@ namespace Presentation.ViewModels
 
         public async Task ActivateAsync()
         {
-            var now = DateTime.Now;
+            var now = _clock.Now();
             var entries = await _trackingQueries.GetEntries(now.AddDays(-RecentLookbackDays), now);
             _lastWeightKg = entries.OfType<WeightEntry>().LastOrDefault()?.WeightKg;
 

@@ -24,7 +24,7 @@ namespace Tests.Presentation
         private static void FillBody(PlanSetupViewModel vm)
         {
             vm.SexIndex = (int)Sex.Male;
-            vm.BirthDate = DateTime.Today.AddYears(-35);
+            vm.BirthDate = UiApp.DefaultNow.Date.AddYears(-35);
             vm.Height = "180";
             vm.Weight = "90";
         }

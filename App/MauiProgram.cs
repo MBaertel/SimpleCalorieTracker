@@ -86,6 +86,9 @@ namespace App
                 options.UseSqlite(connectionString);
             });
 
+            // One clock for services and view models, so they agree on what "today" is.
+            services.AddSingleton(TimeProvider.System);
+
             services.AddHttpClient<IOnlineFoodDatabase, StagingOFFClient>();
 
             // Write side

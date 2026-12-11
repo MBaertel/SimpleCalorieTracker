@@ -19,10 +19,12 @@ namespace Presentation.ViewModels
         private readonly ITrackingQueries _trackingQueries;
         private readonly IDailySummaryService _summaries;
         private readonly IExercisePlanService _plan;
+        private readonly TimeProvider _clock;
         private int _selectedPeriod = Month;
 
-        public StatsViewModel(ITrackingQueries trackingQueries, IDailySummaryService summaries, IExercisePlanService plan)
+        public StatsViewModel(ITrackingQueries trackingQueries, IDailySummaryService summaries, IExercisePlanService plan, TimeProvider clock)
         {
+            _clock = clock;
             _trackingQueries = trackingQueries;
             _summaries = summaries;
             _plan = plan;
@@ -67,7 +69,7 @@ namespace Presentation.ViewModels
         public async Task ActivateAsync()
         {
             var period = SelectedPeriod;
-            var today = DateTime.Today;
+            var today = _clock.Today();
             var start = period switch
             {
                 Week => today.AddDays(-6),

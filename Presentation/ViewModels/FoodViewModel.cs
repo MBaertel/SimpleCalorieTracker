@@ -29,6 +29,7 @@ namespace Presentation.ViewModels
         private readonly MealDraft _draft;
         private readonly FoodActions _foodActions;
         private readonly INavigationService _navigation;
+        private readonly TimeProvider _clock;
         private int _selectedSegment;
 
         public FoodViewModel(
@@ -40,8 +41,10 @@ namespace Presentation.ViewModels
             MealDraft draft,
             FoodActions foodActions,
             INavigationService navigation,
-            IUiDispatcher dispatcher)
+            IUiDispatcher dispatcher,
+            TimeProvider clock)
         {
+            _clock = clock;
             _queries = queries;
             _consumables = consumables;
             _supplements = supplements;
@@ -140,7 +143,7 @@ namespace Presentation.ViewModels
         private async Task LoadSupplementsAsync()
         {
             var supplements = await _supplements.GetAll();
-            var today = DateTime.Today;
+            var today = _clock.Today();
             var taken = (await _trackingQueries.GetEntries(today.StartOfDay(), today.EndOfDay()))
                 .OfType<SupplementEntry>()
                 .GroupBy(x => x.SupplementId)

@@ -109,7 +109,7 @@ namespace Tests.Presentation
         [TestMethod]
         public void Progression_is_described_per_kind()
         {
-            var start = DateTime.Today;
+            var start = UiApp.DefaultNow.Date;
             var strength = new PlannedExercise(Guid.NewGuid(), "Squat", new[] { DayOfWeek.Monday })
             {
                 Sets = 3, Reps = 10, Progression = new Progression(start, 1, 0, 14, 4, null),
@@ -177,7 +177,7 @@ namespace Tests.Presentation
         public async Task Editing_keeps_the_library_link_and_progression()
         {
             var app = new UiApp();
-            var progression = new Progression(DateTime.Today, 1, 0, 14, 4, null);
+            var progression = new Progression(app.Today,1, 0, 14, 4, null);
             var squat = new PlannedExercise(Guid.NewGuid(), "Squat", new[] { DayOfWeek.Monday })
             {
                 Sets = 3, Reps = 10, WeightKg = 60, ExerciseId = BuiltInExercises.Squat, IsGenerated = true, Progression = progression,
