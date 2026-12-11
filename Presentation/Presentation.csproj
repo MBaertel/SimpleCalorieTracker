@@ -5,7 +5,7 @@
     The App project supplies the platform pieces (pages, dialogs, navigation, theming, main-thread dispatch).
   -->
   <PropertyGroup>
-    <TargetFramework>net9.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <LangVersion>latest</LangVersion>

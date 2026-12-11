@@ -73,14 +73,14 @@ public partial class MainPage : ContentPage
             SheetLayer.IsVisible = true;
             Activate(Sheet.BindingContext);
             await Task.WhenAll(
-                Scrim.FadeTo(1, 180),
-                Sheet.TranslateTo(0, 0, 240, Easing.CubicOut));
+                Scrim.FadeToAsync(1, 180),
+                Sheet.TranslateToAsync(0, 0, 240, Easing.CubicOut));
         }
         else
         {
             await Task.WhenAll(
-                Scrim.FadeTo(0, 150),
-                Sheet.TranslateTo(0, offscreen, 200, Easing.CubicIn));
+                Scrim.FadeToAsync(0, 150),
+                Sheet.TranslateToAsync(0, offscreen, 200, Easing.CubicIn));
             // The sheet may have been reopened while closing.
             if (!_viewModel.IsAddSheetOpen)
                 SheetLayer.IsVisible = false;

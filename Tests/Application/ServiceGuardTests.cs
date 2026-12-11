@@ -26,7 +26,9 @@ namespace Tests.Application
 
         /// <summary>Reads still work but inserts into <paramref name="table"/> fail, like a full or read-only disk.</summary>
         private static void RejectInserts(TestApp app, string table) =>
+#pragma warning disable EF1003 // The table name is a constant from the test, and SQL can't take identifiers as parameters.
             app.Db.Database.ExecuteSqlRaw("CREATE TRIGGER reject_" + table + " BEFORE INSERT ON \"" + table + "\" BEGIN SELECT RAISE(ABORT, 'read-only'); END;");
+#pragma warning restore EF1003
 
         // ---- Goals
 

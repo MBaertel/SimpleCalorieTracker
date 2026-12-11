@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   test:
-    # The test project and everything it references are plain net9.0, so no MAUI workload is needed.
+    # The test project and everything it references are plain net10.0, so no MAUI workload is needed.
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -22,10 +22,10 @@ jobs:
       - uses: actions/setup-dotnet@v4
         id: dotnet
         with:
-          dotnet-version: 9.0.x
+          dotnet-version: 10.0.x
 
       # The runner also has newer SDKs, and dotnet picks the newest; pin the one the project targets.
-      - name: Use the .NET 9 SDK
+      - name: Use the .NET 10 SDK
         run: dotnet new globaljson --sdk-version ${{ steps.dotnet.outputs.dotnet-version }} --force
 
       - name: Test
@@ -36,5 +36,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: test-results
-          path: Tests/bin/Release/net9.0/TestResults/
+          path: Tests/bin/Release/net10.0/TestResults/
           if-no-files-found: ignore

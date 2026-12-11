@@ -27,14 +27,14 @@ namespace App.Services
         }
 
         public Task<bool> ConfirmAsync(string title, string message, string accept, string cancel = "Cancel") =>
-            CurrentPage.DisplayAlert(title, message, accept, cancel);
+            CurrentPage.DisplayAlertAsync(title, message, accept, cancel);
 
         public Task AlertAsync(string title, string message) =>
-            CurrentPage.DisplayAlert(title, message, "OK");
+            CurrentPage.DisplayAlertAsync(title, message, "OK");
 
         public async Task<string?> ChooseAsync(string title, params string[] options)
         {
-            var choice = await CurrentPage.DisplayActionSheet(title, "Cancel", null, options);
+            var choice = await CurrentPage.DisplayActionSheetAsync(title, "Cancel", null, options);
             return options.Contains(choice) ? choice : null;
         }
 

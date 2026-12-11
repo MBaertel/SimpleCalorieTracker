@@ -15,7 +15,7 @@ permissions:
   contents: write # to upload release assets
 
 env:
-  DOTNET_VERSION: 9.0.x
+  DOTNET_VERSION: 10.0.x
   PROJECT: App/App.csproj
   TAG: ${{ github.event.release.tag_name || inputs.tag }}
 
@@ -33,8 +33,8 @@ jobs:
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
 
-      # The runner also has newer SDKs, and dotnet picks the newest; SDK 11 rejects .NET 9 MAUI as out of support.
-      - name: Use the .NET 9 SDK
+      # The runner also has newer SDKs, and dotnet picks the newest; keep the SDK the MAUI workload is installed for.
+      - name: Use the .NET 10 SDK
         run: dotnet new globaljson --sdk-version ${{ steps.dotnet.outputs.dotnet-version }} --force
 
       # The full MAUI workload, because restoring the app restores all its target frameworks.
@@ -51,7 +51,7 @@ jobs:
       - name: Publish
         shell: pwsh
         run: >
-          dotnet publish $env:PROJECT -c Release -f net9.0-windows10.0.19041.0
+          dotnet publish $env:PROJECT -c Release -f net10.0-windows10.0.19041.0
           -p:RuntimeIdentifierOverride=win-x64 -p:SelfContained=true
           -p:WindowsPackageType=None -p:WindowsAppSDKSelfContained=true
           ${{ steps.version.outputs.msbuild_args }}
@@ -80,8 +80,8 @@ jobs:
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
 
-      # The runner also has newer SDKs, and dotnet picks the newest; SDK 11 rejects .NET 9 MAUI as out of support.
-      - name: Use the .NET 9 SDK
+      # The runner also has newer SDKs, and dotnet picks the newest; keep the SDK the MAUI workload is installed for.
+      - name: Use the .NET 10 SDK
         run: dotnet new globaljson --sdk-version ${{ steps.dotnet.outputs.dotnet-version }} --force
 
       - uses: actions/setup-java@v4
@@ -95,7 +95,7 @@ jobs:
       - name: Install Android SDK packages
         shell: pwsh
         run: >
-          dotnet build $env:PROJECT -t:InstallAndroidDependencies -f net9.0-android
+          dotnet build $env:PROJECT -t:InstallAndroidDependencies -f net10.0-android
           "-p:AndroidSdkDirectory=$env:ANDROID_SDK_ROOT" -p:AcceptAndroidSDKLicenses=True
 
       - name: Version from tag
@@ -129,7 +129,7 @@ jobs:
           # A key without its own password uses the keystore's.
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: >
-          dotnet publish $env:PROJECT -c Release -f net9.0-android
+          dotnet publish $env:PROJECT -c Release -f net10.0-android
           -p:AndroidPackageFormats=apk
           ${{ steps.version.outputs.msbuild_args }}
           ${{ steps.signing.outputs.msbuild_args }}
