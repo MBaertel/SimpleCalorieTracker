@@ -46,7 +46,9 @@ jobs:
         shell: pwsh
         run: ./.github/scripts/version-from-tag.ps1 -Tag "$env:TAG" -BuildNumber ${{ github.run_number }}
 
-      # Unpackaged and self-contained: runs on any Windows 10 1809+ x64 machine without installing .NET or the Windows App SDK.
+      # Unpackaged, self-contained single file: one .exe that runs from any folder on any Windows 10 1809+ x64 machine
+      # without installing .NET or the Windows App SDK. Native libraries and content (images, fonts, .pri, .xbf) are
+      # bundled too and extracted to %TEMP%\.net on first start.
       # RuntimeIdentifierOverride instead of -r: a -r reaches the restore of the Android/iOS targets too, which then fails.
       - name: Publish
         shell: pwsh
@@ -54,18 +56,24 @@ jobs:
           dotnet publish $env:PROJECT -c Release -f net10.0-windows10.0.19041.0
           -p:RuntimeIdentifierOverride=win-x64 -p:SelfContained=true
           -p:WindowsPackageType=None -p:WindowsAppSDKSelfContained=true
+          -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:IncludeAllContentForSelfExtract=true -p:EnableCompressionInSingleFile=true
+          -p:DebugType=None
           ${{ steps.version.outputs.msbuild_args }}
           -o publish/windows
 
-      - name: Zip
+      - name: Rename
         shell: pwsh
-        run: Compress-Archive -Path publish/windows/* -DestinationPath "SimpleCalorieTracker-$env:TAG-windows-x64.zip"
+        run: |
+          $exe = Get-ChildItem publish/windows -Filter *.exe
+          if ($exe.Count -ne 1) { throw "Expected one .exe in publish/windows, found: $((Get-ChildItem publish/windows).Name -join ', ')" }
+          Copy-Item $exe.FullName "SimpleCalorieTracker-$env:TAG-windows-x64.exe"
 
       - name: Attach to release
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$env:TAG" "SimpleCalorieTracker-$env:TAG-windows-x64.zip" --clobber
+        run: gh release upload "$env:TAG" "SimpleCalorieTracker-$env:TAG-windows-x64.exe" --clobber
 
   android:
     runs-on: windows-latest
