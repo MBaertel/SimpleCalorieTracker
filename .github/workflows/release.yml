@@ -29,8 +29,13 @@ jobs:
           ref: ${{ env.TAG }}
 
       - uses: actions/setup-dotnet@v4
+        id: dotnet
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      # The runner also has newer SDKs, and dotnet picks the newest; SDK 11 rejects .NET 9 MAUI as out of support.
+      - name: Use the .NET 9 SDK
+        run: dotnet new globaljson --sdk-version ${{ steps.dotnet.outputs.dotnet-version }} --force
 
       # The full MAUI workload, because restoring the app restores all its target frameworks.
       - name: Install MAUI workload
@@ -71,8 +76,13 @@ jobs:
           ref: ${{ env.TAG }}
 
       - uses: actions/setup-dotnet@v4
+        id: dotnet
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      # The runner also has newer SDKs, and dotnet picks the newest; SDK 11 rejects .NET 9 MAUI as out of support.
+      - name: Use the .NET 9 SDK
+        run: dotnet new globaljson --sdk-version ${{ steps.dotnet.outputs.dotnet-version }} --force
 
       - uses: actions/setup-java@v4
         with:
