@@ -23,6 +23,7 @@ namespace Infrastructure.Persistence.Entities
         /// <summary>Household measures as JSON: [{"Label":"large","Grams":50}].</summary>
         public string? PortionsJson { get; set; }
         public string? SourceId { get; set; }
+        public bool IsCatalog { get; set; }
 
         // Meals
         public List<IngredientEntity> IngredientEntities { get; set; } = new();
@@ -49,7 +50,24 @@ namespace Infrastructure.Persistence.Entities
                 DensityGramsPerMl = DensityGramsPerMl is > 0 ? DensityGramsPerMl : null,
                 Portions = ReadPortions(PortionsJson),
                 SourceId = SourceId,
+                IsCatalog = IsCatalog,
             };
+
+        /// <summary>A new row for a food, with its nutrition.</summary>
+        public static ConsumableEntity FromFood(Food food)
+        {
+            var entity = new ConsumableEntity
+            {
+                Id = food.Id,
+                Name = food.Name,
+                Description = food.Description,
+                ImageUri = food.ImageUri,
+                ConsumableType = ConsumableType.Food,
+                Nutrition = NutritionEntity.FromDomain(food.Id, food.NutritionPer100g),
+            };
+            entity.CopyFoodDetails(food);
+            return entity;
+        }
 
         public void CopyFoodDetails(Food food)
         {
@@ -61,6 +79,7 @@ namespace Infrastructure.Persistence.Entities
             DensityGramsPerMl = food.DensityGramsPerMl;
             PortionsJson = food.Portions.Count == 0 ? null : JsonSerializer.Serialize(food.Portions.Select(x => new PortionJson(x.Label, x.Grams)));
             SourceId = food.SourceId;
+            IsCatalog = food.IsCatalog;
         }
 
         private sealed record PortionJson(string Label, decimal Grams);

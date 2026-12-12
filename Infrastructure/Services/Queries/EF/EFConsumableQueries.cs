@@ -15,9 +15,11 @@ namespace Infrastructure.Services.Queries.EF
             _dbContext = dbContext;
         }
 
-        public async Task<IReadOnlyList<ConsumableSummary>> Search(string name, StringComparisonType comparison = StringComparisonType.StartsWith)
+        public async Task<IReadOnlyList<ConsumableSummary>> Search(string name, StringComparisonType comparison = StringComparisonType.StartsWith,
+            bool includeCatalog = true)
         {
             var query = _dbContext.Consumables.AsNoTracking();
+            if (!includeCatalog) query = query.Where(x => !x.IsCatalog);
             // Case-insensitive, so "oat" finds "Oats" (SQLite's lower() covers ASCII letters).
             var lowered = name.ToLower();
             query = comparison switch
@@ -61,6 +63,7 @@ namespace Infrastructure.Services.Queries.EF
             x.Nutrition?.ToDomain(),
             x.ServingGrams is { } grams && grams > 0 ? new Serving(x.ServingLabel ?? "serving", grams) : null,
             x.FoodKind,
-            x.PackageGrams);
+            x.PackageGrams,
+            x.IsCatalog);
     }
 }

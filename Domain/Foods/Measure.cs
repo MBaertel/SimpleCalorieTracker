@@ -82,8 +82,30 @@ namespace Domain.Foods
                 "tbsp" or "tablespoon" or "tablespoons" => 14.7868m,
                 "fl oz" or "fluid ounce" or "fluid ounces" or "floz" => 29.5735m,
                 "cup" or "cups" => 236.588m,
+                "pint" or "pints" or "pt" => 473.176m,
+                "quart" or "quarts" or "qt" => 946.353m,
                 _ => null,
             };
+        }
+
+        /// <summary>
+        /// Splits a household measure into a volume and what qualifies it: "cup, chopped" → (236.6 ml, "chopped"),
+        /// "tbsp" → (14.8 ml, ""), "cup slices" → (236.6 ml, "slices"). Null when it doesn't start with a volume.
+        /// </summary>
+        public static (decimal Milliliters, string Qualifier)? SplitVolume(string? measure)
+        {
+            var text = (measure ?? string.Empty).Trim();
+            foreach (var length in new[] { 2, 1 })
+            {
+                var words = text.Split(new[] { ' ', ',' }, StringSplitOptions.RemoveEmptyEntries);
+                if (words.Length < length) continue;
+                var head = string.Join(" ", words.Take(length));
+                if (MillilitersIn(head) is not { } ml) continue;
+                var rest = text[(text.IndexOf(words[length - 1], StringComparison.Ordinal) + words[length - 1].Length)..]
+                    .TrimStart('.', ',', ' ').Trim();
+                return (ml, rest);
+            }
+            return null;
         }
 
         /// <summary>True for a weight named in free text: "oz", "lb", "pounds", "g"…</summary>

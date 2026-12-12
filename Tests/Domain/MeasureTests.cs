@@ -43,6 +43,29 @@ namespace Tests.Domain
         }
 
         [TestMethod]
+        public void A_qualified_volume_gives_a_density_until_a_plain_one_comes()
+        {
+            var basil = Flour();
+            basil.AddHouseholdMeasure(1, "tsp, leaves", 0.7m);
+            Assert.AreEqual(Math.Round(0.7m / 4.92892m, 6), basil.DensityGramsPerMl);
+            Assert.AreEqual("tsp, leaves", basil.Portions.Single().Label);
+            basil.AddHouseholdMeasure(1, "cup slices", 50);              // still approximate: the first one stays
+            Assert.AreEqual(Math.Round(0.7m / 4.92892m, 6), basil.DensityGramsPerMl);
+            basil.AddHouseholdMeasure(1, "tbsp", 2.1m);                  // plain: replaces it
+            Assert.AreEqual(Math.Round(2.1m / 14.7868m, 6), basil.DensityGramsPerMl);
+            basil.AddHouseholdMeasure(1, "cup", 30);                     // the first plain one stays
+            Assert.AreEqual(Math.Round(2.1m / 14.7868m, 6), basil.DensityGramsPerMl);
+            basil.AddHouseholdMeasure(2, "quart", 1000);
+            Assert.AreEqual(Math.Round(2.1m / 14.7868m, 6), basil.DensityGramsPerMl);
+
+            Assert.AreEqual((236.588m, "chopped"), Measures.SplitVolume("cup, chopped"));
+            Assert.AreEqual((29.5735m, ""), Measures.SplitVolume("fl oz"));
+            Assert.AreEqual((236.588m, "(8 fl oz)"), Measures.SplitVolume("cup (8 fl oz)"));
+            Assert.IsNull(Measures.SplitVolume("large"));
+            Assert.IsNull(Measures.SplitVolume(""));
+        }
+
+        [TestMethod]
         public void A_meal_offers_portions_and_the_whole_recipe()
         {
             var flour = Flour();

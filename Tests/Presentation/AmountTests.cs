@@ -297,3 +297,52 @@ namespace Tests.Presentation
         }
     }
 }
+
+namespace Tests.Presentation
+{
+    [TestClass]
+    public class CatalogSearchTests : UiTest
+    {
+        [TestMethod]
+        public async Task The_built_in_catalog_is_found_by_search_but_not_listed_as_my_foods()
+        {
+            var app = new UiApp();
+            await global::Infrastructure.Persistence.UsdaCatalogSeeder.SeedAsync(app.Backend.Db);
+            await app.Backend.Consumables.Add(Foods.Oats());
+
+            var food = app.Get<FoodViewModel>();
+            await food.ActivateAsync();
+            Assert.AreEqual("Oats", food.Foods.Single().Name);
+
+            var search = app.Get<FoodSearchViewModel>();
+            await search.ActivateAsync();
+            Assert.AreEqual("Oats", search.Results.Single().Name); // nothing typed: only my own
+
+            search.Query = "basil";
+            await Eventually(() => search.Results.Any(x => x.Name == "Spices, basil, dried"), "the catalog's basil");
+            var basil = search.Results.First(x => x.Name == "Spices, basil, dried");
+            Assert.AreEqual("Raw", basil.BadgeText);
+            StringAssert.StartsWith(basil.Subtitle, "Built-in · USDA");
+
+            search.Query = "raw";
+            await Eventually(() => search.Results.Count == FoodSearchViewModel.MaxCatalogResults, "a capped list");
+            search.Query = "oat";
+            await Eventually(() => search.Results.Count > 1 && search.Results[0].Name == "Oats", "my own food first");
+
+            // A catalog food logged by the cup.
+            await search.AddCommand.RunAsync(search.Results.First(x => x.Name == "Cereals, oats, regular and quick, not fortified, dry"));
+            Assert.IsTrue(app.AmountPage.Units.Any(x => x.Name == "cup"));
+            await app.EnterAmountAsync("1", "cup");
+            Assert.AreEqual(81m, (await Foods.Intake(app)).Single().AmountGrams);
+
+            // Editing a catalog food makes it the user's own.
+            var oats = (Food)(await app.Backend.Consumables.Get((await app.Backend.ConsumableQueries.FindBySourceId("usda:173904"))!.Id))!;
+            var editor = app.Get<FoodEditorViewModel>();
+            editor.Edit(oats);
+            editor.Name = "Rolled oats";
+            await editor.SaveCommand.RunAsync();
+            await food.ActivateAsync();
+            CollectionAssert.AreEquivalent(new[] { "Oats", "Rolled oats" }, food.Foods.Select(x => x.Name).ToArray());
+        }
+    }
+}

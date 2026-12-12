@@ -6,7 +6,9 @@ namespace ApplicationLibrary.Persistence.Consumables
     /// </summary>
     public interface IConsumableQueries
     {
-        Task<IReadOnlyList<ConsumableSummary>> Search(string name, StringComparisonType comparison = StringComparisonType.StartsWith);
+        /// <param name="includeCatalog">Also the built-in ingredient catalog (thousands of foods); off for "my foods" lists.</param>
+        Task<IReadOnlyList<ConsumableSummary>> Search(string name, StringComparisonType comparison = StringComparisonType.StartsWith,
+            bool includeCatalog = true);
 
         /// <summary>The food with this barcode, if one is saved.</summary>
         Task<ConsumableSummary?> FindByBarcode(string barcode);

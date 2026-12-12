@@ -206,6 +206,9 @@ namespace Infrastructure.Persistence.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("IsCatalog")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -236,9 +239,28 @@ namespace Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ConsumableType");
 
+                    b.HasIndex("IsCatalog");
+
                     b.HasIndex("SourceId");
 
                     b.ToTable("Consumables", (string)null);
+                });
+
+            modelBuilder.Entity("Infrastructure.Persistence.Entities.DataSeedEntity", b =>
+                {
+                    b.Property<string>("Name")
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("SeededAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Name");
+
+                    b.ToTable("DataSeeds", (string)null);
                 });
 
             modelBuilder.Entity("Infrastructure.Persistence.Entities.ExerciseDefinitionEntity", b =>

@@ -117,7 +117,8 @@ namespace Presentation.ViewModels
 
         public async Task ActivateAsync()
         {
-            var all = await _queries.Search(string.Empty);
+            // The built-in ingredient catalog is found by search, not listed here.
+            var all = await _queries.Search(string.Empty, includeCatalog: false);
             var sorted = all.OrderBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
 
             var foods = sorted.Where(x => x.Kind == ConsumableKind.Food).ToList();
