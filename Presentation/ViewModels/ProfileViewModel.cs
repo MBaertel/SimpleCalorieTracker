@@ -144,7 +144,8 @@ namespace Presentation.ViewModels
             if (HasHealthPlan)
             {
                 var change = progress.PlannedWeeklyChangeKg ?? 0;
-                PlanSummary = $"{Format.Number(progress.Goals.CaloriesPerDay)} kcal a day" + (change switch
+                PlanSummary = !progress.Goals.HasTarget(GoalTargets.Calories) ? "Tracking calories without a target"
+                    : $"{Format.Number(progress.Goals.CaloriesPerDay)} kcal a day" + (change switch
                 {
                     < 0 => $" · about {Format.Smart(-change)} kg less a week",
                     > 0 => $" · about {Format.Smart(change)} kg more a week",
@@ -171,27 +172,33 @@ namespace Presentation.ViewModels
             {
                 var (title, unit) = PlanSetupText.Describe(target);
                 // "Manual" only means something once a plan could overwrite the value.
-                return new GoalRow(target, title, $"{Format.Number(goals.Get(target))} {unit}", unit,
+                return new GoalRow(target, title, goals.HasTarget(target) ? $"{Format.Number(goals.Get(target))} {unit}" : "No target", unit,
                     HasHealthPlan && goals.IsLocked(target), i < UserGoals.Each.Count - 1);
             }));
         }
 
         private async Task EditGoalAsync(GoalRow row)
         {
-            const string SetByHand = "Set my own value", UsePlan = "Let the plan set it";
-            if (row.IsManual)
-            {
-                var choice = await _dialogs.ChooseAsync(row.Title, SetByHand, UsePlan);
-                if (choice == UsePlan)
-                {
-                    await _healthPlan.SetLockAsync(row.Target, locked: false);
-                    await ActivateAsync();
-                    return;
-                }
-                if (choice != SetByHand) return;
-            }
-
+            const string SetByHand = "Set my own value", UsePlan = "Let the plan set it", NoTarget = "Track without a target";
             var goals = await _goals.GetGoalsAsync();
+            var options = new List<string> { SetByHand };
+            if (goals.HasTarget(row.Target)) options.Add(NoTarget);
+            if (row.IsManual) options.Add(UsePlan);
+            var choice = await _dialogs.ChooseAsync(row.Title, options.ToArray());
+            if (choice == UsePlan)
+            {
+                await _healthPlan.SetLockAsync(row.Target, locked: false);
+                await ActivateAsync();
+                return;
+            }
+            if (choice == NoTarget)
+            {
+                await _goals.RemoveTargetAsync(row.Target);
+                await LoadGoalsAsync();
+                return;
+            }
+            if (choice != SetByHand) return;
+
             var message = HasHealthPlan ? $"Your own target in {row.Unit}. The plan won't change it until you hand it back." : $"Goal in {row.Unit}.";
             var value = await _dialogs.PromptNumberAsync(row.Title, message, goals.Get(row.Target), "Save");
             if (value == null) return;
@@ -204,6 +211,7 @@ namespace Presentation.ViewModels
             else
             {
                 goals.Set(row.Target, Math.Round(value.Value));
+                goals.WithoutTarget &= ~row.Target;
                 await _goals.SaveGoalsAsync(goals);
             }
             await LoadGoalsAsync();

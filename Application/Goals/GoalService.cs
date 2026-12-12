@@ -25,11 +25,11 @@ namespace ApplicationLibrary.Goals
         private DateTime Today => _clock.GetLocalNow().Date;
 
         public async Task<UserGoals> GetGoalsAsync() =>
-            await _repository.Get() ?? UserGoals.Default;
+            await _repository.Get() ?? UserGoals.Untargeted;
 
         public async Task SaveGoalsAsync(UserGoals goals)
         {
-            if (goals.CaloriesPerDay <= 0) throw new ArgumentOutOfRangeException(nameof(goals), "The calorie goal must be positive.");
+            if (goals.HasTarget(GoalTargets.Calories) && goals.CaloriesPerDay <= 0) throw new ArgumentOutOfRangeException(nameof(goals), "The calorie goal must be positive.");
             if (goals.ProteinGrams < 0 || goals.CarbsGrams < 0 || goals.FatGrams < 0 ||
                 goals.StepsPerDay < 0 || goals.ActiveMinutesPerDay < 0 || goals.ActiveMinutesPerWeek < 0)
                 throw new ArgumentOutOfRangeException(nameof(goals), "Goals can't be negative.");
@@ -44,7 +44,21 @@ namespace ApplicationLibrary.Goals
 
             var goals = await GetGoalsAsync();
             goals.Set(target, value);
+            goals.WithoutTarget &= ~target;
             goals.LockedTargets |= target;
+            await SaveGoalsAsync(goals);
+            if (_eventBus != null) await _eventBus.PublishAsync(new GoalsChanged(goals, source));
+            return goals;
+        }
+
+        public async Task<UserGoals> RemoveTargetAsync(GoalTargets targets, ChangeSource source = ChangeSource.Manual)
+        {
+            if (targets == GoalTargets.None || (targets & ~GoalTargets.All) != 0)
+                throw new ArgumentOutOfRangeException(nameof(targets), targets, "Pass one or more targets.");
+
+            var goals = await GetGoalsAsync();
+            goals.WithoutTarget |= targets;
+            goals.LockedTargets |= targets;
             await SaveGoalsAsync(goals);
             if (_eventBus != null) await _eventBus.PublishAsync(new GoalsChanged(goals, source));
             return goals;

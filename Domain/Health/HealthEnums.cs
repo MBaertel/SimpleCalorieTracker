@@ -6,6 +6,36 @@ namespace Domain.Health
         Male,
     }
 
+    /// <summary>What the user wants to achieve: the builder's first question. Lose and gain exclude each other.</summary>
+    [Flags]
+    public enum HealthGoals
+    {
+        None = 0,
+        LoseWeight = 1,
+        GainWeight = 2,
+        BuildMuscle = 4,
+        ImproveFitness = 8,
+        /// <summary>Keep the weight and stay healthy.</summary>
+        StayHealthy = 16,
+    }
+
+    /// <summary>
+    /// How the user wants to get there: the parts of a plan they want. Targets of the parts left out are
+    /// tracked without a target; <see cref="None"/> means only tracking.
+    /// </summary>
+    [Flags]
+    public enum PlanParts
+    {
+        None = 0,
+        /// <summary>A daily calorie target with macros, worked out from body data and the weight goal.</summary>
+        CalorieTarget = 1,
+        /// <summary>A weekly exercise plan.</summary>
+        ExercisePlan = 2,
+        /// <summary>Daily steps and active-time targets.</summary>
+        ActivityTargets = 4,
+        All = CalorieTarget | ExercisePlan | ActivityTargets,
+    }
+
     /// <summary>Everyday activity outside planned training; sets the TDEE multiplier.</summary>
     public enum ActivityLevel
     {

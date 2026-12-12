@@ -13,6 +13,8 @@ namespace Domain.Tracking
         ActiveMinutesPerDay = 32,
         ActiveMinutesPerWeek = 64,
         All = Calories | Protein | Carbs | Fat | Steps | ActiveMinutesPerDay | ActiveMinutesPerWeek,
+        Macros = Protein | Carbs | Fat,
+        Activity = Steps | ActiveMinutesPerDay | ActiveMinutesPerWeek,
     }
 
     /// <summary>The user's daily (and weekly activity) targets.</summary>
@@ -32,6 +34,17 @@ namespace Domain.Tracking
         public GoalTargets LockedTargets { get; set; }
 
         public bool IsLocked(GoalTargets target) => (LockedTargets & target) == target && target != GoalTargets.None;
+
+        /// <summary>
+        /// Values that are tracked without a target (e.g. calories counted, but no daily limit).
+        /// Their numbers are kept, so turning a target back on starts from the last one.
+        /// </summary>
+        public GoalTargets WithoutTarget { get; set; }
+
+        public bool HasTarget(GoalTargets target) => (WithoutTarget & target) == GoalTargets.None;
+
+        /// <summary>The target, or null when the value is tracked without one.</summary>
+        public decimal? TargetOrNull(GoalTargets target) => HasTarget(target) ? Get(target) : null;
 
         /// <summary>The value of a single target (pass exactly one flag).</summary>
         public decimal Get(GoalTargets target) => target switch
@@ -71,6 +84,9 @@ namespace Domain.Tracking
 
         public UserGoals Clone() => (UserGoals)MemberwiseClone();
 
+        /// <summary>
+        /// Starting values for each target: what a target starts at when the user turns it on.
+        /// </summary>
         public static UserGoals Default => new()
         {
             CaloriesPerDay = 2100,
@@ -83,13 +99,27 @@ namespace Domain.Tracking
             ActiveMinutesPerWeek = 150,
         };
 
-        public DailyGoal ForDay(DateTime date) => new(date.Date, CaloriesPerDay)
+        /// <summary>
+        /// What a new user starts with: everything is tracked, nothing has a target until they set one
+        /// (in the plan builder or under Profile). The numbers are <see cref="Default"/>'s.
+        /// </summary>
+        public static UserGoals Untargeted
         {
-            ProteinGrams = ProteinGrams,
-            CarbsGrams = CarbsGrams,
-            FatGrams = FatGrams,
-            Steps = StepsPerDay,
-            ActiveMinutes = ActiveMinutesPerDay,
+            get
+            {
+                var goals = Default;
+                goals.WithoutTarget = GoalTargets.All;
+                return goals;
+            }
+        }
+
+        public DailyGoal ForDay(DateTime date) => new(date.Date, TargetOrNull(GoalTargets.Calories))
+        {
+            ProteinGrams = TargetOrNull(GoalTargets.Protein),
+            CarbsGrams = TargetOrNull(GoalTargets.Carbs),
+            FatGrams = TargetOrNull(GoalTargets.Fat),
+            Steps = HasTarget(GoalTargets.Steps) ? StepsPerDay : null,
+            ActiveMinutes = HasTarget(GoalTargets.ActiveMinutesPerDay) ? ActiveMinutesPerDay : null,
         };
     }
 }

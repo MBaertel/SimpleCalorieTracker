@@ -105,21 +105,30 @@ namespace Presentation.ViewModels
         public string DayTitle => Format.RelativeDay(SelectedDate, _clock.Today());
         public string DateText => Format.LongDate(SelectedDate);
 
-        // Calorie budget: the goal plus what was burned. Days before any goals were set have no target (N/A).
+        // Calorie budget: the goal plus what was burned. Days before any goals were set have no target (N/A);
+        // calories tracked without a target just show what was eaten.
         private DailyGoal? Target => _summary?.Target;
         private bool HasTarget => Target != null;
+        private bool HasCalorieTarget => Target?.CalorieTarget != null;
+        private bool TracksWithoutTarget => HasTarget && !HasCalorieTarget;
         private decimal EatenKcal => _summary?.Consumed.Calories ?? 0;
         private decimal GoalKcal => Target?.CalorieTarget ?? 0;
         private decimal BurnedKcal => _summary?.CaloriesBurned ?? 0;
-        public double Eaten => HasTarget ? (double)EatenKcal : 0;
+        public double Eaten => HasCalorieTarget ? (double)EatenKcal : 0;
         public double Budget => Math.Max((double)(GoalKcal + BurnedKcal), 1);
         public double Remaining => Budget - (double)EatenKcal;
-        public bool IsOverBudget => HasTarget && Remaining < 0;
-        public string RemainingText => HasTarget ? Format.Number(Math.Abs(Remaining)) : Format.NotAvailable;
-        public string RemainingCaption => !HasTarget ? "no calorie target on this day" : IsOverBudget ? "kcal over budget" : "kcal remaining";
-        public string BudgetText => HasTarget ? $"Budget {Format.Number(Budget)} kcal" : $"Budget {Format.NotAvailable}";
+        public bool IsOverBudget => HasCalorieTarget && Remaining < 0;
+        public string RemainingText => HasCalorieTarget ? Format.Number(Math.Abs(Remaining))
+            : TracksWithoutTarget ? EatenText
+            : Format.NotAvailable;
+        public string RemainingCaption => TracksWithoutTarget ? "kcal eaten · no target"
+            : !HasTarget ? "no calorie target on this day"
+            : IsOverBudget ? "kcal over budget" : "kcal remaining";
+        public string BudgetText => HasCalorieTarget ? $"Budget {Format.Number(Budget)} kcal"
+            : TracksWithoutTarget ? "No calorie target"
+            : $"Budget {Format.NotAvailable}";
         public string EatenText => Format.Number(EatenKcal);
-        public string GoalText => HasTarget ? Format.Number(GoalKcal) : Format.NotAvailable;
+        public string GoalText => HasCalorieTarget ? Format.Number(GoalKcal) : TracksWithoutTarget ? "None" : Format.NotAvailable;
         public string BurnedText => (BurnedKcal > 0 ? "+" : "") + Format.Number(BurnedKcal);
 
         // Macros
@@ -137,7 +146,8 @@ namespace Presentation.ViewModels
         public string StepsText => _summary?.Steps is { } steps ? Format.Number((decimal)steps) : Format.Missing;
         public string StepsGoalText => _summary?.Steps == null
             ? "Tap to enter steps"
-            : Target?.Steps is { } stepsGoal ? $"of {Format.Number((decimal)stepsGoal)} goal" : $"goal {Format.NotAvailable}";
+            : Target?.Steps is { } stepsGoal ? $"of {Format.Number((decimal)stepsGoal)} goal"
+            : HasTarget ? "no goal" : $"goal {Format.NotAvailable}";
         public double StepsProgress => Ratio(_summary?.Steps, Target?.Steps);
 
         // Active minutes

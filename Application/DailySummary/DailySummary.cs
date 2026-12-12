@@ -36,7 +36,8 @@ namespace ApplicationServices.DailySummary
         public IReadOnlyList<MicronutrientStatus> Micronutrients { get; init; } = Array.Empty<MicronutrientStatus>();
 
         public int CaloriesConsumed => (int)Math.Round(Consumed.Calories);
-        public int? CalorieTarget => Target is { } t ? (int)Math.Round(t.CalorieTarget) : null;
+        /// <summary>Null when the day has no targets or calories were tracked without one.</summary>
+        public int? CalorieTarget => Target?.CalorieTarget is { } t ? (int)Math.Round(t) : null;
         public int NetCalories => CaloriesConsumed - (int)Math.Round(CaloriesBurned);
     }
 

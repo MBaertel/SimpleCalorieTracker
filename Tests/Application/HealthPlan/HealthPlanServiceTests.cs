@@ -38,7 +38,7 @@ namespace Tests.Application.HealthPlan
 
             var proposal = await app.HealthPlan.PreviewAsync(PlanProfiles.Female());
 
-            Assert.AreEqual(1770m, proposal.Energy.TargetKcal);
+            Assert.AreEqual(1770m, proposal.Energy!.TargetKcal);
             Assert.IsTrue(proposal.Sessions.Count > 0);
             Assert.IsNull(await app.HealthPlan.GetProfileAsync());
             Assert.AreEqual(UserGoals.Default.CaloriesPerDay, (await app.Goals.GetGoalsAsync()).CaloriesPerDay);
@@ -51,8 +51,8 @@ namespace Tests.Application.HealthPlan
             var (app, proposal) = await WithPlanAsync();
 
             var goals = await app.Goals.GetGoalsAsync();
-            Assert.AreEqual(proposal.Energy.TargetKcal, goals.CaloriesPerDay);
-            Assert.AreEqual(proposal.Macros.ProteinGrams, goals.ProteinGrams);
+            Assert.AreEqual(proposal.Energy!.TargetKcal, goals.CaloriesPerDay);
+            Assert.AreEqual(proposal.Macros!.ProteinGrams, goals.ProteinGrams);
             Assert.AreEqual(proposal.StepsPerDay, goals.StepsPerDay);
             Assert.AreEqual(GoalTargets.None, goals.LockedTargets);
             Assert.AreEqual(TestApp.Now.Date, (await app.HealthPlan.GetProfileAsync())!.PlanStartedOn);
@@ -102,7 +102,7 @@ namespace Tests.Application.HealthPlan
             await app.Tracking.AddWeightEntry(66);
 
             var goals = await app.Goals.GetGoalsAsync();
-            Assert.IsTrue(goals.CaloriesPerDay < proposal.Energy.TargetKcal, "A lighter body needs less energy.");
+            Assert.IsTrue(goals.CaloriesPerDay < proposal.Energy!.TargetKcal, "A lighter body needs less energy.");
             Assert.AreEqual(ChangeSource.Auto, events.Single().Source);
         }
 
@@ -114,7 +114,7 @@ namespace Tests.Application.HealthPlan
 
             var goals = await app.HealthPlan.SetLockAsync(GoalTargets.Calories, locked: false);
 
-            Assert.AreEqual(proposal.Energy.TargetKcal, goals.CaloriesPerDay);
+            Assert.AreEqual(proposal.Energy!.TargetKcal, goals.CaloriesPerDay);
             Assert.IsFalse(goals.IsLocked(GoalTargets.Calories));
         }
 
@@ -138,7 +138,7 @@ namespace Tests.Application.HealthPlan
             Assert.AreEqual(-HealthPlanService.MaxAdjustmentStep, adapted.CalorieAdjustment);
             Assert.AreEqual(TestApp.Now.Date, adapted.LastAdjustedOn);
             // Only one step per week, however many weigh-ins.
-            Assert.AreEqual(proposal.Energy.TargetKcal - HealthPlanService.MaxAdjustmentStep, (await app.Goals.GetGoalsAsync()).CaloriesPerDay);
+            Assert.AreEqual(proposal.Energy!.TargetKcal - HealthPlanService.MaxAdjustmentStep, (await app.Goals.GetGoalsAsync()).CaloriesPerDay);
         }
 
         [TestMethod]
@@ -194,7 +194,7 @@ namespace Tests.Application.HealthPlan
         {
             var (app, proposal) = await WithPlanAsync();
             // 385 kcal more than planned: the deficit is gone.
-            await app.Goals.OverrideAsync(GoalTargets.Calories, proposal.Energy.TargetKcal + 385);
+            await app.Goals.OverrideAsync(GoalTargets.Calories, proposal.Energy!.TargetKcal + 385);
 
             var progress = await app.HealthPlan.GetProgressAsync();
 

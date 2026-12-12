@@ -64,6 +64,7 @@ namespace Tests.Application
         public async Task Range_returns_one_summary_per_day_and_week_activity()
         {
             var app = new TestApp();
+            await app.Goals.SaveGoalsAsync(UserGoals.Default); // targets on
             var monday = new DateTime(2026, 12, 7);
             await app.Tracking.AddExerciseEntry("Swim", 200, 40, day: monday);
             await app.Tracking.AddExerciseEntry("Walk", 100, 56, day: monday.AddDays(2));
@@ -81,10 +82,21 @@ namespace Tests.Application
         }
 
         [TestMethod]
-        public async Task Default_goals_apply_until_saved()
+        public async Task A_new_user_tracks_without_targets_until_they_set_some()
         {
             var app = new TestApp();
-            Assert.AreEqual(UserGoals.Default.CaloriesPerDay, (await app.Goals.GetTargetAsync(TestApp.Now)).CalorieTarget);
+            var start = (await app.Goals.GetTargetAsync(TestApp.Now))!;
+            Assert.IsNull(start.CalorieTarget);
+            Assert.IsNull(start.ProteinGrams);
+            Assert.IsNull(start.Steps);
+            Assert.AreEqual(GoalTargets.All, (await app.Goals.GetGoalsAsync()).WithoutTarget);
+            Assert.IsNull((await app.Summaries.GetDailySummaryAsync(TestApp.Now)).CalorieTarget);
+
+            // Setting one target turns on just that one, starting from the default numbers for the rest.
+            var goals = await app.Goals.OverrideAsync(GoalTargets.Calories, 1900);
+            Assert.AreEqual(1900m, (await app.Goals.GetTargetAsync(TestApp.Now))!.CalorieTarget);
+            Assert.AreEqual(GoalTargets.All & ~GoalTargets.Calories, goals.WithoutTarget);
+
             await Assert.ThrowsExceptionAsync<ArgumentOutOfRangeException>(() => app.Goals.SaveGoalsAsync(new UserGoals { CaloriesPerDay = 0 }));
         }
     }

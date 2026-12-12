@@ -15,7 +15,7 @@ namespace Infrastructure.Persistence.Migrations
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder.HasAnnotation("ProductVersion", "9.0.15");
+            modelBuilder.HasAnnotation("ProductVersion", "10.0.16");
 
             modelBuilder.Entity("Domain.Tracking.ExcersizeEntry", b =>
                 {
@@ -1235,6 +1235,9 @@ namespace Infrastructure.Persistence.Migrations
                     b.Property<int>("StepsPerDay")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int>("WithoutTarget")
+                        .HasColumnType("INTEGER");
+
                     b.HasKey("Id");
 
                     b.HasIndex("EffectiveFrom")
@@ -1272,6 +1275,9 @@ namespace Infrastructure.Persistence.Migrations
                     b.Property<int>("StepsPerDay")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int>("WithoutTarget")
+                        .HasColumnType("INTEGER");
+
                     b.HasKey("Id");
 
                     b.ToTable("Goals", (string)null);
@@ -1307,6 +1313,9 @@ namespace Infrastructure.Persistence.Migrations
                     b.Property<int>("FocusAreas")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int>("Goals")
+                        .HasColumnType("INTEGER");
+
                     b.Property<decimal?>("HeightCm")
                         .HasColumnType("TEXT");
 
@@ -1322,7 +1331,16 @@ namespace Infrastructure.Persistence.Migrations
                     b.Property<int>("Limitations")
                         .HasColumnType("INTEGER");
 
+                    b.Property<decimal?>("MaintenanceKcal")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal?>("MeasuredBmrKcal")
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("MinutesPerSession")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Parts")
                         .HasColumnType("INTEGER");
 
                     b.Property<DateTime?>("PlanStartedOn")
@@ -1354,6 +1372,9 @@ namespace Infrastructure.Persistence.Migrations
 
                     b.Property<int>("TrainingGoals")
                         .HasColumnType("INTEGER");
+
+                    b.Property<decimal?>("WeeklyChangeKg")
+                        .HasColumnType("TEXT");
 
                     b.HasKey("Id");
 

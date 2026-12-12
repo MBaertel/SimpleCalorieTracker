@@ -59,40 +59,66 @@ namespace Presentation.ViewModels
         public void Changed() => OnPropertiesChanged(nameof(HasState), nameof(StateText));
     }
 
-    /// <summary>A target on the review step: the plan's value, or the user's own.</summary>
+    /// <summary>
+    /// A target on the review step: the plan's value (none for parts of the plan the user left out),
+    /// or the user's own typed in its place.
+    /// </summary>
     public sealed class ReviewTarget : ViewModelBase
     {
-        private decimal? _manual;
+        private readonly Action<ReviewTarget>? _changed;
+        private decimal? _proposed;
+        private string _text;
 
-        public ReviewTarget(GoalTargets target, string title, string unit, decimal proposed, decimal? manual, bool showDivider)
+        public ReviewTarget(GoalTargets target, string title, string unit, decimal? proposed, string text, bool showDivider, Action<ReviewTarget>? changed = null)
         {
             Target = target;
             Title = title;
             Unit = unit;
-            Proposed = proposed;
-            _manual = manual;
+            _proposed = proposed;
+            _text = text;
             ShowDivider = showDivider;
+            _changed = changed;
         }
 
         public GoalTargets Target { get; }
         public string Title { get; }
         public string Unit { get; }
-        public decimal Proposed { get; }
         public bool ShowDivider { get; }
 
-        public decimal? Manual
+        /// <summary>The plan's value, or null for no target; changes when it depends on another target (macros on calories).</summary>
+        public decimal? Proposed
         {
-            get => _manual;
+            get => _proposed;
             set
             {
-                if (SetProperty(ref _manual, value))
-                    OnPropertiesChanged(nameof(IsManual), nameof(ValueText), nameof(ProposedText));
+                if (SetProperty(ref _proposed, value))
+                    OnPropertiesChanged(nameof(Placeholder), nameof(ValueText), nameof(ProposedText), nameof(Value));
             }
         }
 
+        /// <summary>What the user typed; empty uses the plan's value (or no target).</summary>
+        public string Text
+        {
+            get => _text;
+            set
+            {
+                if (!SetProperty(ref _text, value)) return;
+                OnPropertiesChanged(nameof(Manual), nameof(IsManual), nameof(IsInvalid), nameof(ValueText), nameof(ProposedText), nameof(Value));
+                _changed?.Invoke(this);
+            }
+        }
+
+        public decimal? Manual => Parse.PositiveDecimal(Text) is { } v ? Math.Round(v) : null;
         public bool IsManual => Manual != null;
-        public string ValueText => $"{Format.Number(Manual ?? Proposed)} {Unit}";
-        public string ProposedText => IsManual ? $"Plan suggests {Format.Number(Proposed)} {Unit}" : string.Empty;
+        /// <summary>Something is typed, but it isn't a usable number.</summary>
+        public bool IsInvalid => !string.IsNullOrWhiteSpace(Text) && Manual == null;
+        /// <summary>The target that will apply; null = tracked without one.</summary>
+        public decimal? Value => Manual ?? Proposed;
+        public string Placeholder => Proposed is { } p ? Format.Number(p) : "None";
+        public string ValueText => Value is { } v ? $"{Format.Number(v)} {Unit}" : "No target";
+        public string ProposedText => IsManual
+            ? Proposed is { } p ? $"Yours · plan suggests {Format.Number(p)} {Unit}" : "Yours"
+            : Proposed != null ? "Plan's value" : "No target · type one to set it";
     }
 
     public sealed record NoteItem(string Message, bool IsWarning);
@@ -150,51 +176,54 @@ namespace Presentation.ViewModels
     }
 
     /// <summary>
-    /// The plan setup wizard: body → activity → goal → training goals → equipment → schedule → progression →
-    /// exercises → review. All planning goes through <see cref="IHealthPlanService"/>; this only collects input
-    /// and shows the result.
+    /// The plan builder. It starts with a short survey (what the user wants to achieve, and which parts of a plan
+    /// should get them there), then asks only what those parts need:
+    /// goals → approach → [body] → [activity] → [weight goal] → [training → equipment → schedule → progression → exercises] → review.
+    /// All planning goes through <see cref="IHealthPlanService"/>; this only collects input and shows the result.
     /// </summary>
     public sealed class PlanSetupViewModel : ViewModelBase, IActivatable
     {
-        private const int BodyStep = 0, ActivityStep = 1, GoalStep = 2, TrainingGoalsStep = 3, EquipmentStep = 4,
-            ScheduleStep = 5, ProgressionStep = 6, ExercisesStep = 7, ReviewStep = 8, StepCount = 9;
+        private const int GoalsStep = 0, ApproachStep = 1, BodyStep = 2, ActivityStep = 3, GoalStep = 4, TrainingStep = 5,
+            EquipmentStep = 6, ScheduleStep = 7, ProgressionStep = 8, ExercisesStep = 9, ReviewStep = 10, StepCount = 11;
         private static readonly int[] MinuteOptions = { 30, 45, 60, 90 };
+        // The extra choice after the presets: the user's own value.
+        private const int OwnPace = 3, OwnMinutes = 4;
         private static readonly Equipment HomeEquipment = Equipment.Dumbbells | Equipment.PullUpBar;
-        // Which inputs each step is responsible for (steps without required inputs are empty).
-        private static readonly string[][] StepFields =
+        // Which inputs each step is responsible for.
+        private static readonly Dictionary<int, string[]> StepFields = new()
         {
-            new[] { PlanInputs.Sex, PlanInputs.BirthDate, PlanInputs.HeightCm, PlanInputs.CurrentWeightKg, PlanInputs.BodyFatPercent },
-            new[] { PlanInputs.ActivityLevel },
-            new[] { PlanInputs.TargetWeightKg, PlanInputs.TargetBodyFatPercent },
-            Array.Empty<string>(),
-            Array.Empty<string>(),
-            new[] { PlanInputs.SessionsPerWeek, PlanInputs.MinutesPerSession },
-            Array.Empty<string>(),
-            Array.Empty<string>(),
+            [GoalsStep] = new[] { PlanInputs.Goals },
+            [BodyStep] = new[] { PlanInputs.Sex, PlanInputs.BirthDate, PlanInputs.HeightCm, PlanInputs.CurrentWeightKg, PlanInputs.BodyFatPercent },
+            [ActivityStep] = new[] { PlanInputs.ActivityLevel, PlanInputs.MeasuredBmrKcal, PlanInputs.MaintenanceKcal },
+            [GoalStep] = new[] { PlanInputs.TargetWeightKg, PlanInputs.TargetBodyFatPercent, PlanInputs.WeeklyChangeKg },
+            [ScheduleStep] = new[] { PlanInputs.SessionsPerWeek, PlanInputs.MinutesPerSession },
         };
 
         private readonly IHealthPlanService _plan;
         private readonly IExerciseLibraryService _library;
         private readonly IGoalService _goals;
         private readonly ITrackingService _tracking;
-        private readonly IDialogService _dialogs;
         private readonly INavigationService _navigation;
         private readonly TimeProvider _clock;
 
         private bool _needsLoad = true;
         private HealthProfile? _existing;
         private decimal? _loggedWeight;
-        private UserGoals _currentGoals = UserGoals.Default;
+        private UserGoals _currentGoals = UserGoals.Untargeted;
         private PlanProposal? _proposal;
         private IReadOnlyList<ExerciseDefinition> _exercises = Array.Empty<ExerciseDefinition>();
         private readonly HashSet<Guid> _excluded = new();
-        private readonly Dictionary<GoalTargets, decimal> _overrides = new();
-        private GoalTargets _unlock;
+        // What the user typed for each target on the review step (kept when going back and forth).
+        private readonly Dictionary<GoalTargets, string> _targetText = new();
+        private bool _isFirstRun;
+        // Until the user picks an approach, it follows the goals.
+        private bool _approachChosen;
 
         private int _step;
         private int _sexIndex = -1;
         private DateTime _birthDate;
         private string _height = string.Empty, _weight = string.Empty, _bodyFat = string.Empty;
+        private string _knownBmr = string.Empty, _knownMaintenance = string.Empty, _ownPace = string.Empty, _ownMinutes = string.Empty;
         private string _targetWeight = string.Empty, _targetBodyFat = string.Empty;
         private int _rateIndex = (int)ChangeRate.Medium;
         private string _rateHint = string.Empty;
@@ -208,7 +237,7 @@ namespace Presentation.ViewModels
         private string? _error;
 
         public PlanSetupViewModel(IHealthPlanService plan, IExerciseLibraryService library, IGoalService goals,
-            ITrackingService tracking, IDialogService dialogs, INavigationService navigation, TimeProvider clock)
+            ITrackingService tracking, INavigationService navigation, TimeProvider clock)
         {
             _clock = clock;
             _birthDate = DefaultBirthDate;
@@ -216,9 +245,23 @@ namespace Presentation.ViewModels
             _library = library;
             _goals = goals;
             _tracking = tracking;
-            _dialogs = dialogs;
             _navigation = navigation;
 
+            GoalChips = new ObservableCollection<ChipItem>(new[]
+            {
+                new ChipItem("Lose weight", (int)HealthGoals.LoseWeight, "Lose fat and get lighter"),
+                new ChipItem("Gain weight", (int)HealthGoals.GainWeight, "Put on weight, ideally mostly muscle"),
+                new ChipItem("Build muscle", (int)HealthGoals.BuildMuscle, "Get stronger and more defined"),
+                new ChipItem("Improve fitness", (int)HealthGoals.ImproveFitness, "More stamina and energy"),
+                new ChipItem("Stay healthy", (int)HealthGoals.StayHealthy, "Keep my weight and feel good"),
+            });
+            ApproachChips = new ObservableCollection<ChipItem>(new[]
+            {
+                new ChipItem("Calorie & macro targets", (int)PlanParts.CalorieTarget, "A daily calorie budget with protein, carbs and fat, worked out from your body and goal"),
+                new ChipItem("Exercise plan", (int)PlanParts.ExercisePlan, "A weekly training plan that gets harder over time"),
+                new ChipItem("Daily movement", (int)PlanParts.ActivityTargets, "Targets for steps and active time"),
+                new ChipItem("Just track", (int)PlanParts.None, "Log food, weight and activity without any targets"),
+            });
             Activities = new ObservableCollection<ChipItem>(new[]
             {
                 new ChipItem("Sedentary", (int)ActivityLevel.Sedentary, "Desk job, little walking"),
@@ -226,12 +269,6 @@ namespace Presentation.ViewModels
                 new ChipItem("Moderately active", (int)ActivityLevel.Moderate, "Active most days, e.g. walking or cycling to work"),
                 new ChipItem("Active", (int)ActivityLevel.Active, "On your feet all day or hard activity almost daily"),
                 new ChipItem("Very active", (int)ActivityLevel.VeryActive, "Physical job plus regular sport"),
-            });
-            TrainingGoalChips = new ObservableCollection<ChipItem>(new[]
-            {
-                new ChipItem("Stamina", (int)TrainingGoals.Stamina),
-                new ChipItem("Muscle mass", (int)TrainingGoals.MuscleMass),
-                new ChipItem("Body composition", (int)TrainingGoals.BodyComposition),
             });
             FocusChips = new ObservableCollection<ChipItem>(
                 new[] { MuscleGroups.Legs, MuscleGroups.Glutes, MuscleGroups.Back, MuscleGroups.Chest, MuscleGroups.Shoulders, MuscleGroups.Arms, MuscleGroups.Core }
@@ -264,7 +301,7 @@ namespace Presentation.ViewModels
             AddExerciseCommand = new AsyncRelayCommand(() =>
                 _navigation.PushAsync<ExerciseEditorViewModel>(vm => vm.StartNew(PlanSetupText.CategoryAt(ExerciseFilter))));
             SuggestTargetWeightCommand = new RelayCommand(SuggestTargetWeight);
-            EditTargetCommand = new AsyncRelayCommand(x => EditTargetAsync((ReviewTarget)x!));
+            SkipCommand = new AsyncRelayCommand(SkipAsync);
             IncreaseSessionsCommand = new RelayCommand(() => SessionsPerWeek = Math.Min(7, SessionsPerWeek + 1));
             DecreaseSessionsCommand = new RelayCommand(() => SessionsPerWeek = Math.Max(0, SessionsPerWeek - 1));
         }
@@ -277,36 +314,72 @@ namespace Presentation.ViewModels
             {
                 if (!SetProperty(ref _step, value)) return;
                 Error = null;
-                OnPropertiesChanged(nameof(IsBodyStep), nameof(IsActivityStep), nameof(IsGoalStep), nameof(IsTrainingGoalsStep),
-                    nameof(IsEquipmentStep), nameof(IsScheduleStep), nameof(IsProgressionStep), nameof(IsExercisesStep),
-                    nameof(IsReviewStep), nameof(IsNotReviewStep), nameof(StepTitle), nameof(StepCaption), nameof(NextText));
+                OnPropertiesChanged(nameof(IsGoalsStep), nameof(IsApproachStep), nameof(IsBodyStep), nameof(IsActivityStep), nameof(IsGoalStep),
+                    nameof(IsTrainingStep), nameof(IsEquipmentStep), nameof(IsScheduleStep), nameof(IsProgressionStep), nameof(IsExercisesStep),
+                    nameof(IsReviewStep), nameof(IsNotReviewStep), nameof(StepTitle));
+                OnPlanShapeChanged();
             }
         }
 
+        public bool IsGoalsStep => Step == GoalsStep;
+        public bool IsApproachStep => Step == ApproachStep;
         public bool IsBodyStep => Step == BodyStep;
         public bool IsActivityStep => Step == ActivityStep;
         public bool IsGoalStep => Step == GoalStep;
-        public bool IsTrainingGoalsStep => Step == TrainingGoalsStep;
+        public bool IsTrainingStep => Step == TrainingStep;
         public bool IsEquipmentStep => Step == EquipmentStep;
         public bool IsScheduleStep => Step == ScheduleStep;
         public bool IsProgressionStep => Step == ProgressionStep;
         public bool IsExercisesStep => Step == ExercisesStep;
         public bool IsReviewStep => Step == ReviewStep;
         public bool IsNotReviewStep => Step != ReviewStep;
-        public string StepCaption => $"Step {Step + 1} of {StepCount}";
+
+        /// <summary>Counts only the steps the chosen approach needs.</summary>
+        public string StepCaption
+        {
+            get
+            {
+                var shown = Enumerable.Range(0, StepCount).Where(IsShown).ToList();
+                return $"Step {shown.Count(x => x <= Step)} of {shown.Count}";
+            }
+        }
+
         public string StepTitle => Step switch
         {
+            GoalsStep => "Your goals",
+            ApproachStep => "Your approach",
             BodyStep => "About you",
             ActivityStep => "Everyday activity",
-            GoalStep => "Your goal",
-            TrainingGoalsStep => "What to train for",
+            GoalStep => "Your weight goal",
+            TrainingStep => "Training",
             EquipmentStep => "Equipment & limitations",
             ScheduleStep => "Schedule & sessions",
             ProgressionStep => "Getting harder",
             ExercisesStep => "Exercises",
             _ => "Your plan",
         };
-        public string NextText => Step == ExercisesStep ? "Build my plan" : "Next";
+        public string NextText => NextShown(Step) != ReviewStep ? "Next" : Parts == PlanParts.None ? "Continue" : "Build my plan";
+
+        /// <summary>Opened by itself on the first start: it can be skipped, and the app goes on tracking without targets.</summary>
+        public bool IsFirstRun { get => _isFirstRun; private set => SetProperty(ref _isFirstRun, value); }
+
+        // Survey
+        public ObservableCollection<ChipItem> GoalChips { get; }
+        public ObservableCollection<ChipItem> ApproachChips { get; }
+        public HealthGoals HealthGoals => (HealthGoals)Flags(GoalChips);
+        public PlanParts Parts => (PlanParts)Flags(ApproachChips);
+        private bool Wants(PlanParts part) => (Parts & part) != 0;
+        private bool ChangesWeight => (HealthGoals & (HealthGoals.LoseWeight | HealthGoals.GainWeight)) != 0;
+        public string ApproachHint
+        {
+            get
+            {
+                var suggested = HealthProfile.SuggestedParts(HealthGoals);
+                var names = ApproachChips.Where(x => x.Value != 0 && (suggested & (PlanParts)x.Value) != 0).Select(x => x.Label.ToLowerInvariant()).ToList();
+                return names.Count == 0 ? "Pick one or more, or just track."
+                    : $"Suggested for your goals: {string.Join(" and ", names)}. Anything you leave out is tracked without a target.";
+            }
+        }
 
         // Body
         public IList<string> SexOptions { get; } = new[] { "Female", "Male" };
@@ -317,11 +390,32 @@ namespace Presentation.ViewModels
         public string Height { get => _height; set => SetProperty(ref _height, value); }
         public string Weight { get => _weight; set { if (SetProperty(ref _weight, value)) UpdateRateHint(); } }
         public string BodyFat { get => _bodyFat; set { if (SetProperty(ref _bodyFat, value)) OnPropertyChanged(nameof(CanSuggestTargetWeight)); } }
+        /// <summary>Sex, age, height and body fat feed the calorie formulas; without a calorie target only the weight is asked.</summary>
+        public bool NeedsBodyDetails => Wants(PlanParts.CalorieTarget);
+        public string BodyCaption => NeedsBodyDetails
+            ? "The calorie formulas need a few facts about your body."
+            : "Your weight lets the plan estimate the calories your sessions burn.";
 
-        // Activity
+        // Activity and known energy figures
         public ObservableCollection<ChipItem> Activities { get; }
+        public string KnownBmr { get => _knownBmr; set { if (SetProperty(ref _knownBmr, value)) UpdateRateHint(); } }
+        public string KnownMaintenance
+        {
+            get => _knownMaintenance;
+            set
+            {
+                if (!SetProperty(ref _knownMaintenance, value)) return;
+                OnPropertyChanged(nameof(ActivityCaption));
+                UpdateRateHint();
+            }
+        }
+        /// <summary>Known energy figures only matter for a calorie target.</summary>
+        public bool ShowsKnownNumbers => Wants(PlanParts.CalorieTarget);
+        public string ActivityCaption => string.IsNullOrWhiteSpace(KnownMaintenance) || !ShowsKnownNumbers
+            ? "How active are you on a normal day, not counting planned workouts?"
+            : "Optional: your maintenance calories already include your everyday activity. It still sets the step target.";
 
-        // Goal
+        // Weight goal
         public string TargetWeight { get => _targetWeight; set { if (SetProperty(ref _targetWeight, value)) UpdateRateHint(); } }
         public string TargetBodyFat
         {
@@ -334,13 +428,24 @@ namespace Presentation.ViewModels
             }
         }
         public bool CanSuggestTargetWeight => Parse.PositiveDecimal(BodyFat) != null && Parse.PositiveDecimal(TargetBodyFat) != null;
-        public IList<string> RateOptions { get; } = new[] { "Slow", "Medium", "Fast" };
-        public int RateIndex { get => _rateIndex; set { if (SetProperty(ref _rateIndex, value)) UpdateRateHint(); } }
+        public IList<string> RateOptions { get; } = new[] { "Slow", "Medium", "Fast", "Own" };
+        public int RateIndex
+        {
+            get => _rateIndex;
+            set
+            {
+                if (!SetProperty(ref _rateIndex, value)) return;
+                OnPropertyChanged(nameof(IsOwnPace));
+                UpdateRateHint();
+            }
+        }
+        public bool IsOwnPace => RateIndex == OwnPace;
+        /// <summary>The user's own pace in kg per week.</summary>
+        public string OwnPaceText { get => _ownPace; set { if (SetProperty(ref _ownPace, value)) UpdateRateHint(); } }
         public string RateHint { get => _rateHint; private set { if (SetProperty(ref _rateHint, value)) OnPropertyChanged(nameof(HasRateHint)); } }
         public bool HasRateHint => RateHint.Length > 0;
 
-        // Training goals
-        public ObservableCollection<ChipItem> TrainingGoalChips { get; }
+        // Training (what to train for follows the survey's goals)
         public ObservableCollection<ChipItem> FocusChips { get; }
         public ObservableCollection<ChipItem> ExperienceOptions { get; }
 
@@ -364,8 +469,10 @@ namespace Presentation.ViewModels
         public ObservableCollection<DayToggle> Days { get; }
         public int SessionsPerWeek { get => _sessions; set { if (SetProperty(ref _sessions, value)) OnPropertyChanged(nameof(SessionsText)); } }
         public string SessionsText => SessionsPerWeek == 1 ? "1 session a week" : $"{SessionsPerWeek} sessions a week";
-        public IList<string> MinuteLabels { get; } = MinuteOptions.Select(x => $"{x} min").ToList();
-        public int MinutesIndex { get => _minutesIndex; set => SetProperty(ref _minutesIndex, value); }
+        public IList<string> MinuteLabels { get; } = MinuteOptions.Select(x => $"{x} min").Append("Other").ToList();
+        public int MinutesIndex { get => _minutesIndex; set { if (SetProperty(ref _minutesIndex, value)) OnPropertyChanged(nameof(IsOwnMinutes)); } }
+        public bool IsOwnMinutes => MinutesIndex == OwnMinutes;
+        public string OwnMinutesText { get => _ownMinutes; set => SetProperty(ref _ownMinutes, value); }
         public IList<string> StyleOptions { get; } = new[] { "Steady", "Mixed", "Intense" };
         public int StyleIndex { get => _styleIndex; set { if (SetProperty(ref _styleIndex, value)) OnPropertyChanged(nameof(StyleHint)); } }
         public string StyleHint => (SessionStyle)Math.Max(0, StyleIndex) switch
@@ -394,9 +501,15 @@ namespace Presentation.ViewModels
         public string KcalText { get; private set; } = string.Empty;
         public string MacroText { get; private set; } = string.Empty;
         public string EnergyText { get; private set; } = string.Empty;
+        public bool HasEnergyText => EnergyText.Length > 0;
         public string RateText { get; private set; } = string.Empty;
+        public bool HasRateText => RateText.Length > 0;
+        /// <summary>A calorie target will apply (the plan's or the user's own); otherwise calories are just counted.</summary>
+        public bool HasCalorieTarget { get; private set; }
+        public bool TracksCaloriesOnly => !HasCalorieTarget;
         public ObservableCollection<ReviewTarget> Targets { get; } = new();
         public ObservableCollection<NoteItem> Notes { get; } = new();
+        public bool HasNotes => Notes.Count > 0;
         public ObservableCollection<ProposedSessionItem> Sessions { get; } = new();
         public bool HasSessions => Sessions.Count > 0;
 
@@ -412,7 +525,7 @@ namespace Presentation.ViewModels
         public ICommand CycleExerciseCommand { get; }
         public ICommand AddExerciseCommand { get; }
         public ICommand SuggestTargetWeightCommand { get; }
-        public ICommand EditTargetCommand { get; }
+        public ICommand SkipCommand { get; }
         public ICommand IncreaseSessionsCommand { get; }
         public ICommand DecreaseSessionsCommand { get; }
 
@@ -420,7 +533,15 @@ namespace Presentation.ViewModels
         public void Start()
         {
             _needsLoad = true;
-            Step = BodyStep;
+            IsFirstRun = false;
+            Step = GoalsStep;
+        }
+
+        /// <summary>Call when the app opens the builder by itself on the first start.</summary>
+        public void StartFirstRun()
+        {
+            Start();
+            IsFirstRun = true;
         }
 
         public async Task ActivateAsync()
@@ -442,22 +563,34 @@ namespace Presentation.ViewModels
             _existing = await _plan.GetProfileAsync();
             _loggedWeight = await _plan.GetCurrentWeightAsync();
             _currentGoals = await _goals.GetGoalsAsync();
-            _overrides.Clear();
-            _unlock = GoalTargets.None;
             _proposal = null;
+            // Targets set by hand earlier start out filled in; clearing one hands it back to the plan.
+            _targetText.Clear();
+            foreach (var target in UserGoals.Each.Where(t => _currentGoals.IsLocked(t) && _currentGoals.HasTarget(t)))
+                _targetText[target] = Format.Input(_currentGoals.Get(target));
 
             var p = _existing ?? new HealthProfile();
+            var hadPlan = p.PlanStartedOn != null;
+            // A plan from before the survey: start from the answers it implies.
+            var goals = p.Goals != HealthGoals.None || !hadPlan ? p.Goals : ImpliedGoals(p, _loggedWeight);
+            foreach (var chip in GoalChips) chip.IsSelected = goals.HasFlag((HealthGoals)chip.Value);
+            _approachChosen = hadPlan || p.Goals != HealthGoals.None;
+            foreach (var chip in ApproachChips)
+                chip.IsSelected = _approachChosen && (chip.Value == 0 ? p.Parts == PlanParts.None : p.Parts.HasFlag((PlanParts)chip.Value));
+
             SexIndex = p.Sex is { } sex ? (int)sex : -1;
             BirthDate = p.BirthDate ?? DefaultBirthDate;
             Height = Format.Input(p.HeightCm);
             Weight = Format.Input(_loggedWeight);
             BodyFat = Format.Input(p.BodyFatPercent);
             Select(Activities, p.ActivityLevel is { } a ? (int)a : null);
+            KnownBmr = Format.Input(p.MeasuredBmrKcal);
+            KnownMaintenance = Format.Input(p.MaintenanceKcal);
             TargetWeight = Format.Input(p.TargetWeightKg);
             TargetBodyFat = Format.Input(p.TargetBodyFatPercent);
-            RateIndex = (int)p.Rate;
+            OwnPaceText = Format.Input(p.WeeklyChangeKg);
+            RateIndex = p.WeeklyChangeKg != null ? OwnPace : (int)p.Rate;
 
-            foreach (var chip in TrainingGoalChips) chip.IsSelected = p.TrainingGoals.HasFlag((TrainingGoals)chip.Value);
             foreach (var chip in FocusChips) chip.IsSelected = p.FocusAreas.HasFlag((MuscleGroups)chip.Value);
             Select(ExperienceOptions, (int)p.Experience);
 
@@ -467,7 +600,9 @@ namespace Presentation.ViewModels
 
             foreach (var day in Days) day.IsSelected = p.PreferredDays.Contains(day.Day);
             SessionsPerWeek = p.SessionsPerWeek;
-            MinutesIndex = Math.Max(0, Array.FindIndex(MinuteOptions, m => m >= p.MinutesPerSession));
+            var preset = Array.IndexOf(MinuteOptions, p.MinutesPerSession);
+            MinutesIndex = preset >= 0 ? preset : OwnMinutes;
+            OwnMinutesText = preset >= 0 ? string.Empty : Format.Input(p.MinutesPerSession);
             StyleIndex = (int)p.Style;
             IncludeWarmUp = p.IncludeWarmUp;
             IncludeCoolDown = p.IncludeCoolDown;
@@ -478,7 +613,47 @@ namespace Presentation.ViewModels
             _excluded.Clear();
             _excluded.UnionWith(p.ExcludedExerciseIds);
             UpdateRateHint();
+            OnPlanShapeChanged();
         }
+
+        /// <summary>The survey answers a plan made before the survey existed stands for.</summary>
+        private static HealthGoals ImpliedGoals(HealthProfile p, decimal? weight)
+        {
+            var goals = HealthGoals.None;
+            if (weight is { } w && p.EffectiveTargetWeightKg(w) is { } t && Math.Abs(t - w) >= 0.5m)
+                goals |= t < w ? HealthGoals.LoseWeight : HealthGoals.GainWeight;
+            if (p.TrainingGoals.HasFlag(TrainingGoals.MuscleMass)) goals |= HealthGoals.BuildMuscle;
+            if (p.TrainingGoals.HasFlag(TrainingGoals.Stamina)) goals |= HealthGoals.ImproveFitness;
+            return goals == HealthGoals.None ? HealthGoals.StayHealthy : goals;
+        }
+
+        /// <summary>Whether the chosen approach needs a step.</summary>
+        private bool IsShown(int step) => step switch
+        {
+            GoalsStep or ApproachStep or ReviewStep => true,
+            BodyStep => Wants(PlanParts.CalorieTarget) || Wants(PlanParts.ExercisePlan),
+            ActivityStep => Wants(PlanParts.CalorieTarget) || Wants(PlanParts.ActivityTargets),
+            GoalStep => Wants(PlanParts.CalorieTarget) && ChangesWeight,
+            _ => Wants(PlanParts.ExercisePlan),
+        };
+
+        private int NextShown(int step)
+        {
+            var next = step + 1;
+            while (next < ReviewStep && !IsShown(next)) next++;
+            return Math.Min(next, ReviewStep);
+        }
+
+        private int? PreviousShown(int step)
+        {
+            var previous = step - 1;
+            while (previous >= 0 && !IsShown(previous)) previous--;
+            return previous >= 0 ? previous : null;
+        }
+
+        /// <summary>The survey answers decide which steps and fields are shown.</summary>
+        private void OnPlanShapeChanged() => OnPropertiesChanged(nameof(HealthGoals), nameof(Parts), nameof(StepCaption), nameof(NextText),
+            nameof(ApproachHint), nameof(NeedsBodyDetails), nameof(BodyCaption), nameof(ShowsKnownNumbers), nameof(ActivityCaption));
 
         private static void Select(IEnumerable<ChipItem> options, int? value)
         {
@@ -493,21 +668,41 @@ namespace Presentation.ViewModels
         {
             // Start from the saved profile so plan bookkeeping (start date, learned adjustment) carries over.
             var p = _existing?.Clone() ?? new HealthProfile();
+            p.Goals = HealthGoals;
+            p.Parts = Parts;
+            p.TrainingGoals = HealthProfile.TrainingFor(HealthGoals);
             p.Sex = SexIndex >= 0 ? (Sex)SexIndex : null;
             p.BirthDate = BirthDate;
             p.HeightCm = Parse.PositiveDecimal(Height);
             p.BodyFatPercent = Parse.PositiveDecimal(BodyFat);
             p.ActivityLevel = Selected(Activities) is { } a ? (ActivityLevel)a : null;
-            p.TargetWeightKg = Parse.PositiveDecimal(TargetWeight);
-            p.TargetBodyFatPercent = Parse.PositiveDecimal(TargetBodyFat);
-            p.Rate = (ChangeRate)Math.Max(0, RateIndex);
-            p.TrainingGoals = (TrainingGoals)Flags(TrainingGoalChips);
+            p.MeasuredBmrKcal = Parse.PositiveDecimal(KnownBmr);
+            p.MaintenanceKcal = Parse.PositiveDecimal(KnownMaintenance);
+            if (ChangesWeight)
+            {
+                p.TargetWeightKg = Parse.PositiveDecimal(TargetWeight);
+                p.TargetBodyFatPercent = Parse.PositiveDecimal(TargetBodyFat);
+                if (IsOwnPace)
+                    p.WeeklyChangeKg = Parse.PositiveDecimal(OwnPaceText);
+                else
+                {
+                    p.Rate = (ChangeRate)Math.Clamp(RateIndex, 0, OwnPace - 1);
+                    p.WeeklyChangeKg = null;
+                }
+            }
+            else
+            {
+                // Keeping the weight: no weight goal (what was typed stays on screen in case the goals change back).
+                p.TargetWeightKg = p.TargetBodyFatPercent = p.WeeklyChangeKg = null;
+            }
             p.FocusAreas = (MuscleGroups)Flags(FocusChips);
             p.Experience = (ExperienceLevel)(Selected(ExperienceOptions) ?? (int)ExperienceLevel.Intermediate);
             p.Equipment = (Equipment)Flags(EquipmentChips);
             p.Limitations = (Limitations)Flags(LimitationChips);
             p.SessionsPerWeek = SessionsPerWeek;
-            p.MinutesPerSession = MinuteOptions[Math.Clamp(MinutesIndex, 0, MinuteOptions.Length - 1)];
+            p.MinutesPerSession = IsOwnMinutes
+                ? Parse.PositiveInt(OwnMinutesText) ?? p.MinutesPerSession
+                : MinuteOptions[Math.Clamp(MinutesIndex, 0, MinuteOptions.Length - 1)];
             p.PreferredDays = Days.Where(x => x.IsSelected).Select(x => x.Day).ToList();
             p.Style = (SessionStyle)Math.Max(0, StyleIndex);
             p.IncludeWarmUp = IncludeWarmUp;
@@ -531,6 +726,39 @@ namespace Presentation.ViewModels
         {
             chip.IsSelected = !chip.IsSelected;
             if (EquipmentChips.Contains(chip)) SyncEquipmentPreset();
+
+            if (GoalChips.Contains(chip))
+            {
+                // Losing and gaining weight exclude each other.
+                var other = (HealthGoals)chip.Value switch
+                {
+                    HealthGoals.LoseWeight => HealthGoals.GainWeight,
+                    HealthGoals.GainWeight => HealthGoals.LoseWeight,
+                    _ => HealthGoals.None,
+                };
+                if (chip.IsSelected && other != HealthGoals.None)
+                    GoalChips.Single(x => x.Value == (int)other).IsSelected = false;
+                OnPlanShapeChanged();
+            }
+            else if (ApproachChips.Contains(chip))
+            {
+                _approachChosen = true;
+                // "Just track" and the plan parts exclude each other.
+                if (chip.IsSelected)
+                    foreach (var other in ApproachChips.Where(x => x != chip && (x.Value == 0) != (chip.Value == 0)))
+                        other.IsSelected = false;
+                OnPlanShapeChanged();
+            }
+        }
+
+        /// <summary>Until the user picks an approach themselves, it follows what the goals suggest.</summary>
+        private void SuggestApproach()
+        {
+            if (_approachChosen) return;
+            var suggested = HealthProfile.SuggestedParts(HealthGoals);
+            foreach (var chip in ApproachChips)
+                chip.IsSelected = chip.Value == 0 ? suggested == PlanParts.None : suggested.HasFlag((PlanParts)chip.Value);
+            OnPlanShapeChanged();
         }
 
         /// <summary>Show the preset that matches the ticked equipment, or Custom.</summary>
@@ -548,10 +776,10 @@ namespace Presentation.ViewModels
         {
             if (Parse.PositiveDecimal(Weight) is not { } weight) { RateHint = string.Empty; return; }
             var profile = BuildProfile();
-            if (PlanInputs.Check(profile, weight, _clock.Today()).Count > 0) { RateHint = string.Empty; return; }
+            if (PlanInputs.Check(profile, weight, _clock.Today(), PlanParts.CalorieTarget).Count > 0) { RateHint = string.Empty; return; }
 
             var estimate = EnergyCalculator.Estimate(profile, weight, _clock.Today());
-            RateHint = DescribeRate(estimate);
+            RateHint = DescribeRate(estimate.Direction, estimate.WeeklyChangeKg, estimate.TargetKcal, estimate.EstimatedTargetDate);
         }
 
         /// <summary>The chosen rate in words, plus a worked example of a strength and a cardio session over eight weeks.</summary>
@@ -590,15 +818,15 @@ namespace Presentation.ViewModels
             OnPropertiesChanged(nameof(ProgressionDescription), nameof(ProgressionExample), nameof(HasProgressionExample));
         }
 
-        private static string DescribeRate(EnergyEstimate estimate)
+        private static string DescribeRate(GoalDirection direction, decimal weeklyChangeKg, decimal targetKcal, DateTime? targetDate)
         {
-            var kcal = $"{Format.Number(estimate.TargetKcal)} kcal a day";
-            var eta = estimate.EstimatedTargetDate is { } date ? $" · there around {date.ToString("MMMM yyyy", CultureInfo.CurrentCulture)}" : string.Empty;
-            return estimate.Direction switch
+            var kcal = $"{Format.Number(targetKcal)} kcal a day";
+            var eta = targetDate is { } date ? $" · there around {date.ToString("MMMM yyyy", CultureInfo.CurrentCulture)}" : string.Empty;
+            return direction switch
             {
-                GoalDirection.Lose => $"About {Format.Smart(Math.Abs(estimate.WeeklyChangeKg))} kg less per week · {kcal}{eta}",
-                GoalDirection.Gain => $"About {Format.Smart(estimate.WeeklyChangeKg)} kg more per week · {kcal}{eta}",
                 GoalDirection.Recomposition => $"Same weight, less body fat · {kcal}",
+                _ when weeklyChangeKg < 0 => $"About {Format.Smart(Math.Abs(weeklyChangeKg))} kg less per week · {kcal}{eta}",
+                _ when weeklyChangeKg > 0 => $"About {Format.Smart(weeklyChangeKg)} kg more per week · {kcal}{eta}",
                 _ => $"Keep your weight · {kcal}",
             };
         }
@@ -649,19 +877,34 @@ namespace Presentation.ViewModels
 
         private async Task BackAsync()
         {
-            if (Step == BodyStep) await _navigation.PopAsync();
-            else Step--;
+            if (PreviousShown(Step) is { } previous) Step = previous;
+            else if (IsFirstRun) await SkipAsync();
+            else await _navigation.PopAsync();
+        }
+
+        /// <summary>
+        /// Leaves the first-start builder without a plan. What was entered is kept as a draft profile, which also
+        /// stops the builder from opening by itself again; the plan can be set up later from Home or Profile.
+        /// </summary>
+        private async Task SkipAsync()
+        {
+            var draft = BuildProfile();
+            // The date picker always shows a date; don't keep the default as if the user had entered it.
+            if (_existing?.BirthDate == null && BirthDate == DefaultBirthDate) draft.BirthDate = null;
+            await _plan.SaveProfileAsync(draft);
+            await _navigation.PopAsync();
         }
 
         private async Task NextAsync()
         {
             if (!CheckNumbers() || !CheckChoices()) return;
+            if (Step == GoalsStep) SuggestApproach();
 
             var profile = BuildProfile();
             var weight = Parse.PositiveDecimal(Weight);
             var missing = await _plan.GetMissingInputsAsync(profile, weight);
             // Only this step's (and earlier steps') fields block going on.
-            var relevant = StepFields.Take(Step + 1).SelectMany(x => x).ToHashSet();
+            var relevant = StepFields.Where(x => x.Key <= Step).SelectMany(x => x.Value).ToHashSet();
             if (missing.FirstOrDefault(x => relevant.Contains(x.Field)) is { } problem)
             {
                 Error = problem.Question;
@@ -669,7 +912,8 @@ namespace Presentation.ViewModels
             }
 
             if (Step == EquipmentStep) FilterExercises();
-            if (Step == ExercisesStep)
+            var next = NextShown(Step);
+            if (next == ReviewStep)
             {
                 try
                 {
@@ -682,7 +926,7 @@ namespace Presentation.ViewModels
                 }
                 ShowProposal(_proposal);
             }
-            Step++;
+            Step = next;
         }
 
         /// <summary>Text that is there but isn't a number is an error, not a missing value.</summary>
@@ -692,11 +936,16 @@ namespace Presentation.ViewModels
 
             var bad = Step switch
             {
-                BodyStep when Bad(Height) => "Height should be a number in cm.",
+                BodyStep when NeedsBodyDetails && Bad(Height) => "Height should be a number in cm.",
                 BodyStep when Bad(Weight) => "Weight should be a number in kg.",
-                BodyStep when Bad(BodyFat) => "Body fat should be a number in %.",
+                BodyStep when NeedsBodyDetails && Bad(BodyFat) => "Body fat should be a number in %.",
+                ActivityStep when ShowsKnownNumbers && Bad(KnownBmr) => "BMR should be a number in kcal.",
+                ActivityStep when ShowsKnownNumbers && Bad(KnownMaintenance) => "Maintenance calories should be a number in kcal.",
                 GoalStep when Bad(TargetWeight) => "Target weight should be a number in kg.",
                 GoalStep when Bad(TargetBodyFat) => "Target body fat should be a number in %.",
+                GoalStep when IsOwnPace && string.IsNullOrWhiteSpace(OwnPaceText) => "Enter your pace in kg per week, or pick one of the others.",
+                GoalStep when IsOwnPace && Bad(OwnPaceText) => "Pace should be a number in kg per week.",
+                ScheduleStep when IsOwnMinutes && Parse.PositiveInt(OwnMinutesText) == null => "Session length should be a whole number of minutes.",
                 _ => null,
             };
             Error = bad;
@@ -707,8 +956,9 @@ namespace Presentation.ViewModels
         {
             Error = Step switch
             {
-                TrainingGoalsStep when !TrainingGoalChips.Any(x => x.IsSelected) => "Pick at least one thing to train for.",
-                TrainingGoalsStep when Selected(ExperienceOptions) == null => "How experienced are you with training?",
+                GoalsStep when HealthGoals == HealthGoals.None => "Pick at least one goal.",
+                ApproachStep when !ApproachChips.Any(x => x.IsSelected) => "Pick at least one way to get there, or Just track.",
+                TrainingStep when Selected(ExperienceOptions) == null => "How experienced are you with training?",
                 _ => null,
             };
             return Error == null;
@@ -716,20 +966,17 @@ namespace Presentation.ViewModels
 
         private void ShowProposal(PlanProposal proposal)
         {
-            KcalText = Format.Number(proposal.Energy.TargetKcal);
-            MacroText = $"Protein {Format.Number(proposal.Macros.ProteinGrams)} g · Carbs {Format.Number(proposal.Macros.CarbsGrams)} g · Fat {Format.Number(proposal.Macros.FatGrams)} g";
-            EnergyText = $"BMR {Format.Number(proposal.Energy.Bmr)} · daily use {Format.Number(proposal.Energy.Tdee)} kcal"
-                + (proposal.Bmi is { } bmi ? $" · BMI {Format.OneDecimal(bmi)}" + (proposal.TargetBmi is { } t ? $" → {Format.OneDecimal(t)}" : string.Empty) : string.Empty);
-            RateText = DescribeRate(proposal.Energy);
+            EnergyText = proposal.Energy is { } energy
+                ? $"BMR {Format.Number(energy.Bmr)} · daily use {Format.Number(energy.Tdee)} kcal"
+                    + (proposal.Bmi is { } bmi ? $" · BMI {Format.OneDecimal(bmi)}" + (proposal.TargetBmi is { } t ? $" → {Format.OneDecimal(t)}" : string.Empty) : string.Empty)
+                : string.Empty;
 
             var proposed = proposal.ToGoals();
             Targets.Replace(UserGoals.Each.Select((t, i) =>
             {
                 var (title, unit) = PlanSetupText.Describe(t);
-                decimal? manual = _overrides.TryGetValue(t, out var v) ? v
-                    : _currentGoals.IsLocked(t) && !_unlock.HasFlag(t) ? _currentGoals.Get(t)
-                    : null;
-                return new ReviewTarget(t, title, unit, proposed.Get(t), manual, i < UserGoals.Each.Count - 1);
+                return new ReviewTarget(t, title, unit, proposed.TargetOrNull(t), _targetText.GetValueOrDefault(t, string.Empty),
+                    i < UserGoals.Each.Count - 1, OnTargetChanged);
             }));
             Notes.Replace(proposal.Notes.Select(x => new NoteItem(x.Message, x.Kind == PlanNoteKind.Warning)));
             Sessions.Replace(proposal.Sessions.Select((x, i) =>
@@ -738,44 +985,85 @@ namespace Presentation.ViewModels
                 return new ProposedSessionItem(x.Name, $"{PlanText.Days(planned)} · {PlanText.Detail(planned)}", x.Reason,
                     PlanText.Progression(planned), i < proposal.Sessions.Count - 1);
             }));
-            OnPropertiesChanged(nameof(KcalText), nameof(MacroText), nameof(EnergyText), nameof(RateText), nameof(HasSessions));
+            UpdateMacroProposals();
+            OnPropertiesChanged(nameof(EnergyText), nameof(HasEnergyText), nameof(HasSessions), nameof(HasNotes));
         }
 
-        private async Task EditTargetAsync(ReviewTarget row)
-        {
-            const string SetByHand = "Set my own value", UsePlan = "Use the plan's value";
-            var choice = row.IsManual
-                ? await _dialogs.ChooseAsync(row.Title, SetByHand, UsePlan)
-                : SetByHand;
-            if (choice == UsePlan)
-            {
-                _overrides.Remove(row.Target);
-                _unlock |= row.Target;
-                row.Manual = null;
-                return;
-            }
-            if (choice != SetByHand) return;
+        private ReviewTarget TargetRow(GoalTargets target) => Targets.Single(x => x.Target == target);
 
-            var value = await _dialogs.PromptNumberAsync(row.Title, $"Your own target in {row.Unit}. The plan won't change it.", row.Manual ?? row.Proposed, "Set");
-            if (value == null) return;
-            var rounded = Math.Round(value.Value);
-            _overrides[row.Target] = rounded;
-            _unlock &= ~row.Target;
-            row.Manual = rounded;
+        private void OnTargetChanged(ReviewTarget row)
+        {
+            _targetText[row.Target] = row.Text;
+            if (row.Target == GoalTargets.Calories) UpdateMacroProposals();
+            else UpdateSummary();
+        }
+
+        /// <summary>The plan's macros follow the calorie target, including one the user typed in.</summary>
+        private void UpdateMacroProposals()
+        {
+            if (_proposal == null) return;
+            var planKcal = _proposal.Energy?.TargetKcal;
+            var macros = TargetRow(GoalTargets.Calories).Value is { } kcal && kcal != planKcal
+                ? _proposal.MacrosFor(kcal) ?? _proposal.Macros
+                : _proposal.Macros;
+            TargetRow(GoalTargets.Protein).Proposed = macros?.ProteinGrams;
+            TargetRow(GoalTargets.Carbs).Proposed = macros?.CarbsGrams;
+            TargetRow(GoalTargets.Fat).Proposed = macros?.FatGrams;
+            UpdateSummary();
+        }
+
+        /// <summary>The headline numbers, with the user's own targets in place of the plan's.</summary>
+        private void UpdateSummary()
+        {
+            if (_proposal == null) return;
+            var calories = TargetRow(GoalTargets.Calories);
+            HasCalorieTarget = calories.Value != null;
+            KcalText = calories.Value is { } kcal ? Format.Number(kcal) : string.Empty;
+            string Macro(GoalTargets t) => TargetRow(t).Value is { } g ? $"{Format.Number(g)} g" : "no target";
+            MacroText = $"Protein {Macro(GoalTargets.Protein)} · Carbs {Macro(GoalTargets.Carbs)} · Fat {Macro(GoalTargets.Fat)}";
+
+            RateText = string.Empty;
+            if (_proposal.Energy is { } energy && calories.Value is { } target)
+            {
+                if (!calories.IsManual)
+                {
+                    RateText = DescribeRate(energy.Direction, energy.WeeklyChangeKg, energy.TargetKcal, energy.EstimatedTargetDate);
+                }
+                else
+                {
+                    var weekly = _proposal.WeeklyChangeAt(target)!.Value;
+                    DateTime? eta = null;
+                    if (_proposal.TargetWeightKg is { } goal && _proposal.WeightKg is { } now && weekly != 0
+                        && Math.Sign(weekly) == Math.Sign(goal - now) && Math.Abs(goal - now) >= 0.5m)
+                        eta = _clock.Today().AddDays((double)Math.Ceiling(Math.Abs(goal - now) / Math.Abs(weekly) * 7m));
+                    // With their own calories, the outcome follows the numbers rather than the goal.
+                    var direction = energy.Direction == GoalDirection.Recomposition && weekly < 0 ? GoalDirection.Lose : energy.Direction;
+                    RateText = DescribeRate(direction, weekly, target, eta);
+                }
+            }
+            OnPropertiesChanged(nameof(KcalText), nameof(MacroText), nameof(RateText), nameof(HasRateText),
+                nameof(HasCalorieTarget), nameof(TracksCaloriesOnly));
         }
 
         private async Task ApplyAsync()
         {
             if (_proposal == null) return;
+            if (Targets.FirstOrDefault(x => x.IsInvalid) is { } bad)
+            {
+                Error = $"{bad.Title} should be a number in {bad.Unit}, or empty to use the plan's value.";
+                return;
+            }
+            Error = null;
 
             // A newly entered weight becomes a weigh-in, so the plan follows it from now on.
-            if (_proposal.WeightKg != _loggedWeight)
-                await _tracking.AddWeightEntry(_proposal.WeightKg);
+            if (_proposal.WeightKg is { } weight && weight != _loggedWeight)
+                await _tracking.AddWeightEntry(weight);
 
             await _plan.ApplyAsync(_proposal, new PlanApplyOptions
             {
-                Overrides = new Dictionary<GoalTargets, decimal>(_overrides),
-                Unlock = _unlock,
+                Overrides = Targets.Where(x => x.IsManual).ToDictionary(x => x.Target, x => x.Manual!.Value),
+                // Targets left empty go (back) to the plan, which sets them or leaves them without a target.
+                Unlock = Targets.Where(x => !x.IsManual).Aggregate(GoalTargets.None, (all, x) => all | x.Target),
                 Source = ChangeSource.Wizard,
             });
             await _navigation.PopAsync();
