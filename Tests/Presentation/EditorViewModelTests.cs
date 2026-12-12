@@ -37,9 +37,17 @@ namespace Tests.Presentation
         [TestMethod]
         public void Online_results_list_their_details()
         {
-            var item = ConsumableItemFactory.FromOnline(Oats(new Serving("cup", 80)), "Open Food Facts", false);
-            Assert.AreEqual("Rolled · cup 80 g · Open Food Facts", item.Subtitle);
+            var oats = Oats(new Serving("cup", 80));
+            oats.PackageGrams = 500;
+            var item = ConsumableItemFactory.FromOnline(oats, false);
+            Assert.AreEqual("Rolled · cup 80 g · package 500 g", item.Subtitle);
             Assert.AreEqual("370", item.CaloriesText);
+            Assert.AreEqual("Food", item.BadgeText);
+
+            var flour = new Food(Guid.NewGuid(), "Wheat flour", "Cereal Grains and Pasta", "", new Nutrition(364, 10, 76, 1, 0, 0, 3), kind: FoodKind.Raw);
+            var raw = ConsumableItemFactory.FromOnline(flour, true);
+            Assert.AreEqual("Raw", raw.BadgeText);
+            Assert.AreEqual("Cereal Grains and Pasta", raw.Subtitle);
         }
 
         [TestMethod]

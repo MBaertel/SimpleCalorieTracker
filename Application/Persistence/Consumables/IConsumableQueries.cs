@@ -10,5 +10,8 @@ namespace ApplicationLibrary.Persistence.Consumables
 
         /// <summary>The food with this barcode, if one is saved.</summary>
         Task<ConsumableSummary?> FindByBarcode(string barcode);
+
+        /// <summary>The food imported from this online source entry (e.g. "usda:173904"), if one is saved.</summary>
+        Task<ConsumableSummary?> FindBySourceId(string sourceId);
     }
 }

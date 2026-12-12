@@ -55,6 +55,13 @@ namespace Infrastructure.Services.WebServices.OpenFoodFacts
         [JsonPropertyName("serving_quantity")]
         public decimal? ServingQuantity { get; set; }
 
+        /// <summary>Net quantity of the package as a number, e.g. 500 (unit in <see cref="PackageUnit"/>). OFF sends a number or a string.</summary>
+        [JsonPropertyName("product_quantity")]
+        public JsonElement? PackageQuantity { get; set; }
+
+        [JsonPropertyName("product_quantity_unit")]
+        public string? PackageUnit { get; set; }
+
         /// <summary>Raw nutriments object; values per 100 g are under "{name}_100g", in grams (energy in kcal/kJ).</summary>
         [JsonPropertyName("nutriments")]
         public Dictionary<string, JsonElement>? Nutrients { get; set; }
@@ -78,7 +85,28 @@ namespace Infrastructure.Services.WebServices.OpenFoodFacts
                 ImageUrl ?? string.Empty,
                 GetNutrition(),
                 Code,
-                ServingQuantity is > 0 ? new Serving(string.IsNullOrWhiteSpace(ServingSize) ? "serving" : ServingSize.Trim(), ServingQuantity.Value) : null);
+                ServingQuantity is > 0 ? new Serving(string.IsNullOrWhiteSpace(ServingSize) ? "serving" : ServingSize.Trim(), ServingQuantity.Value) : null,
+                FoodKind.Packaged)
+            {
+                PackageGrams = PackageGrams(),
+            };
+        }
+
+        /// <summary>
+        /// The package's net weight. Drinks are given in ml; OFF records their nutrition per 100 ml as per 100 g too,
+        /// so a millilitre counts as a gram here.
+        /// </summary>
+        private decimal? PackageGrams()
+        {
+            var quantity = PackageQuantity is { } element ? ReadNumber(element) : null;
+            if (quantity is not > 0) return null;
+            return (PackageUnit ?? "g").Trim().ToLowerInvariant() switch
+            {
+                "g" or "ml" or "" => quantity,
+                "kg" or "l" => quantity * 1000,
+                "cl" => quantity * 10,
+                _ => null,
+            };
         }
 
         private Nutrition GetNutrition()
@@ -110,7 +138,11 @@ namespace Infrastructure.Services.WebServices.OpenFoodFacts
         private static decimal? Read(Dictionary<string, JsonElement>? values, string key)
         {
             if (values == null || !values.TryGetValue(key, out var element)) return null;
+            return ReadNumber(element);
+        }
 
+        private static decimal? ReadNumber(JsonElement element)
+        {
             return element.ValueKind switch
             {
                 JsonValueKind.Number when element.TryGetDecimal(out var d) && d >= 0 => d,

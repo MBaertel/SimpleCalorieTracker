@@ -40,6 +40,40 @@ namespace Presentation.Utils
             return parts[0].Length is >= 1 and <= 3 && parts.Skip(1).All(x => x.Length == 3 && x.All(char.IsDigit));
         }
 
+        /// <summary>
+        /// An amount as people write it in recipes: "2", "1.5", "1,5", "1/2", "1 1/2", "½", "1½". Null unless more than 0.
+        /// </summary>
+        public static decimal? Quantity(string? text)
+        {
+            if (string.IsNullOrWhiteSpace(text)) return null;
+            text = text.Trim();
+
+            decimal whole = 0;
+            var fraction = 0m;
+            var symbol = text[^1] switch { '½' => 0.5m, '¼' => 0.25m, '¾' => 0.75m, '⅓' => 1m / 3, '⅔' => 2m / 3, '⅛' => 0.125m, _ => 0m };
+            if (symbol > 0)
+            {
+                fraction = symbol;
+                text = text[..^1].Trim();
+                if (text.Length == 0) return fraction;
+            }
+            else if (text.Contains('/'))
+            {
+                var parts = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                if (parts.Length > 2) return null;
+                var ratio = parts[^1].Split('/');
+                if (ratio.Length != 2 || Decimal(ratio[0]) is not { } top || Decimal(ratio[1]) is not { } bottom || bottom <= 0 || top < 0) return null;
+                fraction = top / bottom;
+                if (parts.Length == 1) return fraction > 0 ? fraction : null;
+                text = parts[0];
+            }
+
+            if (Decimal(text) is not { } number || number < 0) return null;
+            whole = number;
+            var total = whole + fraction;
+            return total > 0 ? total : null;
+        }
+
         public static decimal? PositiveDecimal(string? text) => Decimal(text) is { } v && v > 0 ? v : null;
 
         public static decimal? NonNegativeDecimal(string? text) => Decimal(text) is { } v && v >= 0 ? v : null;

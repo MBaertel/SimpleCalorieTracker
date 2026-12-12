@@ -13,6 +13,7 @@ namespace Presentation.ViewModels
     /// <summary>
     /// Builds a meal from ingredients. A new meal is kept in the shared <see cref="MealDraft"/> ("Cooking now"),
     /// so it survives leaving the page; an existing meal is edited in a local copy until saved.
+    /// Ingredients can be given in any unit the food has (cups, tablespoons, part of a package…); the weight is what counts.
     /// Like a food, a meal is measured in grams: weigh the finished meal for accurate nutrition per 100 g.
     /// </summary>
     public sealed class MealEditorViewModel : ViewModelBase, IActivatable
@@ -87,7 +88,7 @@ namespace Presentation.ViewModels
         {
             _existing = meal;
             _local.Clear();
-            _local.AddRange(meal.Ingredients.Select(x => new DraftIngredient(x.Consumable, x.Grams)));
+            _local.AddRange(meal.Ingredients.Select(x => new DraftIngredient(x.Consumable, x.Grams, x.Amount)));
             LoadFields(meal.Name, Format.Input(meal.CookedWeightGrams), Format.Input(meal.Portions));
         }
 
@@ -119,10 +120,20 @@ namespace Presentation.ViewModels
             Ingredients.Replace(current.Select((x, i) => new IngredientRow(
                 i,
                 x.Consumable.Name,
-                $"{Format.Number(x.Grams)} g · {Format.Number(x.Consumable.GetNutrition(x.Grams).Calories)} kcal",
+                Detail(x),
                 i < current.Count - 1)));
             OnPropertiesChanged(nameof(HasIngredients), nameof(IngredientsHeader), nameof(RawWeightPlaceholder));
             RefreshTotals();
+        }
+
+        /// <summary>"1½ cups · 121 g · 459 kcal", or "150 g · 230 kcal".</summary>
+        private static string Detail(DraftIngredient x)
+        {
+            var kcal = $"{Format.Number(x.Consumable.GetNutrition(x.Grams).Calories)} kcal";
+            var kind = x.Consumable is Food { Kind: FoodKind.Raw } ? " · raw" : string.Empty;
+            return x.Amount == null
+                ? $"{Format.Smart(x.Grams)} g · {kcal}{kind}"
+                : $"{x.AmountText} · {Format.Smart(x.Grams)} g · {kcal}{kind}";
         }
 
         private void RefreshTotals()
@@ -149,36 +160,38 @@ namespace Presentation.ViewModels
         private async Task AddIngredientAsync()
         {
             await _navigation.PushAsync<FoodSearchViewModel>(vm =>
-                vm.PickIngredient((consumable, grams) =>
+                vm.PickIngredient(ingredient =>
                 {
-                    AddIngredient(new DraftIngredient(consumable, grams));
+                    AddIngredient(ingredient);
                     return Task.CompletedTask;
                 }, excludeId: _existing?.Id));
         }
 
-        private async Task ScanIngredientAsync()
-        {
-            if (await _foodActions.ScanIngredientAsync() is { } ingredient)
+        private Task ScanIngredientAsync() =>
+            _foodActions.ScanIngredientAsync(ingredient =>
+            {
                 AddIngredient(ingredient);
-        }
+                return Task.CompletedTask;
+            });
 
         private void AddIngredient(DraftIngredient ingredient)
         {
-            if (IsNew) _draft.Add(ingredient.Consumable, ingredient.Grams);
+            if (IsNew) _draft.Add(ingredient);
             else _local.Add(ingredient);
             RefreshIngredients();
         }
 
-        private async Task EditIngredientAsync(IngredientRow row)
+        private Task EditIngredientAsync(IngredientRow row)
         {
-            var current = Current[row.Index];
-            var grams = await _dialogs.PromptNumberAsync(current.Consumable.Name, "Weight in grams.", current.Grams, "Save");
-            if (grams == null) return;
-
-            var updated = current with { Grams = grams.Value };
-            if (IsNew) _draft.Replace(row.Index, updated);
-            else _local[row.Index] = updated;
-            RefreshIngredients();
+            var index = row.Index;
+            var current = Current[index];
+            return _foodActions.ChooseIngredientAmountAsync(current.Consumable, updated =>
+            {
+                if (IsNew) _draft.Replace(index, updated);
+                else _local[index] = updated;
+                RefreshIngredients();
+                return Task.CompletedTask;
+            }, current);
         }
 
         private void RemoveIngredient(IngredientRow row)
@@ -208,7 +221,7 @@ namespace Presentation.ViewModels
 
             var name = string.IsNullOrWhiteSpace(Name) ? "Meal" : Name;
             return new Meal(_existing?.Id ?? Guid.NewGuid(), name, _existing?.Description, _existing?.ImageUri ?? string.Empty,
-                Current.Select(x => new Ingredient(x.Consumable, x.Grams)), cookedWeight, portions);
+                Current.Select(x => x.ToIngredient()), cookedWeight, portions);
         }
 
         private async Task SaveAsync()

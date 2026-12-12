@@ -24,5 +24,7 @@ namespace ApplicationLibrary.Persistence.Consumables
         ConsumableKind Kind,
         string? Barcode,
         Nutrition? NutritionPer100g,
-        Serving? Serving = null);
+        Serving? Serving = null,
+        FoodKind FoodKind = FoodKind.Packaged,
+        decimal? PackageGrams = null);
 }

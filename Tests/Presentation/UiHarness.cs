@@ -134,9 +134,11 @@ namespace Tests.Presentation
     internal sealed class UnreachableLookup : IFoodLookupService
     {
         public string OnlineSourceName => "Fake DB";
+        public string? SourceName(global::Domain.Foods.FoodKind kind) => kind == global::Domain.Foods.FoodKind.Raw ? "Fake USDA" : "Fake DB";
         public Task<global::Domain.Foods.Food?> FindByBarcodeAsync(string barcode, CancellationToken cancellationToken = default) =>
             throw new HttpRequestException("offline");
-        public Task<IReadOnlyList<global::Domain.Foods.Food>> SearchOnlineAsync(string query, CancellationToken cancellationToken = default) =>
+        public Task<IReadOnlyList<global::Domain.Foods.Food>> SearchOnlineAsync(string query, global::Domain.Foods.FoodKind kind = default,
+            CancellationToken cancellationToken = default) =>
             throw new HttpRequestException("offline");
         public Task<global::Domain.Foods.Food> ImportAsync(global::Domain.Foods.Food food) => throw new HttpRequestException("offline");
     }
@@ -190,6 +192,8 @@ namespace Tests.Presentation
             services.AddSingleton<ProfileViewModel>();
             services.AddTransient<FoodSearchViewModel>();
             services.AddTransient<FoodEditorViewModel>();
+            services.AddTransient<AmountViewModel>();
+            services.AddSingleton<IFoodSourceSettings>(FoodSources);
             services.AddTransient<MealEditorViewModel>();
             services.AddTransient<LogExerciseViewModel>();
             services.AddTransient<PlannedExerciseEditorViewModel>();
@@ -208,12 +212,30 @@ namespace Tests.Presentation
         public FakeNavigation Navigation { get; } = new();
         public FakeThemes Themes { get; } = new();
         public FakeScanner Scanner { get; } = new();
+        public InMemoryFoodSourceSettings FoodSources { get; } = new();
         public IServiceProvider Services { get; }
 
         /// <summary>Today by the app's clock; use it instead of DateTime.Today.</summary>
         public DateTime Today => Backend.Clock.GetLocalNow().Date;
 
         public T Get<T>() where T : notnull => Services.GetRequiredService<T>();
+
+        /// <summary>The amount page on top of the stack.</summary>
+        public AmountViewModel AmountPage => Navigation.Top as AmountViewModel
+            ?? throw new AssertFailedException($"No amount page is open. Stack: {string.Join(", ", Navigation.Stack.Select(x => x.GetType().Name))}");
+
+        /// <summary>Answers the open amount page: a quantity, in grams unless another unit is named.</summary>
+        public async Task EnterAmountAsync(string quantity, string unit = "g")
+        {
+            var page = AmountPage;
+            page.SelectUnitCommand.Execute(page.Portions.Concat(page.Units).Single(x => x.Name == unit));
+            page.Quantity = quantity;
+            await page.AcceptCommand.RunAsync();
+            Assert.IsFalse(page.HasError, page.Error);
+        }
+
+        /// <summary>Leaves the open amount page without choosing.</summary>
+        public Task CancelAmountAsync() => AmountPage.BackCommand.RunAsync();
     }
 
     /// <summary>Base for UI tests: a fixed culture so formatted text is predictable.</summary>

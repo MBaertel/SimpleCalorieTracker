@@ -1,3 +1,4 @@
+using ApplicationLibrary.Foods;
 using Presentation.Navigation;
 using Presentation.Services;
 using Presentation.Theming;
@@ -56,13 +57,16 @@ namespace Presentation.ViewModels
         private readonly INavigationService _navigation;
         private readonly IHealthPlanService _healthPlan;
         private readonly TimeProvider _clock;
+        private readonly IFoodSourceSettings _foodSources;
         private bool _hasLoaded;
 
         public ProfileViewModel(IThemeService themes, IGoalService goals, IExercisePlanService plan,
             IDialogService dialogs, INavigationService navigation, IHealthPlanService healthPlan, IEventBus eventBus,
-            IUiDispatcher dispatcher, TimeProvider clock)
+            IUiDispatcher dispatcher, TimeProvider clock, IFoodSourceSettings foodSources)
         {
             _clock = clock;
+            _foodSources = foodSources;
+            EditUsdaKeyCommand = new AsyncRelayCommand(EditUsdaKeyAsync);
             _themes = themes;
             _goals = goals;
             _plan = plan;
@@ -94,6 +98,37 @@ namespace Presentation.ViewModels
         public bool HasPlan => Plan.Count > 0;
 
         public ICommand EditGoalCommand { get; }
+
+        // Food sources
+        public bool HasOwnUsdaKey => !string.IsNullOrWhiteSpace(_foodSources.UsdaApiKey);
+
+        public string UsdaKeyText => HasOwnUsdaKey
+            ? $"Your key ··{_foodSources.UsdaApiKey!.Trim()[^Math.Min(4, _foodSources.UsdaApiKey.Trim().Length)..]}"
+            : "Shared demo key · about 30 searches an hour";
+
+        public ICommand EditUsdaKeyCommand { get; }
+
+        private async Task EditUsdaKeyAsync()
+        {
+            if (HasOwnUsdaKey)
+            {
+                var choice = await _dialogs.ChooseAsync("USDA API key", "Enter a different key", "Use the shared demo key");
+                if (choice == null) return;
+                if (choice == "Use the shared demo key")
+                {
+                    _foodSources.UsdaApiKey = null;
+                    OnPropertiesChanged(nameof(HasOwnUsdaKey), nameof(UsdaKeyText));
+                    return;
+                }
+            }
+
+            var key = await _dialogs.PromptTextAsync("USDA API key",
+                "Raw ingredients come from USDA FoodData Central. Get a free key at fdc.nal.usda.gov/api-key-signup and paste it here.",
+                accept: "Save");
+            if (string.IsNullOrWhiteSpace(key)) return;
+            _foodSources.UsdaApiKey = key.Trim();
+            OnPropertiesChanged(nameof(HasOwnUsdaKey), nameof(UsdaKeyText));
+        }
         public ICommand SetUpPlanCommand { get; }
 
         // Health plan summary

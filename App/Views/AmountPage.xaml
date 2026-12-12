@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<views:ActivatingPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:App.Controls"
+             xmlns:views="clr-namespace:App.Views"
+             xmlns:vm="clr-namespace:Presentation.ViewModels;assembly=Presentation"
+             x:Class="App.Views.AmountPage"
+             x:DataType="vm:AmountViewModel"
+             NavigationPage.HasNavigationBar="False">
+
+    <ContentPage.Resources>
+        <!-- A unit to pick: "cup · 81 g". -->
+        <DataTemplate x:Key="UnitTemplate" x:DataType="vm:MeasureOption">
+            <controls:TapBorder HeightRequest="36" Padding="14,0" Margin="0,0,8,8" StrokeShape="RoundRectangle 18" StrokeThickness="1"
+                                Stroke="{DynamicResource LineBrush}" BackgroundColor="{DynamicResource Surface}"
+                                Command="{Binding SelectUnitCommand, Source={RelativeSource AncestorType={x:Type vm:AmountViewModel}}}"
+                                CommandParameter="{Binding}"
+                                SemanticProperties.Description="{Binding Label}">
+                <controls:TapBorder.Triggers>
+                    <DataTrigger TargetType="controls:TapBorder" Binding="{Binding IsSelected}" Value="True">
+                        <Setter Property="BackgroundColor" Value="{DynamicResource Ink}" />
+                    </DataTrigger>
+                </controls:TapBorder.Triggers>
+                <HorizontalStackLayout Spacing="6" VerticalOptions="Center">
+                    <Label Text="{Binding Name}" FontSize="13" FontFamily="InterSemiBold" VerticalOptions="Center" TextColor="{DynamicResource Ink}">
+                        <Label.Triggers>
+                            <DataTrigger TargetType="Label" Binding="{Binding IsSelected}" Value="True">
+                                <Setter Property="TextColor" Value="{DynamicResource Bg}" />
+                            </DataTrigger>
+                        </Label.Triggers>
+                    </Label>
+                    <Label Text="{Binding Detail}" FontSize="12" VerticalOptions="Center" TextColor="{DynamicResource Muted}" IsVisible="{Binding HasDetail}">
+                        <Label.Triggers>
+                            <DataTrigger TargetType="Label" Binding="{Binding IsSelected}" Value="True">
+                                <Setter Property="TextColor" Value="{DynamicResource Bg}" />
+                            </DataTrigger>
+                        </Label.Triggers>
+                    </Label>
+                </HorizontalStackLayout>
+            </controls:TapBorder>
+        </DataTemplate>
+    </ContentPage.Resources>
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20,20,20,32" Spacing="16">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                <controls:IconButton Icon="{x:Static controls:Icons.ChevronLeft}" Command="{Binding BackCommand}"
+                                     SemanticProperties.Description="Back" />
+                <VerticalStackLayout Grid.Column="1" Spacing="1" VerticalOptions="Center">
+                    <Label Text="{Binding Title}" Style="{StaticResource Title3}" LineBreakMode="WordWrap" />
+                    <Label Text="{Binding Subtitle}" Style="{StaticResource Footnote}" />
+                </VerticalStackLayout>
+            </Grid>
+
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="14">
+                    <VerticalStackLayout Spacing="6">
+                        <Label Text="How much?" Style="{StaticResource FieldLabel}" />
+                        <Border Style="{StaticResource Field}">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                <Entry Text="{Binding Quantity}" Placeholder="e.g. 1, 0.5 or 1/2" Keyboard="Text" VerticalOptions="Center"
+                                       ReturnType="Done" ReturnCommand="{Binding AcceptCommand}" SemanticProperties.Description="Amount" />
+                                <Label Grid.Column="1" Text="{Binding UnitText}" Style="{StaticResource FieldUnit}" />
+                            </Grid>
+                        </Border>
+                    </VerticalStackLayout>
+
+                    <VerticalStackLayout Spacing="8" IsVisible="{Binding HasPortions}">
+                        <Label Text="Portions" Style="{StaticResource FieldLabel}" />
+                        <FlexLayout Wrap="Wrap" BindableLayout.ItemsSource="{Binding Portions}" BindableLayout.ItemTemplate="{StaticResource UnitTemplate}" />
+                    </VerticalStackLayout>
+
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="Units" Style="{StaticResource FieldLabel}" />
+                        <FlexLayout Wrap="Wrap" BindableLayout.ItemsSource="{Binding Units}" BindableLayout.ItemTemplate="{StaticResource UnitTemplate}" />
+                        <Label Text="{Binding VolumeHint}" Style="{StaticResource Footnote}" IsVisible="{Binding HasVolumeHint}" />
+                    </VerticalStackLayout>
+
+                    <Label Text="{Binding PreviewText}" Style="{StaticResource BodyMedium}" TextColor="{DynamicResource Accent}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Label Text="{Binding Error}" Style="{StaticResource ErrorText}" IsVisible="{Binding HasError}" />
+            <Button Text="{Binding AcceptText}" Style="{StaticResource WideButton}" Command="{Binding AcceptCommand}" />
+        </VerticalStackLayout>
+    </ScrollView>
+</views:ActivatingPage>

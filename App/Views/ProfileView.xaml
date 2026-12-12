@@ -100,6 +100,25 @@
             </Border>
 
             <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="Food sources" Style="{StaticResource SectionTitle}" />
+                    <Label Text="Packaged foods come from Open Food Facts, raw ingredients from USDA FoodData Central."
+                           Style="{StaticResource Caption}" />
+                    <controls:TapBorder StrokeThickness="0" BackgroundColor="Transparent" Padding="0,6"
+                                        Command="{Binding EditUsdaKeyCommand}" SemanticProperties.Description="USDA API key">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                            <VerticalStackLayout Spacing="1">
+                                <Label Text="USDA API key" Style="{StaticResource BodyMedium}" />
+                                <Label Text="{Binding UsdaKeyText}" Style="{StaticResource Footnote}" />
+                            </VerticalStackLayout>
+                            <controls:IconView Grid.Column="1" Data="{x:Static controls:Icons.ChevronRight}" Color="{DynamicResource Muted}"
+                                               WidthRequest="18" HeightRequest="18" VerticalOptions="Center" />
+                        </Grid>
+                    </controls:TapBorder>
+                </VerticalStackLayout>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
                 <VerticalStackLayout Spacing="12">
                     <Label Text="Appearance" Style="{StaticResource SectionTitle}" />
                     <controls:SegmentedControl Items="{Binding AppearanceOptions}" SelectedIndex="{Binding AppearanceIndex}" />

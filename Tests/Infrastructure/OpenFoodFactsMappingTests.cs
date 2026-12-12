@@ -47,6 +47,23 @@ namespace Tests.Infrastructure
         }
 
         [TestMethod]
+        public void The_package_size_is_read_in_grams()
+        {
+            const string nutriments = "\"nutriments\":{\"energy-kcal_100g\":50}";
+            decimal? Package(string fields) => Product($$"""{"product_name":"Kefir",{{fields}}{{nutriments}}}""").ToDomain().PackageGrams;
+
+            Assert.AreEqual(500m, Package("\"product_quantity\":500,\"product_quantity_unit\":\"g\","));
+            Assert.AreEqual(330m, Package("\"product_quantity\":\"330\",\"product_quantity_unit\":\"ml\","));
+            Assert.AreEqual(1500m, Package("\"product_quantity\":1.5,\"product_quantity_unit\":\"kg\","));
+            Assert.AreEqual(250m, Package("\"product_quantity\":25,\"product_quantity_unit\":\"cl\","));
+            Assert.AreEqual(400m, Package("\"product_quantity\":400,"));
+            Assert.IsNull(Package("\"product_quantity\":6,\"product_quantity_unit\":\"pieces\","));
+            Assert.IsNull(Package("\"product_quantity\":0,"));
+            Assert.IsNull(Package(""));
+            Assert.AreEqual(global::Domain.Foods.FoodKind.Packaged, Product($$"""{"product_name":"Kefir",{{nutriments}}}""").ToDomain().Kind);
+        }
+
+        [TestMethod]
         public void Description_prefers_a_distinct_generic_name_then_the_brand()
         {
             const string nutriments = "\"nutriments\":{\"energy-kcal_100g\":50}";

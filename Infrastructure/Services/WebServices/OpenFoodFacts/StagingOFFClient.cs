@@ -14,7 +14,7 @@ namespace Infrastructure.Services.WebServices.OpenFoodFacts
         private static readonly string _baseUrl = "https://world.openfoodfacts.net";
         private static readonly string _productEndpoint = "/api/v2/product";
         private static readonly string _searchEndpoint = "/cgi/search.pl";
-        private static readonly string _fields = "code,product_name,generic_name,brands,image_thumb_url,serving_size,serving_quantity,nutriments";
+        private static readonly string _fields = "code,product_name,generic_name,brands,image_thumb_url,serving_size,serving_quantity,product_quantity,product_quantity_unit,nutriments";
 
         public StagingOFFClient(HttpClient httpClient)
         {

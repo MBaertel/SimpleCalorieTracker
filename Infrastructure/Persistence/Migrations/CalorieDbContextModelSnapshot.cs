@@ -190,7 +190,15 @@ namespace Infrastructure.Persistence.Migrations
                     b.Property<decimal?>("CookedWeightGrams")
                         .HasColumnType("TEXT");
 
+                    b.Property<decimal?>("DensityGramsPerMl")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Description")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("FoodKind")
+                        .IsRequired()
+                        .HasMaxLength(20)
                         .HasColumnType("TEXT");
 
                     b.Property<string>("ImageUri")
@@ -203,8 +211,14 @@ namespace Infrastructure.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("TEXT");
 
+                    b.Property<decimal?>("PackageGrams")
+                        .HasColumnType("TEXT");
+
                     b.Property<int?>("Portions")
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("PortionsJson")
+                        .HasColumnType("TEXT");
 
                     b.Property<decimal?>("ServingGrams")
                         .HasColumnType("TEXT");
@@ -212,11 +226,17 @@ namespace Infrastructure.Persistence.Migrations
                     b.Property<string>("ServingLabel")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("SourceId")
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
                     b.HasKey("Id");
 
                     b.HasIndex("Barcode");
 
                     b.HasIndex("ConsumableType");
+
+                    b.HasIndex("SourceId");
 
                     b.ToTable("Consumables", (string)null);
                 });
@@ -1394,6 +1414,16 @@ namespace Infrastructure.Persistence.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<Guid>("MealId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal?>("Quantity")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Unit")
+                        .HasMaxLength(100)
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");

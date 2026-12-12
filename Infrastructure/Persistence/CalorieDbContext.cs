@@ -1,3 +1,4 @@
+using Domain.Foods;
 using Domain.Health;
 using Domain.Tracking;
 using Domain.Types;
@@ -60,8 +61,13 @@ namespace Infrastructure.Persistence
                     .HasConversion<string>()
                     .IsRequired();
                 e.Ignore(x => x.Serving);
+                e.Property(x => x.FoodKind)
+                    .HasConversion<string>()
+                    .HasMaxLength(20);
+                e.Property(x => x.SourceId).HasMaxLength(100);
                 e.HasIndex(x => x.ConsumableType);
                 e.HasIndex(x => x.Barcode);
+                e.HasIndex(x => x.SourceId);
             });
         }
 
@@ -90,6 +96,7 @@ namespace Infrastructure.Persistence
                 entity.HasKey(x => x.Id);
                 entity.Property(x => x.Grams)
                     .IsRequired();
+                entity.Property(x => x.Unit).HasMaxLength(100);
                 entity.HasOne<ConsumableEntity>()
                     .WithMany(x => x.IngredientEntities)
                     .HasForeignKey(x => x.MealId)
