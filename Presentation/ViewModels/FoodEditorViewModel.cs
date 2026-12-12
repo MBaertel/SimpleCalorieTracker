@@ -8,7 +8,10 @@ using System.Windows.Input;
 
 namespace Presentation.ViewModels
 {
-    /// <summary>Create or edit a food from its nutrition label (values per 100 g).</summary>
+    /// <summary>
+    /// Create or edit a food from its nutrition label (values per 100 g): a packaged product (barcode, package size)
+    /// or a raw ingredient. Both can say what a cup weighs, so amounts can be given by volume.
+    /// </summary>
     public sealed class FoodEditorViewModel : ViewModelBase
     {
         private readonly IConsumableRepository _consumables;
@@ -21,6 +24,8 @@ namespace Presentation.ViewModels
         private string _servingLabel = string.Empty, _servingGrams = string.Empty;
         private string _calories = string.Empty, _protein = string.Empty, _carbs = string.Empty, _fat = string.Empty;
         private string _sugar = string.Empty, _fiber = string.Empty, _salt = string.Empty;
+        private string _packageGrams = string.Empty, _cupGrams = string.Empty;
+        private int _kindIndex;
         private string? _error;
 
         public FoodEditorViewModel(IConsumableRepository consumables, IDialogService dialogs, INavigationService navigation)
@@ -41,6 +46,29 @@ namespace Presentation.ViewModels
         public string Barcode { get => _barcode; set => SetProperty(ref _barcode, value); }
         public string ServingLabel { get => _servingLabel; set => SetProperty(ref _servingLabel, value); }
         public string ServingGrams { get => _servingGrams; set => SetProperty(ref _servingGrams, value); }
+
+        public IList<string> Kinds { get; } = new[] { "Packaged food", "Raw ingredient" };
+
+        public int KindIndex
+        {
+            get => _kindIndex;
+            set
+            {
+                if (SetProperty(ref _kindIndex, Math.Clamp(value, 0, 1))) OnPropertiesChanged(nameof(IsPackaged), nameof(KindHint));
+            }
+        }
+
+        public bool IsPackaged => KindIndex == (int)FoodKind.Packaged;
+
+        public string KindHint => IsPackaged
+            ? "A product with a label. With the package size you can log part of a package (½, ⅓…)."
+            : "A basic ingredient such as flour, an egg or milk.";
+
+        /// <summary>Net weight of the package in grams (optional).</summary>
+        public string PackageGrams { get => _packageGrams; set => SetProperty(ref _packageGrams, value); }
+
+        /// <summary>What one cup (236.6 ml) weighs, in grams: gives the density for cups, spoons and ml (optional).</summary>
+        public string CupGrams { get => _cupGrams; set => SetProperty(ref _cupGrams, value); }
         public string Calories { get => _calories; set => SetProperty(ref _calories, value); }
         public string Protein { get => _protein; set => SetProperty(ref _protein, value); }
         public string Carbs { get => _carbs; set => SetProperty(ref _carbs, value); }
@@ -65,6 +93,13 @@ namespace Presentation.ViewModels
             ? $"Also has data for {micros.Values.Count} micronutrient{(micros.Values.Count == 1 ? "" : "s")}, kept as is."
             : string.Empty;
 
+        /// <summary>Household measures from the USDA database, kept as they are.</summary>
+        public string PortionsNote => _existing is { Portions.Count: > 0 } food
+            ? "Also measured as: " + string.Join(", ", food.Portions.Select(x => $"{x.Label} ({Format.Smart(x.Grams)} g)")) + "."
+            : string.Empty;
+
+        public bool HasPortionsNote => PortionsNote.Length > 0;
+
         public ICommand SaveCommand { get; }
         public ICommand DeleteCommand { get; }
 
@@ -74,6 +109,7 @@ namespace Presentation.ViewModels
             _existing = null;
             _onSaved = onSaved;
             Barcode = barcode ?? string.Empty;
+            KindIndex = (int)FoodKind.Packaged;
             Refresh();
         }
 
@@ -87,6 +123,9 @@ namespace Presentation.ViewModels
             Barcode = food.Barcode ?? string.Empty;
             ServingLabel = food.Serving?.Label ?? string.Empty;
             ServingGrams = Format.Input(food.Serving?.Grams);
+            KindIndex = (int)food.Kind;
+            PackageGrams = Format.Input(food.PackageGrams);
+            CupGrams = food.DensityGramsPerMl is { } density ? Format.Input(Math.Round(density * CupMilliliters, 1)) : string.Empty;
             Calories = Format.Input(n.Calories);
             Protein = Format.Input(n.Protein);
             Carbs = Format.Input(n.Carbs);
@@ -100,7 +139,7 @@ namespace Presentation.ViewModels
         private void Refresh()
         {
             Error = null;
-            OnPropertiesChanged(nameof(Title), nameof(IsExisting), nameof(MicronutrientNote));
+            OnPropertiesChanged(nameof(Title), nameof(IsExisting), nameof(MicronutrientNote), nameof(PortionsNote), nameof(HasPortionsNote));
             ((AsyncRelayCommand)DeleteCommand).RaiseCanExecuteChanged();
         }
 
@@ -147,6 +186,23 @@ namespace Presentation.ViewModels
                 serving = new Serving(string.IsNullOrWhiteSpace(ServingLabel) ? "serving" : ServingLabel.Trim(), grams);
             }
 
+            decimal? package = null;
+            if (IsPackaged && !string.IsNullOrWhiteSpace(PackageGrams))
+            {
+                if (Parse.PositiveDecimal(PackageGrams) is not { } grams) return Fail("The package must weigh more than 0 g.");
+                package = grams;
+            }
+
+            decimal? density = null;
+            if (!string.IsNullOrWhiteSpace(CupGrams))
+            {
+                if (Parse.PositiveDecimal(CupGrams) is not { } grams || grams > 1000) return Fail("A cup should weigh between 1 and 1000 g.");
+                // Keep the stored density when the rounded cup weight wasn't changed.
+                density = _existing?.DensityGramsPerMl is { } kept && Math.Round(kept * CupMilliliters, 1) == grams
+                    ? kept
+                    : Math.Round(grams / CupMilliliters, 6);
+            }
+
             var micronutrients = _existing?.NutritionPer100g.Micronutrients ?? MicronutrientAmounts.Empty;
             var nutrition = new Nutrition(calories.Value, protein.Value, carbs.Value, fat.Value, sugar.Value, salt.Value, fiber.Value, micronutrients);
 
@@ -158,8 +214,17 @@ namespace Presentation.ViewModels
                 _existing?.ImageUri ?? string.Empty,
                 nutrition,
                 Barcode,
-                serving);
+                serving,
+                (FoodKind)KindIndex)
+            {
+                PackageGrams = package,
+                DensityGramsPerMl = density,
+                Portions = _existing?.Portions.ToList() ?? new(),
+                SourceId = _existing?.SourceId,
+            };
         }
+
+        private static decimal CupMilliliters => Measures.Volumes.Single(x => x.Name == "cup").Milliliters;
 
         private Food? Fail(string message)
         {

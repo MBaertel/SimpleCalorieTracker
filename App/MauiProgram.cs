@@ -22,6 +22,7 @@ using Infrastructure.Persistence;
 using Infrastructure.Services.Queries.EF;
 using Infrastructure.Services.Repositories.EF;
 using Infrastructure.Services.WebServices.OpenFoodFacts;
+using Infrastructure.Services.WebServices.Usda;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -89,7 +90,12 @@ namespace App
             // One clock for services and view models, so they agree on what "today" is.
             services.AddSingleton(TimeProvider.System);
 
-            services.AddHttpClient<IOnlineFoodDatabase, StagingOFFClient>();
+            // Online food sources: packaged products and raw ingredients.
+            services.AddSingleton<IFoodSourceSettings>(x => new PreferencesFoodSourceSettings(Preferences.Default));
+            services.AddHttpClient<StagingOFFClient>();
+            services.AddHttpClient<UsdaFoodDataClient>();
+            services.AddTransient<IOnlineFoodDatabase>(x => x.GetRequiredService<StagingOFFClient>());
+            services.AddTransient<IOnlineFoodDatabase>(x => x.GetRequiredService<UsdaFoodDataClient>());
 
             // Write side
             services.AddScoped<IConsumableRepository, EFConsumableRepository>();
@@ -170,6 +176,7 @@ namespace App
             // Pushed pages start fresh each time.
             services.AddPage<FoodSearchPage, FoodSearchViewModel>();
             services.AddPage<FoodEditorPage, FoodEditorViewModel>();
+            services.AddPage<AmountPage, AmountViewModel>();
             services.AddPage<MealEditorPage, MealEditorViewModel>();
             services.AddPage<LogExercisePage, LogExerciseViewModel>();
             services.AddPage<PlannedExercisePage, PlannedExerciseEditorViewModel>();

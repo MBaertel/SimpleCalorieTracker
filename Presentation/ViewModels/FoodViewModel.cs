@@ -186,11 +186,12 @@ namespace Presentation.ViewModels
         private Task OpenDraftAsync() =>
             _navigation.PushAsync<MealEditorViewModel>(vm => vm.StartNew());
 
-        private async Task ScanIngredientAsync()
-        {
-            if (await _foodActions.ScanIngredientAsync() is { } ingredient)
-                _draft.Add(ingredient.Consumable, ingredient.Grams);
-        }
+        private Task ScanIngredientAsync() =>
+            _foodActions.ScanIngredientAsync(ingredient =>
+            {
+                _draft.Add(ingredient);
+                return Task.CompletedTask;
+            });
 
         private async Task OpenMealAsync(ConsumableItem item)
         {

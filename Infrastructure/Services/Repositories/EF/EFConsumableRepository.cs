@@ -1,4 +1,4 @@
-﻿using ApplicationLibrary.Persistence.Consumables;
+using ApplicationLibrary.Persistence.Consumables;
 using Domain.Foods;
 using Infrastructure.Persistence;
 using Infrastructure.Persistence.Entities;
@@ -142,12 +142,7 @@ namespace Infrastructure.Services.Repositories.EF
             return entity;
         }
 
-        private static void ApplyFood(ConsumableEntity entity, Food food)
-        {
-            entity.Barcode = food.Barcode;
-            entity.ServingLabel = food.Serving?.Label;
-            entity.ServingGrams = food.Serving?.Grams;
-        }
+        private static void ApplyFood(ConsumableEntity entity, Food food) => entity.CopyFoodDetails(food);
 
         private async Task<List<IngredientEntity>> CreateIngredients(Meal meal)
         {
@@ -166,6 +161,9 @@ namespace Infrastructure.Services.Repositories.EF
                     MealId = meal.Id,
                     ConsumableId = ingredient.Consumable.Id,
                     Grams = ingredient.Grams,
+                    Position = result.Count,
+                    Quantity = ingredient.Amount?.Quantity,
+                    Unit = ingredient.Amount?.Unit,
                 });
             }
             return result;

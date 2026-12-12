@@ -1,4 +1,4 @@
-﻿using Domain.Types;
+using Domain.Types;
 
 namespace Domain.Foods
 {
@@ -64,5 +64,17 @@ namespace Domain.Foods
         }
 
         public override decimal? DefaultAmountGrams => PortionGrams ?? (TotalWeightGrams > 0 ? TotalWeightGrams : null);
+
+        public override IReadOnlyList<Measure> Measures
+        {
+            get
+            {
+                var result = new List<Measure>();
+                if (PortionGrams is { } portion) result.Add(new Measure(Foods.Measures.PortionName, portion, MeasureKind.Count));
+                if (TotalWeightGrams > 0) result.Add(new Measure(Foods.Measures.WholeRecipeName, TotalWeightGrams, MeasureKind.Count));
+                result.AddRange(Foods.Measures.Weights);
+                return result;
+            }
+        }
     }
 }

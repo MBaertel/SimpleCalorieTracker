@@ -27,21 +27,47 @@ namespace Tests.Application
 
     internal sealed class FakeOnlineDatabase : IOnlineFoodDatabase
     {
+        public FakeOnlineDatabase(FoodKind kind = FoodKind.Packaged, string name = "Fake DB")
+        {
+            Kind = kind;
+            Name = name;
+        }
+
+        /// <summary>Products by barcode (or any key for raw foods).</summary>
         public Dictionary<string, Food> Products { get; } = new();
+        /// <summary>Household measures that only the details have (added on import, like USDA's).</summary>
+        public Dictionary<string, List<Serving>> Details { get; } = new();
         public int BarcodeLookups { get; private set; }
-        public string Name => "Fake DB";
+        public int Completions { get; private set; }
+        public string Name { get; }
+        public FoodKind Kind { get; }
 
         public Task<Food?> GetByBarcode(string barcode, CancellationToken cancellationToken = default)
         {
             BarcodeLookups++;
-            // A fresh instance each time, like a real API.
-            return Task.FromResult(Products.TryGetValue(barcode, out var food)
-                ? new Food(Guid.NewGuid(), food.Name, food.Description, food.ImageUri, food.NutritionPer100g, food.Barcode, food.Serving)
-                : null);
+            return Task.FromResult(Kind == FoodKind.Packaged && Products.TryGetValue(barcode, out var food) ? Copy(food) : null);
         }
 
         public Task<IReadOnlyList<Food>> Search(string query, int maxResults = 20, CancellationToken cancellationToken = default) =>
-            Task.FromResult<IReadOnlyList<Food>>(Products.Values.Where(x => x.Name.Contains(query, StringComparison.OrdinalIgnoreCase)).ToList());
+            Task.FromResult<IReadOnlyList<Food>>(Products.Values.Where(x => x.Name.Contains(query, StringComparison.OrdinalIgnoreCase)).Select(Copy).ToList());
+
+        public Task<Food> CompleteAsync(Food food, CancellationToken cancellationToken = default)
+        {
+            Completions++;
+            if (food.SourceId != null && Details.TryGetValue(food.SourceId, out var portions))
+                foreach (var portion in portions) food.AddHouseholdMeasure(1, portion.Label, portion.Grams);
+            return Task.FromResult(food);
+        }
+
+        /// <summary>A fresh instance each time, like a real API.</summary>
+        private static Food Copy(Food food) =>
+            new(Guid.NewGuid(), food.Name, food.Description, food.ImageUri, food.NutritionPer100g, food.Barcode, food.Serving, food.Kind)
+            {
+                PackageGrams = food.PackageGrams,
+                DensityGramsPerMl = food.DensityGramsPerMl,
+                Portions = food.Portions.ToList(),
+                SourceId = food.SourceId,
+            };
     }
 
     /// <summary>The application services wired to a fresh in-memory SQLite database.</summary>
@@ -65,7 +91,8 @@ namespace Tests.Application
             Summaries = new DailySummaryService(TrackingQueries, Goals);
             Plan = new ExercisePlanService(new EFExercisePlanRepository(Db), new EFExercisePlanQueries(Db), TrackingQueries, Tracking, Clock);
             Online = new FakeOnlineDatabase();
-            Lookup = new FoodLookupService(Consumables, ConsumableQueries, Online);
+            RawOnline = new FakeOnlineDatabase(FoodKind.Raw, "Fake USDA");
+            Lookup = new FoodLookupService(Consumables, ConsumableQueries, new IOnlineFoodDatabase[] { Online, RawOnline });
             Supplements = new EFSupplementRepository(Db);
             SupplementQueries = new EFSupplementQueries(Db);
             Library = new ExerciseLibraryService(new EFExerciseLibraryRepository(Db), new EFExerciseLibraryQueries(Db));
@@ -87,6 +114,8 @@ namespace Tests.Application
         public DailySummaryService Summaries { get; }
         public ExercisePlanService Plan { get; }
         public FakeOnlineDatabase Online { get; }
+        /// <summary>The raw-ingredient source (like USDA).</summary>
+        public FakeOnlineDatabase RawOnline { get; }
         public FoodLookupService Lookup { get; }
         public EFSupplementRepository Supplements { get; }
         public EFSupplementQueries SupplementQueries { get; }

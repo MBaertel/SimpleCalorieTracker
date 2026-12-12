@@ -38,7 +38,7 @@
                                            WidthRequest="20" HeightRequest="20" VerticalOptions="Center" />
                         <Entry x:Name="SearchEntry" Grid.Column="1"
                                Text="{Binding Query}"
-                               Placeholder="Search foods and meals"
+                               Placeholder="Search foods, ingredients and meals"
                                ReturnType="Search"
                                ClearButtonVisibility="WhileEditing"
                                VerticalOptions="Center"
@@ -94,38 +94,44 @@
                 </Border>
             </VerticalStackLayout>
 
-            <!-- Online database; picking a result saves it on the device. -->
-            <VerticalStackLayout Spacing="8">
-                <Label Text="{Binding OnlineHeader}" Style="{StaticResource Overline}" />
-                <Border Style="{StaticResource ListCard}">
-                    <VerticalStackLayout>
-                        <Label Text="{Binding OnlineStatus}" Style="{StaticResource Caption}" Padding="0,12"
-                               IsVisible="{Binding HasOnlineStatus}" />
-                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding OnlineResults}">
-                            <BindableLayout.ItemTemplate>
-                                <DataTemplate x:DataType="vm:ConsumableItem">
-                                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12" Padding="0,10">
-                                        <VerticalStackLayout Spacing="3" VerticalOptions="Center">
-                                            <Label Text="{Binding Name}" Style="{StaticResource BodyStrong}" />
-                                            <Label Text="{Binding Subtitle}" Style="{StaticResource Footnote}" LineBreakMode="TailTruncation" />
-                                        </VerticalStackLayout>
-                                        <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
-                                            <Label Text="{Binding CaloriesText}" Style="{StaticResource Number}" HorizontalOptions="End" />
-                                            <Label Text="{Binding CaloriesUnit}" Style="{StaticResource Micro}" HorizontalOptions="End" />
-                                        </VerticalStackLayout>
-                                        <controls:IconButton Grid.Column="2" Style="{StaticResource SoftIconButton}"
-                                                             Icon="{x:Static controls:Icons.Plus}"
-                                                             Command="{Binding AddOnlineCommand, Source={RelativeSource AncestorType={x:Type vm:FoodSearchViewModel}}}"
-                                                             CommandParameter="{Binding}"
-                                                             SemanticProperties.Description="{Binding Name, StringFormat='Add {0}'}" />
-                                        <BoxView Grid.ColumnSpan="3" Style="{StaticResource Divider}" VerticalOptions="End"
-                                                 Margin="0,0,0,-10" IsVisible="{Binding ShowDivider}" />
-                                    </Grid>
-                                </DataTemplate>
-                            </BindableLayout.ItemTemplate>
+            <!-- Online databases (raw ingredients, packaged foods); picking a result saves it on the device. -->
+            <VerticalStackLayout Spacing="16" BindableLayout.ItemsSource="{Binding OnlineSections}">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="vm:OnlineSection">
+                        <VerticalStackLayout Spacing="8">
+                            <Label Text="{Binding Header}" Style="{StaticResource Overline}" />
+                            <Border Style="{StaticResource ListCard}">
+                                <VerticalStackLayout>
+                                    <Label Text="{Binding Status}" Style="{StaticResource Caption}" Padding="0,12"
+                                           IsVisible="{Binding HasStatus}" />
+                                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding Results}">
+                                        <BindableLayout.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:ConsumableItem">
+                                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12" Padding="0,10">
+                                                    <VerticalStackLayout Spacing="3" VerticalOptions="Center">
+                                                        <Label Text="{Binding Name}" Style="{StaticResource BodyStrong}" />
+                                                        <Label Text="{Binding Subtitle}" Style="{StaticResource Footnote}" LineBreakMode="TailTruncation" />
+                                                    </VerticalStackLayout>
+                                                    <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
+                                                        <Label Text="{Binding CaloriesText}" Style="{StaticResource Number}" HorizontalOptions="End" />
+                                                        <Label Text="{Binding CaloriesUnit}" Style="{StaticResource Micro}" HorizontalOptions="End" />
+                                                    </VerticalStackLayout>
+                                                    <controls:IconButton Grid.Column="2" Style="{StaticResource SoftIconButton}"
+                                                                         Icon="{x:Static controls:Icons.Plus}"
+                                                                         Command="{Binding AddOnlineCommand, Source={RelativeSource AncestorType={x:Type vm:FoodSearchViewModel}}}"
+                                                                         CommandParameter="{Binding}"
+                                                                         SemanticProperties.Description="{Binding Name, StringFormat='Add {0}'}" />
+                                                    <BoxView Grid.ColumnSpan="3" Style="{StaticResource Divider}" VerticalOptions="End"
+                                                             Margin="0,0,0,-10" IsVisible="{Binding ShowDivider}" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </BindableLayout.ItemTemplate>
+                                    </VerticalStackLayout>
+                                </VerticalStackLayout>
+                            </Border>
                         </VerticalStackLayout>
-                    </VerticalStackLayout>
-                </Border>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
             </VerticalStackLayout>
 
             <!-- Fallback actions -->

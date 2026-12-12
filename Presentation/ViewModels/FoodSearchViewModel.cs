@@ -10,9 +10,42 @@ using System.Windows.Input;
 
 namespace Presentation.ViewModels
 {
+    /// <summary>Results from one online source: raw ingredients (USDA) or packaged foods (Open Food Facts).</summary>
+    public sealed class OnlineSection : ViewModelBase
+    {
+        private string _status = string.Empty;
+
+        public OnlineSection(FoodKind kind, string sourceName)
+        {
+            Kind = kind;
+            SourceName = sourceName;
+        }
+
+        public FoodKind Kind { get; }
+        public string SourceName { get; }
+        public string Header => Kind == FoodKind.Raw ? $"Raw ingredients · {SourceName}" : $"Packaged foods · {SourceName}";
+
+        public ObservableCollection<ConsumableItem> Results { get; } = new();
+        public bool HasResults => Results.Count > 0;
+        public string Status { get => _status; set { if (SetProperty(ref _status, value)) OnPropertyChanged(nameof(HasStatus)); } }
+        public bool HasStatus => !string.IsNullOrEmpty(Status);
+
+        internal Dictionary<Guid, Food> Foods { get; } = new();
+        internal CancellationTokenSource? Search { get; set; }
+
+        internal void Show(IReadOnlyList<Food> foods, string status)
+        {
+            Foods.Clear();
+            foreach (var food in foods) Foods[food.Id] = food;
+            Results.Replace(foods.Select((x, i) => ConsumableItemFactory.FromOnline(x, i < foods.Count - 1)));
+            Status = status;
+            OnPropertyChanged(nameof(HasResults));
+        }
+    }
+
     /// <summary>
-    /// Search saved foods and meals, plus the online database. Either logs the chosen item (default)
-    /// or hands it to a meal being built (<see cref="PickIngredient"/>).
+    /// Search saved foods and meals, plus the online databases (raw ingredients and packaged foods). Either logs the
+    /// chosen item (default) or hands it to a meal being built (<see cref="PickIngredient"/>); both ask how much first.
     /// </summary>
     public sealed class FoodSearchViewModel : ViewModelBase, IActivatable
     {
@@ -27,15 +60,12 @@ namespace Presentation.ViewModels
         private readonly FoodActions _foodActions;
         private readonly INavigationService _navigation;
         private readonly TimeProvider _clock;
-        private readonly Dictionary<Guid, Food> _onlineFoods = new();
 
         private string _query = string.Empty;
         private int _filterIndex;
         private CancellationTokenSource? _localDebounce;
-        private CancellationTokenSource? _onlineSearch;
-        private Func<Consumable, decimal, Task>? _pickIngredient;
+        private Func<DraftIngredient, Task>? _pickIngredient;
         private Guid? _excludeId;
-        private string _onlineStatus = string.Empty;
 
         public FoodSearchViewModel(
             IConsumableQueries queries,
@@ -57,14 +87,13 @@ namespace Presentation.ViewModels
             AddOnlineCommand = new AsyncRelayCommand(x => AddOnlineAsync((ConsumableItem)x!));
             ScanCommand = new AsyncRelayCommand(ScanAsync);
             CreateFoodCommand = new AsyncRelayCommand(CreateFoodAsync);
-            OnlineStatus = OnlineHint;
+            ArrangeSections();
         }
 
         private bool IsPicking => _pickIngredient != null;
 
         public string Title => IsPicking ? "Add ingredient" : "Add to today";
-        public string DateText => IsPicking ? "Pick a food or meal, then enter its weight" : Format.LongDate(_clock.Today());
-        public string OnlineHeader => _lookup.OnlineSourceName;
+        public string DateText => IsPicking ? "Pick a food or meal, then say how much" : Format.LongDate(_clock.Today());
 
         public IList<string> Filters { get; } = new[] { "All", "My foods", "Meals" };
 
@@ -75,7 +104,7 @@ namespace Presentation.ViewModels
             {
                 if (!SetProperty(ref _query, value ?? string.Empty)) return;
                 _ = SearchLocalDebouncedAsync();
-                _ = SearchOnlineAsync();
+                SearchOnline();
             }
         }
 
@@ -86,7 +115,7 @@ namespace Presentation.ViewModels
             {
                 if (!SetProperty(ref _filterIndex, value)) return;
                 _ = SearchLocalAsync();
-                _ = SearchOnlineAsync();
+                SearchOnline();
             }
         }
 
@@ -96,10 +125,8 @@ namespace Presentation.ViewModels
             ? "No foods or meals saved yet."
             : $"Nothing on this device matches “{Query.Trim()}”.";
 
-        public ObservableCollection<ConsumableItem> OnlineResults { get; } = new();
-        public bool HasOnlineResults => OnlineResults.Count > 0;
-        public string OnlineStatus { get => _onlineStatus; private set { if (SetProperty(ref _onlineStatus, value)) OnPropertyChanged(nameof(HasOnlineStatus)); } }
-        public bool HasOnlineStatus => !string.IsNullOrEmpty(OnlineStatus);
+        /// <summary>One section per online source; raw ingredients first while building a meal, packaged foods first otherwise.</summary>
+        public ObservableCollection<OnlineSection> OnlineSections { get; } = new();
 
         public ICommand BackCommand { get; }
         public ICommand AddCommand { get; }
@@ -107,13 +134,25 @@ namespace Presentation.ViewModels
         public ICommand ScanCommand { get; }
         public ICommand CreateFoodCommand { get; }
 
-        private string OnlineHint => $"Type at least {MinimumOnlineQuery} letters to search {_lookup.OnlineSourceName}.";
+        public OnlineSection? Section(FoodKind kind) => OnlineSections.FirstOrDefault(x => x.Kind == kind);
 
-        /// <summary>Switches to picking an ingredient: chosen items are passed on with their weight instead of being logged.</summary>
-        public void PickIngredient(Func<Consumable, decimal, Task> onPicked, Guid? excludeId = null)
+        private string Hint(OnlineSection section) => $"Type at least {MinimumOnlineQuery} letters to search {section.SourceName}.";
+
+        private void ArrangeSections()
+        {
+            var order = IsPicking ? new[] { FoodKind.Raw, FoodKind.Packaged } : new[] { FoodKind.Packaged, FoodKind.Raw };
+            OnlineSections.Replace(order
+                .Select(kind => _lookup.SourceName(kind) is { } name ? new OnlineSection(kind, name) : null)
+                .OfType<OnlineSection>());
+            foreach (var section in OnlineSections) section.Status = Hint(section);
+        }
+
+        /// <summary>Switches to picking an ingredient: chosen items are passed on with their amount instead of being logged.</summary>
+        public void PickIngredient(Func<DraftIngredient, Task> onPicked, Guid? excludeId = null)
         {
             _pickIngredient = onPicked;
             _excludeId = excludeId;
+            ArrangeSections();
             OnPropertiesChanged(nameof(Title), nameof(DateText));
         }
 
@@ -161,95 +200,98 @@ namespace Presentation.ViewModels
             OnPropertiesChanged(nameof(HasResults), nameof(EmptyText));
         }
 
-        private async Task SearchOnlineAsync()
+        private void SearchOnline()
         {
-            _onlineSearch?.Cancel();
+            foreach (var section in OnlineSections) _ = SearchOnlineAsync(section);
+        }
+
+        private async Task SearchOnlineAsync(OnlineSection section)
+        {
+            section.Search?.Cancel();
             var query = Query.Trim();
 
             if (query.Length < MinimumOnlineQuery || FilterIndex == MealsFilter)
             {
-                ShowOnline(Array.Empty<Food>(), FilterIndex == MealsFilter ? "Meals are only on this device." : OnlineHint);
+                section.Show(Array.Empty<Food>(), FilterIndex == MealsFilter ? "Meals are only on this device." : Hint(section));
                 return;
             }
 
-            var cts = _onlineSearch = new CancellationTokenSource();
+            var cts = section.Search = new CancellationTokenSource();
             try
             {
                 await Task.Delay(OnlineDebounceMs, cts.Token);
-                OnlineStatus = "Searching…";
-                var foods = await _lookup.SearchOnlineAsync(query, cts.Token);
+                section.Status = "Searching…";
+                var foods = await _lookup.SearchOnlineAsync(query, section.Kind, cts.Token);
                 if (cts.IsCancellationRequested) return;
-                ShowOnline(foods, foods.Count == 0 ? $"No matches in {_lookup.OnlineSourceName}." : string.Empty);
+                section.Show(foods, foods.Count == 0 ? $"No matches in {section.SourceName}." : string.Empty);
             }
             catch (OperationCanceledException) when (cts.IsCancellationRequested)
             {
             }
+            catch (FoodSourceRefusedException ex)
+            {
+                section.Show(Array.Empty<Food>(), ex.LimitReached
+                    ? $"{section.SourceName} has had too many searches for now. Add your own free API key under Profile › Food sources."
+                    : $"{section.SourceName} refused the API key. Check it under Profile › Food sources.");
+            }
             catch (Exception ex)
             {
                 Debug.WriteLine($"Online search failed: {ex}");
-                ShowOnline(Array.Empty<Food>(), $"Couldn't reach {_lookup.OnlineSourceName}.");
+                section.Show(Array.Empty<Food>(), $"Couldn't reach {section.SourceName}.");
             }
-        }
-
-        private void ShowOnline(IReadOnlyList<Food> foods, string status)
-        {
-            _onlineFoods.Clear();
-            foreach (var food in foods) _onlineFoods[food.Id] = food;
-            OnlineResults.Replace(foods.Select((x, i) => ConsumableItemFactory.FromOnline(x, _lookup.OnlineSourceName, i < foods.Count - 1)));
-            OnlineStatus = status;
-            OnPropertyChanged(nameof(HasOnlineResults));
         }
 
         private async Task AddAsync(ConsumableItem item)
         {
             var consumable = await _consumables.Get(item.Id);
-            if (consumable != null && await CompleteAsync(consumable))
-                await _navigation.PopAsync();
+            if (consumable != null) await CompleteAsync(consumable);
         }
 
         private async Task AddOnlineAsync(ConsumableItem item)
         {
-            if (!_onlineFoods.TryGetValue(item.Id, out var food)) return;
+            if (OnlineSections.Select(x => x.Foods.GetValueOrDefault(item.Id)).OfType<Food>().FirstOrDefault() is not { } food) return;
 
             // Keep it on the device so it can be found again offline.
-            var saved = await _lookup.ImportAsync(food);
-            if (await CompleteAsync(saved))
-                await _navigation.PopAsync();
-        }
-
-        /// <summary>Logs the item or passes it to the meal. True when done.</summary>
-        private async Task<bool> CompleteAsync(Consumable consumable)
-        {
-            if (_pickIngredient == null)
-                return await _foodActions.LogAsync(consumable);
-
-            var grams = await _foodActions.PromptGramsAsync(consumable, "Add to meal");
-            if (grams == null) return false;
-            await _pickIngredient(consumable, grams.Value);
-            return true;
-        }
-
-        private async Task ScanAsync()
-        {
-            if (_pickIngredient != null)
+            Food saved;
+            try
             {
-                if (await _foodActions.ScanIngredientAsync() is { } ingredient)
-                {
-                    await _pickIngredient(ingredient.Consumable, ingredient.Grams);
-                    await _navigation.PopAsync();
-                }
+                saved = await _lookup.ImportAsync(food);
+            }
+            catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException or FoodSourceRefusedException)
+            {
+                Debug.WriteLine($"Import failed: {ex}");
+                Section(food.Kind)?.Show(Array.Empty<Food>(), $"“{food.Name}” couldn't be saved. Try again.");
                 return;
             }
+            await CompleteAsync(saved);
+        }
 
-            if (await _foodActions.ScanAndLogAsync())
+        /// <summary>Asks how much, then logs the item or passes it to the meal, and closes the search.</summary>
+        private Task CompleteAsync(Consumable consumable)
+        {
+            if (_pickIngredient is not { } pick)
+                return _foodActions.LogAsync(consumable, _navigation.PopAsync);
+
+            return _foodActions.ChooseIngredientAmountAsync(consumable, async ingredient =>
+            {
+                await pick(ingredient);
                 await _navigation.PopAsync();
+            });
+        }
+
+        private Task ScanAsync()
+        {
+            if (_pickIngredient is { } pick)
+                return _foodActions.ScanIngredientAsync(async ingredient =>
+                {
+                    await pick(ingredient);
+                    await _navigation.PopAsync();
+                });
+
+            return _foodActions.ScanAndLogAsync(_navigation.PopAsync);
         }
 
         private Task CreateFoodAsync() =>
-            _navigation.PushAsync<FoodEditorViewModel>(vm => vm.StartNew(onSaved: async food =>
-            {
-                if (await CompleteAsync(food))
-                    await _navigation.PopAsync();
-            }));
+            _navigation.PushAsync<FoodEditorViewModel>(vm => vm.StartNew(onSaved: CompleteAsync));
     }
 }

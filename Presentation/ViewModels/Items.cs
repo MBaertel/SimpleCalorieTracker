@@ -49,9 +49,10 @@ namespace Presentation.ViewModels
         double ProteinShare,
         double CarbsShare,
         double FatShare,
-        bool ShowDivider)
+        bool ShowDivider,
+        string? Badge = null)
     {
-        public string BadgeText => IsMeal ? "Meal" : "Food";
+        public string BadgeText => Badge ?? (IsMeal ? "Meal" : "Food");
     }
 
     /// <summary>A recently logged consumable that can be added again with the same amount.</summary>

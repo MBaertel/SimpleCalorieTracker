@@ -30,35 +30,38 @@ namespace Presentation.Services
             _navigation = navigation;
         }
 
-        /// <summary>Asks for an amount in grams, suggesting a serving or portion.</summary>
-        public Task<decimal?> PromptGramsAsync(Consumable consumable, string accept = "Add") =>
-            _dialogs.PromptNumberAsync(consumable.Name, AmountHint(consumable), consumable.DefaultAmountGrams ?? 100, accept);
+        /// <summary>
+        /// Opens the amount page (any unit the consumable has: grams, cups, servings, part of the package…).
+        /// <paramref name="onChosen"/> gets the amount as entered and its weight, after the page has closed;
+        /// it isn't called when the user goes back.
+        /// </summary>
+        public Task ChooseAmountAsync(Consumable consumable, string accept, Func<Amount, decimal, Task> onChosen, Amount? initial = null) =>
+            _navigation.PushAsync<AmountViewModel>(vm => vm.Start(consumable, accept, onChosen, initial));
 
-        /// <summary>Asks how much was eaten and logs it. True if something was logged.</summary>
-        public async Task<bool> LogAsync(Consumable consumable)
-        {
-            var grams = await PromptGramsAsync(consumable);
-            if (grams == null) return false;
-
-            await _tracking.AddIntakeEntry(consumable, grams.Value);
-            return true;
-        }
+        /// <summary>Asks how much was eaten and logs it; then runs <paramref name="afterLogged"/> (e.g. to close the search).</summary>
+        public Task LogAsync(Consumable consumable, Func<Task>? afterLogged = null) =>
+            ChooseAmountAsync(consumable, "Add", async (_, grams) =>
+            {
+                await _tracking.AddIntakeEntry(consumable, grams);
+                if (afterLogged != null) await afterLogged();
+            });
 
         /// <summary>
-        /// Scan, then log. True if something was logged right away; if the product is unknown,
-        /// offers to enter it and logs it once it's saved.
+        /// Scan, then log. If the product is unknown, offers to enter it and logs it once it's saved.
         /// </summary>
-        public async Task<bool> ScanAndLogAsync()
+        public async Task ScanAndLogAsync(Func<Task>? afterLogged = null)
         {
             var barcode = await _scanner.ScanAsync();
-            if (barcode == null) return false;
+            if (barcode == null) return;
 
             var food = await LookupAsync(barcode);
             if (food != null)
-                return await LogAsync(food);
+            {
+                await LogAsync(food, afterLogged);
+                return;
+            }
 
-            await OfferToCreateAsync(barcode, async saved => await LogAsync(saved));
-            return false;
+            await OfferToCreateAsync(barcode, saved => LogAsync(saved, afterLogged));
         }
 
         /// <summary>Scan to add a product to "My foods" without logging it.</summary>
@@ -79,33 +82,28 @@ namespace Presentation.Services
             }
         }
 
-        /// <summary>Scan an ingredient and ask for its weight.</summary>
-        public async Task<DraftIngredient?> ScanIngredientAsync()
+        /// <summary>Asks how much of a consumable goes into a meal.</summary>
+        public Task ChooseIngredientAmountAsync(Consumable consumable, Func<DraftIngredient, Task> onPicked, DraftIngredient? current = null) =>
+            ChooseAmountAsync(consumable, current == null ? "Add to meal" : "Save",
+                // Grams need no separate amount.
+                (amount, grams) => onPicked(new DraftIngredient(consumable, grams, amount.Unit == Measures.GramsName ? null : amount)),
+                current?.Amount ?? (current != null ? Amount.InGrams(current.Grams) : null));
+
+        /// <summary>Scan an ingredient and ask how much.</summary>
+        public async Task ScanIngredientAsync(Func<DraftIngredient, Task> onPicked)
         {
             var barcode = await _scanner.ScanAsync();
-            if (barcode == null) return null;
+            if (barcode == null) return;
 
             var food = await LookupAsync(barcode);
             if (food == null)
             {
                 await _dialogs.AlertAsync("Not found", $"No product with barcode {barcode}. Create it under Food › My foods, then add it by search.");
-                return null;
+                return;
             }
 
-            var grams = await PromptGramsAsync(food, "Add to meal");
-            return grams == null ? null : new DraftIngredient(food, grams.Value);
+            await ChooseIngredientAmountAsync(food, onPicked);
         }
-
-        public static string AmountHint(Consumable consumable) => consumable switch
-        {
-            Meal { PortionGrams: { } portion } meal =>
-                $"Grams. 1 portion = {Format.Number(portion)} g, whole recipe = {Format.Number(meal.TotalWeightGrams)} g.",
-            Meal meal when meal.TotalWeightGrams > 0 =>
-                $"Grams. Whole recipe = {Format.Number(meal.TotalWeightGrams)} g.",
-            Food { Serving: { } serving } =>
-                $"Grams. 1 {serving.Label} = {Format.Number(serving.Grams)} g.",
-            _ => "Amount in grams."
-        };
 
         private async Task<Food?> LookupAsync(string barcode)
         {

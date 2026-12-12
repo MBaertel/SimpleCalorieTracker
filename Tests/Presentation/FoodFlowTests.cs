@@ -14,6 +14,13 @@ namespace Tests.Presentation
         public static Food Oats(string? barcode = null, Serving? serving = null) =>
             new(Guid.NewGuid(), "Oats", null, "", new Nutrition(370, 13, 60, 7, 1, 0, 10), barcode, serving);
 
+        /// <summary>A raw ingredient as USDA has it: 81 g a cup (density 0.342 g/ml), no barcode.</summary>
+        public static Food RawOats() =>
+            new(Guid.NewGuid(), "Oats, rolled", "Cereal Grains and Pasta", "", new Nutrition(379, 13.2m, 67.7m, 6.5m, 1, 0.02m, 10.1m), kind: FoodKind.Raw)
+            {
+                SourceId = "usda:173904",
+            };
+
         public static async Task<IReadOnlyList<IntakeEntry>> Intake(UiApp app) =>
             (await app.Backend.Tracking.GetTimeSeriesEntries(app.Today)).OfType<IntakeEntry>().ToList();
     }
@@ -108,19 +115,6 @@ namespace Tests.Presentation
     public class FoodActionsTests : UiTest
     {
         [TestMethod]
-        public void Amount_hints_mention_servings_and_portions()
-        {
-            Assert.AreEqual("Amount in grams.", FoodActions.AmountHint(Foods.Oats()));
-            Assert.AreEqual("Grams. 1 cup = 80 g.", FoodActions.AmountHint(Foods.Oats(serving: new Serving("cup", 80))));
-            var oats = Foods.Oats();
-            Assert.AreEqual("Grams. 1 portion = 100 g, whole recipe = 300 g.",
-                FoodActions.AmountHint(new Meal(Guid.NewGuid(), "Porridge", null, "", new[] { new Ingredient(oats, 300) }, portions: 3)));
-            Assert.AreEqual("Grams. Whole recipe = 300 g.",
-                FoodActions.AmountHint(new Meal(Guid.NewGuid(), "Porridge", null, "", new[] { new Ingredient(oats, 300) })));
-            Assert.AreEqual("Amount in grams.", FoodActions.AmountHint(new Meal(Guid.NewGuid(), "Empty", null, "")));
-        }
-
-        [TestMethod]
         public async Task Scanning_a_saved_or_online_product_logs_it()
         {
             var app = new UiApp();
@@ -128,18 +122,26 @@ namespace Tests.Presentation
             await app.Backend.Consumables.Add(Foods.Oats("111"));
             app.Backend.Online.Products["222"] = new Food(Guid.NewGuid(), "Cola", null, "", new Nutrition(42, 0, 10.6m, 0, 10.6m, 0, 0), "222");
 
-            Assert.IsFalse(await actions.ScanAndLogAsync()); // cancelled scan
+            var logged = 0;
+            Task Logged() { logged++; return Task.CompletedTask; }
+
+            await actions.ScanAndLogAsync(Logged); // cancelled scan
+            Assert.AreEqual(0, app.Navigation.Stack.Count);
 
             app.Scanner.Codes.Enqueue("111");
-            app.Dialogs.Numbers.Enqueue(50);
-            Assert.IsTrue(await actions.ScanAndLogAsync());
+            await actions.ScanAndLogAsync(Logged);
+            await app.EnterAmountAsync("50");
 
             app.Scanner.Codes.Enqueue("222");
-            app.Dialogs.Numbers.Enqueue(330);
-            Assert.IsTrue(await actions.ScanAndLogAsync());
+            await actions.ScanAndLogAsync(Logged);
+            await app.EnterAmountAsync("330");
 
             app.Scanner.Codes.Enqueue("222");
-            Assert.IsFalse(await actions.ScanAndLogAsync()); // amount prompt cancelled
+            await actions.ScanAndLogAsync(Logged);
+            await app.CancelAmountAsync();
+
+            Assert.AreEqual(2, logged);
+            Assert.AreEqual(0, app.Navigation.Stack.Count);
 
             var intake = await Foods.Intake(app);
             Assert.AreEqual(2, intake.Count);
@@ -153,7 +155,7 @@ namespace Tests.Presentation
             var actions = app.Get<FoodActions>();
 
             app.Scanner.Codes.Enqueue("999");
-            Assert.IsFalse(await actions.ScanAndLogAsync()); // declined
+            await actions.ScanAndLogAsync(); // declined
             Assert.AreEqual(0, app.Navigation.Stack.Count);
 
             app.Scanner.Codes.Enqueue("999");
@@ -164,8 +166,8 @@ namespace Tests.Presentation
 
             editor.Name = "Mystery bar";
             editor.Calories = "400";
-            app.Dialogs.Numbers.Enqueue(40);
             await editor.SaveCommand.RunAsync();
+            await app.EnterAmountAsync("40");
 
             Assert.AreEqual(40m, (await Foods.Intake(app)).Single().AmountGrams);
         }
@@ -207,24 +209,31 @@ namespace Tests.Presentation
         }
 
         [TestMethod]
-        public async Task Scanning_an_ingredient_asks_for_its_weight()
+        public async Task Scanning_an_ingredient_asks_how_much()
         {
             var app = new UiApp();
             var actions = app.Get<FoodActions>();
             await app.Backend.Consumables.Add(Foods.Oats("111"));
+            var picked = new List<DraftIngredient>();
+            Task Pick(DraftIngredient x) { picked.Add(x); return Task.CompletedTask; }
 
-            Assert.IsNull(await actions.ScanIngredientAsync());
+            await actions.ScanIngredientAsync(Pick);
             app.Scanner.Codes.Enqueue("999");
-            Assert.IsNull(await actions.ScanIngredientAsync());
+            await actions.ScanIngredientAsync(Pick);
             Assert.AreEqual("Not found", app.Dialogs.Alerts.Single().Title);
 
             app.Scanner.Codes.Enqueue("111");
-            Assert.IsNull(await actions.ScanIngredientAsync()); // weight cancelled
+            await actions.ScanIngredientAsync(Pick);
+            Assert.AreEqual("Add to meal", app.AmountPage.AcceptText);
+            await app.CancelAmountAsync();
             app.Scanner.Codes.Enqueue("111");
-            app.Dialogs.Numbers.Enqueue(80);
-            var ingredient = await actions.ScanIngredientAsync();
-            Assert.AreEqual("Oats", ingredient!.Consumable.Name);
+            await actions.ScanIngredientAsync(Pick);
+            await app.EnterAmountAsync("80");
+
+            var ingredient = picked.Single();
+            Assert.AreEqual("Oats", ingredient.Consumable.Name);
             Assert.AreEqual(80m, ingredient.Grams);
+            Assert.AreEqual("80 g", ingredient.AmountText);
         }
 
         [TestMethod]
@@ -234,7 +243,8 @@ namespace Tests.Presentation
             app.Scanner.Codes.Enqueue("111");
             app.Dialogs.Confirms.Enqueue(false);
 
-            Assert.IsFalse(await app.Get<FoodActions>().ScanAndLogAsync());
+            await app.Get<FoodActions>().ScanAndLogAsync();
+            Assert.AreEqual(0, app.Navigation.Stack.Count);
 
             Assert.AreEqual("Lookup failed", app.Dialogs.Alerts.Single().Title);
             StringAssert.Contains(app.Dialogs.Alerts[0].Message, "Fake DB");

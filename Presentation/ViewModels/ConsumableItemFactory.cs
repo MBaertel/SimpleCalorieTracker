@@ -11,29 +11,43 @@ namespace Presentation.ViewModels
         public static ConsumableItem FromSummary(ConsumableSummary summary, bool showDivider)
         {
             var isMeal = summary.Kind == ConsumableKind.Meal;
-            var origin = isMeal ? "Meal" : summary.Barcode != null ? "Scanned" : "Created by you";
+            var origin = isMeal ? "Meal"
+                : summary.FoodKind == FoodKind.Raw ? "Raw ingredient"
+                : summary.Barcode != null ? "Scanned" : "Created by you";
+            var details = new[]
+            {
+                origin,
+                summary.Serving is { } serving ? ServingText(serving) : null,
+                summary.PackageGrams is { } package ? $"package {Format.Smart(package)} g" : null,
+            }.Where(x => x != null);
             var (protein, carbs, fat) = summary.NutritionPer100g is { } n ? EnergyShares(n) : (0, 0, 0);
 
             return new ConsumableItem(
                 summary.Id,
                 summary.Name,
                 isMeal,
-                summary.Serving is { } serving ? $"{origin} · {ServingText(serving)}" : origin,
+                string.Join(" · ", details),
                 summary.NutritionPer100g is { } nutrition ? Format.Number(nutrition.Calories) : Format.Missing,
                 "kcal/100 g",
                 protein, carbs, fat,
-                showDivider);
+                showDivider,
+                isMeal ? null : summary.FoodKind == FoodKind.Raw ? "Raw" : "Food");
         }
 
         /// <summary>An online result that isn't saved yet.</summary>
-        public static ConsumableItem FromOnline(Food food, string source, bool showDivider)
+        public static ConsumableItem FromOnline(Food food, bool showDivider)
         {
             var (protein, carbs, fat) = EnergyShares(food.NutritionPer100g);
-            var details = new[] { food.Description, food.Serving is { } s ? ServingText(s) : null, source }
-                .Where(x => !string.IsNullOrWhiteSpace(x));
+            var details = new[]
+            {
+                food.Description,
+                food.Serving is { } s ? ServingText(s) : null,
+                food.PackageGrams is { } package ? $"package {Format.Smart(package)} g" : null,
+            }.Where(x => !string.IsNullOrWhiteSpace(x));
 
             return new ConsumableItem(food.Id, food.Name, false, string.Join(" · ", details),
-                Format.Number(food.NutritionPer100g.Calories), "kcal/100 g", protein, carbs, fat, showDivider);
+                Format.Number(food.NutritionPer100g.Calories), "kcal/100 g", protein, carbs, fat, showDivider,
+                food.Kind == FoodKind.Raw ? "Raw" : "Food");
         }
 
         /// <summary>

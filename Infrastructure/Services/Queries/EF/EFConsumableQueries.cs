@@ -42,6 +42,15 @@ namespace Infrastructure.Services.Queries.EF
             return row == null ? null : ToSummary(row);
         }
 
+        public async Task<ConsumableSummary?> FindBySourceId(string sourceId)
+        {
+            var row = await _dbContext.Consumables
+                .AsNoTracking()
+                .Include(x => x.Nutrition)
+                .FirstOrDefaultAsync(x => x.SourceId == sourceId);
+            return row == null ? null : ToSummary(row);
+        }
+
         private static ConsumableSummary ToSummary(ConsumableEntity x) => new(
             x.Id,
             x.Name,
@@ -50,6 +59,8 @@ namespace Infrastructure.Services.Queries.EF
             x.ConsumableType == ConsumableType.Meal ? ConsumableKind.Meal : ConsumableKind.Food,
             x.Barcode,
             x.Nutrition?.ToDomain(),
-            x.ServingGrams is { } grams && grams > 0 ? new Serving(x.ServingLabel ?? "serving", grams) : null);
+            x.ServingGrams is { } grams && grams > 0 ? new Serving(x.ServingLabel ?? "serving", grams) : null,
+            x.FoodKind,
+            x.PackageGrams);
     }
 }

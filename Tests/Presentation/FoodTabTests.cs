@@ -83,8 +83,8 @@ namespace Tests.Presentation
             Assert.IsFalse(food.HasDraft);
 
             app.Scanner.Codes.Enqueue("111");
-            app.Dialogs.Numbers.Enqueue(100);
             await food.ScanIngredientCommand.RunAsync();
+            await app.EnterAmountAsync("100");
             await food.ScanIngredientCommand.RunAsync(); // cancelled scan
             Assert.IsTrue(food.HasDraft);
             Assert.AreEqual("New meal", food.DraftTitle);
@@ -92,7 +92,7 @@ namespace Tests.Presentation
 
             var draft = app.Get<MealDraft>();
             draft.Update("Breakfast", "", "");
-            draft.Add(draft.Ingredients[0].Consumable, 50);
+            draft.Add(new DraftIngredient(draft.Ingredients[0].Consumable, 50));
             Assert.AreEqual("Breakfast", food.DraftTitle);
             Assert.AreEqual("2 ingredients · 555 kcal so far", food.DraftSubtitle);
 
@@ -139,8 +139,8 @@ namespace Tests.Presentation
             Assert.AreEqual("Add at least one ingredient.", vm.Error);
 
             app.Scanner.Codes.Enqueue("111");
-            app.Dialogs.Numbers.Enqueue(100);
             await vm.ScanIngredientCommand.RunAsync();
+            await app.EnterAmountAsync("100");
             await vm.ScanIngredientCommand.RunAsync(); // cancelled
             Assert.AreEqual("Ingredients · 1", vm.IngredientsHeader);
             Assert.AreEqual("100 g · 370 kcal", vm.Ingredients[0].Detail);
@@ -151,14 +151,19 @@ namespace Tests.Presentation
             var search = app.Navigation.Pushed<FoodSearchViewModel>();
             Assert.AreEqual("Add ingredient", search.Title);
             await search.ActivateAsync();
-            app.Dialogs.Numbers.Enqueue(50);
             await search.AddCommand.RunAsync(search.Results.Single());
+            await app.EnterAmountAsync("50");
             Assert.AreEqual(2, vm.Ingredients.Count);
             Assert.IsTrue(vm.HasIngredients);
 
-            app.Dialogs.Numbers.Enqueue(200);
+            // Editing starts from the amount as entered.
             await vm.EditIngredientCommand.RunAsync(vm.Ingredients[0]);
-            await vm.EditIngredientCommand.RunAsync(vm.Ingredients[0]); // cancelled
+            Assert.AreEqual("Save", app.AmountPage.AcceptText);
+            Assert.AreEqual("100", app.AmountPage.Quantity);
+            Assert.AreEqual("g", app.AmountPage.SelectedUnit!.Name);
+            await app.EnterAmountAsync("200");
+            await vm.EditIngredientCommand.RunAsync(vm.Ingredients[0]);
+            await app.CancelAmountAsync();
             vm.RemoveIngredientCommand.Execute(vm.Ingredients[1]);
             Assert.AreEqual("200 g · 740 kcal", vm.Ingredients.Single().Detail);
             StringAssert.StartsWith(vm.TotalsText, "740 kcal · 26 g protein");
@@ -235,12 +240,13 @@ namespace Tests.Presentation
             var search = app.Navigation.Pushed<FoodSearchViewModel>();
             await search.ActivateAsync();
             Assert.IsFalse(search.Results.Any(x => x.Id == meal.Id));
-            await search.AddCommand.RunAsync(search.Results.Single(x => x.Name == "Oats")); // weight cancelled
-            Assert.AreEqual(1, vm.Ingredients.Count);
-            app.Dialogs.Numbers.Enqueue(50);
             await search.AddCommand.RunAsync(search.Results.Single(x => x.Name == "Oats"));
-            app.Dialogs.Numbers.Enqueue(120);
+            await app.CancelAmountAsync();
+            Assert.AreEqual(1, vm.Ingredients.Count);
+            await search.AddCommand.RunAsync(search.Results.Single(x => x.Name == "Oats"));
+            await app.EnterAmountAsync("50");
             await vm.EditIngredientCommand.RunAsync(vm.Ingredients[0]);
+            await app.EnterAmountAsync("120");
             vm.RemoveIngredientCommand.Execute(vm.Ingredients[1]);
             Assert.IsFalse(app.Get<MealDraft>().IsStarted); // the draft is untouched
             await vm.SaveCommand.RunAsync();
@@ -273,34 +279,40 @@ namespace Tests.Presentation
             await app.Backend.Consumables.Add(oats2);
             await app.Backend.Consumables.Add(new Meal(Guid.NewGuid(), "Overnight oats", null, "", new[] { new Ingredient(oats2, 200) }));
             app.Backend.Online.Products["333"] = new Food(Guid.NewGuid(), "Oat bar", "Crunchy", "", new Nutrition(420, 8, 60, 15, 20, 0.2m, 5), "333");
+            app.Backend.RawOnline.Products["oats"] = Foods.RawOats();
             var search = app.Get<FoodSearchViewModel>();
             await search.ActivateAsync();
 
             Assert.AreEqual("Add to today", search.Title);
-            Assert.AreEqual("Fake DB", search.OnlineHeader);
+            CollectionAssert.AreEqual(new[] { "Packaged foods · Fake DB", "Raw ingredients · Fake USDA" }, search.OnlineSections.Select(x => x.Header).ToArray());
+            var packaged = search.Section(FoodKind.Packaged)!;
+            var raw = search.Section(FoodKind.Raw)!;
             Assert.AreEqual(3, search.Results.Count);
-            Assert.AreEqual("Type at least 3 letters to search Fake DB.", search.OnlineStatus);
-            Assert.IsTrue(search.HasOnlineStatus);
+            Assert.AreEqual("Type at least 3 letters to search Fake DB.", packaged.Status);
+            Assert.AreEqual("Type at least 3 letters to search Fake USDA.", raw.Status);
+            Assert.IsTrue(packaged.HasStatus);
 
             search.Query = "milk";
             await Eventually(() => search.Results.Count == 1, "local results for 'milk'");
-            await Eventually(() => search.OnlineStatus == "No matches in Fake DB.", "online search for 'milk'");
+            await Eventually(() => packaged.Status == "No matches in Fake DB.", "online search for 'milk'");
 
             search.Query = "oat";
-            await Eventually(() => search.HasOnlineResults, "online results for 'oat'");
-            Assert.AreEqual("Oat bar", search.OnlineResults.Single().Name);
+            await Eventually(() => packaged.HasResults && raw.HasResults, "online results for 'oat'");
+            Assert.AreEqual("Oat bar", packaged.Results.Single().Name);
+            Assert.AreEqual("Oats, rolled", raw.Results.Single().Name);
+            Assert.AreEqual("Raw", raw.Results.Single().BadgeText);
             await Eventually(() => search.Results.Count == 3, "local results for 'oat'");
 
             search.FilterIndex = 2;
             await Eventually(() => search.Results.Count == 1 && search.Results[0].IsMeal, "meals only");
-            Assert.AreEqual("Meals are only on this device.", search.OnlineStatus);
+            Assert.AreEqual("Meals are only on this device.", packaged.Status);
             search.FilterIndex = 1;
-            await Eventually(() => search.Results.Count == 2 && search.HasOnlineResults, "foods only");
+            await Eventually(() => search.Results.Count == 2 && packaged.HasResults, "foods only");
 
             search.Query = "zzz";
             await Eventually(() => !search.HasResults, "no local match");
             Assert.AreEqual("Nothing on this device matches “zzz”.", search.EmptyText);
-            await Eventually(() => search.OnlineStatus == "No matches in Fake DB.", "no online match");
+            await Eventually(() => packaged.Status == "No matches in Fake DB.", "no online match");
             search.Query = "";
             await Eventually(() => search.Results.Count == 2, "everything again");
             Assert.AreEqual("No foods or meals saved yet.", search.EmptyText);
@@ -317,25 +329,27 @@ namespace Tests.Presentation
             var search = app.Get<FoodSearchViewModel>();
             await search.ActivateAsync();
 
-            await search.AddCommand.RunAsync(search.Results.Single()); // amount cancelled
-            Assert.AreEqual(0, app.Navigation.Pops);
-            app.Dialogs.Numbers.Enqueue(60);
             await search.AddCommand.RunAsync(search.Results.Single());
-            Assert.AreEqual(1, app.Navigation.Pops);
+            await app.CancelAmountAsync();
+            Assert.AreEqual(1, app.Navigation.Pops); // only the amount page
+            await search.AddCommand.RunAsync(search.Results.Single());
+            await app.EnterAmountAsync("60");
+            Assert.AreEqual(3, app.Navigation.Pops); // the amount page, then the search
 
             search.Query = "bar";
-            await Eventually(() => search.HasOnlineResults, "online results");
-            app.Dialogs.Numbers.Enqueue(40);
-            await search.AddOnlineCommand.RunAsync(search.OnlineResults.Single());
+            var packaged = search.Section(FoodKind.Packaged)!;
+            await Eventually(() => packaged.HasResults, "online results");
+            await search.AddOnlineCommand.RunAsync(packaged.Results.Single());
+            await app.EnterAmountAsync("40");
             await search.AddOnlineCommand.RunAsync(new ConsumableItem(Guid.NewGuid(), "?", false, "", "", "", 0, 0, 0, false)); // unknown
-            Assert.AreEqual(2, app.Navigation.Pops);
+            Assert.AreEqual(5, app.Navigation.Pops);
             Assert.AreEqual(1, (await app.Backend.ConsumableQueries.Search("Oat bar")).Count); // saved for offline use
 
             var intake = await Foods.Intake(app);
             CollectionAssert.AreEquivalent(new[] { 60m, 40m }, intake.Select(x => x.AmountGrams!.Value).ToList());
 
             await search.BackCommand.RunAsync();
-            Assert.AreEqual(3, app.Navigation.Pops);
+            Assert.AreEqual(6, app.Navigation.Pops);
         }
 
         [TestMethod]
@@ -347,17 +361,17 @@ namespace Tests.Presentation
 
             await search.ScanCommand.RunAsync(); // cancelled
             app.Scanner.Codes.Enqueue("111");
-            app.Dialogs.Numbers.Enqueue(30);
             await search.ScanCommand.RunAsync();
-            Assert.AreEqual(1, app.Navigation.Pops);
+            await app.EnterAmountAsync("30");
+            Assert.AreEqual(2, app.Navigation.Pops); // the amount page, then the search
 
             await search.CreateFoodCommand.RunAsync();
             var editor = app.Navigation.Pushed<FoodEditorViewModel>();
             editor.Name = "Toast";
             editor.Calories = "260";
-            app.Dialogs.Numbers.Enqueue(35);
             await editor.SaveCommand.RunAsync();
-            Assert.AreEqual(3, app.Navigation.Pops); // the editor, then the search
+            await app.EnterAmountAsync("35");
+            Assert.AreEqual(5, app.Navigation.Pops); // the editor, the amount page, then the search
 
             // Cancelling the amount keeps the search open.
             await search.CreateFoodCommand.RunAsync();
@@ -365,7 +379,9 @@ namespace Tests.Presentation
             editor.Name = "Jam";
             editor.Calories = "250";
             await editor.SaveCommand.RunAsync();
-            Assert.AreEqual(4, app.Navigation.Pops);
+            await app.CancelAmountAsync();
+            Assert.AreEqual(7, app.Navigation.Pops);
+            Assert.AreEqual(0, app.Navigation.Stack.Count);
 
             CollectionAssert.AreEquivalent(new[] { 30m, 35m }, (await Foods.Intake(app)).Select(x => x.AmountGrams!.Value).ToList());
         }
@@ -377,20 +393,21 @@ namespace Tests.Presentation
             await app.Backend.Consumables.Add(Foods.Oats("111"));
             var picked = new List<(string, decimal)>();
             var search = app.Get<FoodSearchViewModel>();
-            search.PickIngredient((c, g) => { picked.Add((c.Name, g)); return Task.CompletedTask; });
-            Assert.AreEqual("Pick a food or meal, then enter its weight", search.DateText);
+            search.PickIngredient(x => { picked.Add((x.Consumable.Name, x.Grams)); return Task.CompletedTask; });
+            Assert.AreEqual("Pick a food or meal, then say how much", search.DateText);
+            Assert.AreEqual(FoodKind.Raw, search.OnlineSections[0].Kind); // raw ingredients first
 
             await search.ScanCommand.RunAsync(); // cancelled
             app.Scanner.Codes.Enqueue("111");
-            app.Dialogs.Numbers.Enqueue(80);
             await search.ScanCommand.RunAsync();
+            await app.EnterAmountAsync("80");
 
             await search.CreateFoodCommand.RunAsync();
             var editor = app.Navigation.Pushed<FoodEditorViewModel>();
             editor.Name = "Raisins";
             editor.Calories = "300";
-            app.Dialogs.Numbers.Enqueue(20);
             await editor.SaveCommand.RunAsync();
+            await app.EnterAmountAsync("20");
 
             CollectionAssert.AreEqual(new[] { ("Oats", 80m), ("Raisins", 20m) }, picked);
             Assert.AreEqual(0, (await Foods.Intake(app)).Count);
@@ -402,8 +419,9 @@ namespace Tests.Presentation
             var app = new UiApp(configure: s => s.AddSingleton<IFoodLookupService, UnreachableLookup>());
             var search = app.Get<FoodSearchViewModel>();
             search.Query = "oats";
-            await Eventually(() => search.OnlineStatus == "Couldn't reach Fake DB.", "the failure message");
-            Assert.IsFalse(search.HasOnlineResults);
+            await Eventually(() => search.Section(FoodKind.Packaged)!.Status == "Couldn't reach Fake DB.", "the failure message");
+            await Eventually(() => search.Section(FoodKind.Raw)!.Status == "Couldn't reach Fake USDA.", "the failure message");
+            Assert.IsFalse(search.OnlineSections.Any(x => x.HasResults));
         }
     }
 }

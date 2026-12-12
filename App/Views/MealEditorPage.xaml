@@ -15,7 +15,7 @@
 
     <ScrollView>
         <VerticalStackLayout Padding="20,20,20,32" Spacing="16">
-            <controls:PageHeader Title="{Binding Title}" Subtitle="Everything you put in, weighed raw" />
+            <controls:PageHeader Title="{Binding Title}" Subtitle="Everything you put in, before cooking" />
 
             <Border Style="{StaticResource Card}">
                 <VerticalStackLayout Spacing="6">
@@ -30,7 +30,7 @@
                 <Label Text="{Binding IngredientsHeader}" Style="{StaticResource Overline}" />
                 <Border Style="{StaticResource ListCard}">
                     <VerticalStackLayout>
-                        <Label Text="No ingredients yet. Add them as you cook; weigh each one raw." Style="{StaticResource Caption}" Padding="0,12"
+                        <Label Text="No ingredients yet. Add them as you cook, in grams, cups, spoons or parts of a package." Style="{StaticResource Caption}" Padding="0,12"
                                IsVisible="{Binding HasIngredients, Converter={StaticResource Not}}" />
                         <VerticalStackLayout BindableLayout.ItemsSource="{Binding Ingredients}">
                             <BindableLayout.ItemTemplate>

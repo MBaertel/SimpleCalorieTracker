@@ -1,4 +1,4 @@
-﻿using Domain.Types;
+using Domain.Types;
 
 namespace Domain.Foods
 {
@@ -24,5 +24,8 @@ namespace Domain.Foods
 
         /// <summary>A sensible amount to suggest when logging (a serving or a portion), if one is known.</summary>
         public abstract decimal? DefaultAmountGrams { get; }
+
+        /// <summary>The units an amount can be given in, most specific first (servings, portions, package, then weights and volumes).</summary>
+        public virtual IReadOnlyList<Measure> Measures => Foods.Measures.Weights;
     }
 }

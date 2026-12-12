@@ -2,8 +2,14 @@ using Domain.Foods;
 
 namespace Presentation.Services
 {
-    /// <summary>One ingredient of a meal being put together.</summary>
-    public sealed record DraftIngredient(Consumable Consumable, decimal Grams);
+    /// <summary>One ingredient of a meal being put together: its weight, and the amount as entered (e.g. 1.5 cup).</summary>
+    public sealed record DraftIngredient(Consumable Consumable, decimal Grams, Amount? Amount = null)
+    {
+        public Ingredient ToIngredient() => new(Consumable, Grams, Amount);
+
+        /// <summary>"1½ cups", or "150 g".</summary>
+        public string AmountText => ToIngredient().AmountText;
+    }
 
     /// <summary>
     /// The new meal currently being cooked ("Cooking now"). Lives for the app's lifetime so the
@@ -32,9 +38,9 @@ namespace Presentation.Services
             OnChanged();
         }
 
-        public void Add(Consumable consumable, decimal grams)
+        public void Add(DraftIngredient ingredient)
         {
-            _ingredients.Add(new DraftIngredient(consumable, grams));
+            _ingredients.Add(ingredient);
             OnChanged();
         }
 
