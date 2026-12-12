@@ -50,6 +50,9 @@ jobs:
       # without installing .NET or the Windows App SDK. Native libraries and content (images, fonts, .pri, .xbf) are
       # bundled too and extracted to %TEMP%\.net on first start.
       # RuntimeIdentifierOverride instead of -r: a -r reaches the restore of the Android/iOS targets too, which then fails.
+      # ProjectPriFileName: an unpackaged WinUI app loads its XAML resources from resources.pri or <exe name>.pri. The
+      # default App.pri only matches App.exe, so the renamed exe below would crash at startup; resources.pri works
+      # whatever the exe is called.
       - name: Publish
         shell: pwsh
         run: >
@@ -58,7 +61,7 @@ jobs:
           -p:WindowsPackageType=None -p:WindowsAppSDKSelfContained=true
           -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
           -p:IncludeAllContentForSelfExtract=true -p:EnableCompressionInSingleFile=true
-          -p:DebugType=None
+          -p:DebugType=None -p:ProjectPriFileName=resources.pri
           ${{ steps.version.outputs.msbuild_args }}
           -o publish/windows
 
