@@ -43,7 +43,8 @@ namespace Tests.Application
             Assert.IsFalse(earlier.HasTarget);
             Assert.IsNull(earlier.CalorieTarget);
             Assert.AreEqual(500, earlier.CaloriesConsumed);
-            Assert.AreEqual((int)UserGoals.Default.CaloriesPerDay, today.CalorieTarget);
+            Assert.IsTrue(today.HasTarget); // listed from the first day of use, but without targets until some are set
+            Assert.IsNull(today.CalorieTarget);
             Assert.IsNull(earlierWeek.Goal);
             Assert.IsNull(await app.Goals.GetTargetAsync(TestApp.Now.AddDays(-1)));
         }

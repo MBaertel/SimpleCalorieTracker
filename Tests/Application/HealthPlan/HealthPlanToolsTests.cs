@@ -42,7 +42,7 @@ namespace Tests.Application.HealthPlan
             var medium = await app.Tools.PreviewPlanAsync();
             var fast = await app.Tools.PreviewPlanAsync(new ProfileUpdate { Rate = ChangeRate.Fast });
 
-            Assert.IsTrue(fast.Energy.TargetKcal < medium.Energy.TargetKcal);
+            Assert.IsTrue(fast.Energy!.TargetKcal < medium.Energy!.TargetKcal);
             Assert.AreEqual(ChangeRate.Medium, (await app.HealthPlan.GetProfileAsync())!.Rate);
             Assert.IsFalse(await app.HealthPlan.HasPlanAsync());
         }
@@ -128,7 +128,7 @@ namespace Tests.Application.HealthPlan
 
             StringAssert.Contains(json, "\"focusAreas\":\"Legs, Back\"");
             StringAssert.Contains(json, "\"direction\":\"Lose\"");
-            Assert.AreEqual(proposal.Energy.TargetKcal, copy.Energy.TargetKcal);
+            Assert.AreEqual(proposal.Energy!.TargetKcal, copy.Energy!.TargetKcal);
             Assert.AreEqual(proposal.Sessions.Count, copy.Sessions.Count);
             CollectionAssert.AreEqual(proposal.Sessions[0].Days.ToArray(), copy.Sessions[0].Days.ToArray());
             Assert.AreEqual(proposal.Profile.FocusAreas, copy.Profile.FocusAreas);

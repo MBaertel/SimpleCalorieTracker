@@ -16,12 +16,14 @@ public partial class MainPage : ContentPage
 
     private readonly MainViewModel _viewModel;
     private readonly IServiceProvider _services;
+    private readonly Onboarding _onboarding;
     private readonly Dictionary<AppTab, View> _views = new();
 
-    public MainPage(MainViewModel viewModel, AddSheetViewModel addSheet, IServiceProvider services)
+    public MainPage(MainViewModel viewModel, AddSheetViewModel addSheet, Onboarding onboarding, IServiceProvider services)
     {
         _viewModel = viewModel;
         _services = services;
+        _onboarding = onboarding;
 
         InitializeComponent();
         BindingContext = viewModel;
@@ -36,6 +38,20 @@ public partial class MainPage : ContentPage
         base.OnAppearing();
         // Returning from a pushed page (e.g. food search) may have changed what the tab shows.
         Activate(TabHost.Content?.BindingContext);
+        // After this page is up, so the builder is pushed on top of it (and Back or Skip lands here).
+        Dispatcher.Dispatch(ShowPlanBuilderIfNew);
+    }
+
+    private async void ShowPlanBuilderIfNew()
+    {
+        try
+        {
+            await _onboarding.ShowPlanBuilderIfNewAsync();
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"Opening the plan builder failed: {ex}");
+        }
     }
 
     private async void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)

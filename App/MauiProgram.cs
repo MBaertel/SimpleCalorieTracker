@@ -152,6 +152,7 @@ namespace App
             services.AddSingleton<IBarcodeScanner, ManualBarcodeEntry>();
             services.AddSingleton<MealDraft>();
             services.AddSingleton<FoodActions>();
+            services.AddSingleton<Onboarding>();
 
             // One window, so the frame, tabs and sheet live for the app's lifetime (state is kept between tab switches).
             services.AddSingleton<MainViewModel>();

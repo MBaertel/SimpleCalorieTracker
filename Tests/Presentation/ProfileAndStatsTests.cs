@@ -48,7 +48,10 @@ namespace Tests.Presentation
             Assert.IsTrue(profile.Goals.All(x => !x.IsManual));
 
             var calories = profile.Goals.Single(x => x.Target == GoalTargets.Calories);
-            await profile.EditGoalCommand.RunAsync(calories); // cancelled
+            await profile.EditGoalCommand.RunAsync(calories); // choice cancelled
+            app.Dialogs.Choices.Enqueue("Set my own value");
+            await profile.EditGoalCommand.RunAsync(calories); // number cancelled
+            app.Dialogs.Choices.Enqueue("Set my own value");
             app.Dialogs.Numbers.Enqueue(1850.6m);
             await profile.EditGoalCommand.RunAsync(calories);
 
@@ -56,6 +59,17 @@ namespace Tests.Presentation
             var goals = await app.Backend.Goals.GetGoalsAsync();
             Assert.AreEqual(1851m, goals.CaloriesPerDay);
             Assert.IsFalse(goals.IsLocked(GoalTargets.Calories));
+
+            // Calories can be counted without a target, and given one again.
+            app.Dialogs.Choices.Enqueue("Track without a target");
+            await profile.EditGoalCommand.RunAsync(profile.Goals.Single(x => x.Target == GoalTargets.Calories));
+            Assert.AreEqual("No target", profile.Goals.Single(x => x.Target == GoalTargets.Calories).ValueText);
+            Assert.IsFalse((await app.Backend.Goals.GetGoalsAsync()).HasTarget(GoalTargets.Calories));
+            Assert.IsNull((await app.Backend.Summaries.GetDailySummaryAsync(app.Today)).CalorieTarget);
+            app.Dialogs.Choices.Enqueue("Set my own value");
+            app.Dialogs.Numbers.Enqueue(2000);
+            await profile.EditGoalCommand.RunAsync(profile.Goals.Single(x => x.Target == GoalTargets.Calories));
+            Assert.AreEqual("2,000 kcal", profile.Goals.Single(x => x.Target == GoalTargets.Calories).ValueText);
 
             await profile.SetUpPlanCommand.RunAsync();
             app.Navigation.Pushed<PlanSetupViewModel>();
@@ -79,6 +93,7 @@ namespace Tests.Presentation
             Assert.IsTrue(profile.Plan.Any(x => x.IsGenerated));
 
             var protein = profile.Goals.Single(x => x.Target == GoalTargets.Protein);
+            app.Dialogs.Choices.Enqueue("Set my own value");
             app.Dialogs.Numbers.Enqueue(140);
             await profile.EditGoalCommand.RunAsync(protein);
             protein = profile.Goals.Single(x => x.Target == GoalTargets.Protein);

@@ -179,6 +179,7 @@ namespace Tests.Presentation
             services.AddSingleton<IBarcodeScanner>(Scanner);
             services.AddSingleton<MealDraft>();
             services.AddSingleton<FoodActions>();
+            services.AddSingleton<Onboarding>();
 
             // Same lifetimes as the app: tabs and the sheet live for the app's lifetime, pushed pages are fresh.
             services.AddSingleton<MainViewModel>();

@@ -69,20 +69,41 @@ namespace ApplicationLibrary.HealthPlan
         /// <summary>The calorie target for a complete profile (see <see cref="PlanInputs.Check"/>).</summary>
         public static EnergyEstimate Estimate(HealthProfile profile, decimal weightKg, DateTime today)
         {
-            var missing = PlanInputs.Check(profile, weightKg, today);
+            var missing = PlanInputs.Check(profile, weightKg, today, PlanParts.CalorieTarget);
             if (missing.Count > 0)
                 throw new InvalidOperationException("The profile is incomplete: " + string.Join(", ", missing.Select(x => x.Field)));
 
             var c = CultureInfo.CurrentCulture;
             var sex = profile.Sex!.Value;
-            var activity = profile.ActivityLevel!.Value;
             var notes = new List<PlanNote>();
 
-            var bmr = Math.Round(Bmr(sex, weightKg, profile.HeightCm!.Value, profile.AgeOn(today)!.Value, profile.BodyFatPercent, out var formula));
-            var factor = ActivityFactor(activity);
-            var tdee = Math.Round(bmr * factor);
+            // The user's own figures replace the formulas.
+            string formula;
+            decimal bmr;
+            if (profile.MeasuredBmrKcal is { } measured)
+            {
+                formula = "measured";
+                bmr = Math.Round(measured);
+            }
+            else
+            {
+                bmr = Math.Round(Bmr(sex, weightKg, profile.HeightCm!.Value, profile.AgeOn(today)!.Value, profile.BodyFatPercent, out formula));
+            }
             notes.Add(PlanNote.Info("bmr", $"Basal metabolic rate {bmr.ToString("N0", c)} kcal ({formula})."));
-            notes.Add(PlanNote.Info("tdee", $"Daily energy use {tdee.ToString("N0", c)} kcal (BMR × {factor.ToString(c)} for {Describe(activity)} activity)."));
+
+            decimal tdee;
+            if (profile.MaintenanceKcal is { } maintenance)
+            {
+                tdee = Math.Round(maintenance);
+                notes.Add(PlanNote.Info("tdee", $"Daily energy use {tdee.ToString("N0", c)} kcal (your own maintenance figure)."));
+            }
+            else
+            {
+                var activity = profile.ActivityLevel!.Value;
+                var factor = ActivityFactor(activity);
+                tdee = Math.Round(bmr * factor);
+                notes.Add(PlanNote.Info("tdee", $"Daily energy use {tdee.ToString("N0", c)} kcal (BMR × {factor.ToString(c)} for {Describe(activity)} activity)."));
+            }
 
             var direction = Direction(profile, weightKg);
             var target = profile.EffectiveTargetWeightKg(weightKg);
@@ -91,23 +112,23 @@ namespace ApplicationLibrary.HealthPlan
             {
                 case GoalDirection.Lose:
                 {
-                    var pct = RatePercentPerWeek(profile.Rate, losing: true);
-                    delta = -weightKg * pct / 100m * KcalPerKg / 7m;
+                    var kgPerWeek = WeeklyChangeKg(profile, weightKg, losing: true);
+                    delta = -kgPerWeek * KcalPerKg / 7m;
                     if (-delta > tdee * MaxDeficitShare)
                     {
                         delta = -tdee * MaxDeficitShare;
-                        notes.Add(PlanNote.Warning("deficitCapped", $"The deficit is capped at {MaxDeficitShare:P0} of your daily energy use, so you'll lose a little slower than {pct.ToString(c)} % per week."));
+                        notes.Add(PlanNote.Warning("deficitCapped", $"The deficit is capped at {MaxDeficitShare:P0} of your daily energy use, so you'll lose a little slower than {kgPerWeek.ToString("0.0#", c)} kg per week."));
                     }
-                    if (profile.Rate == ChangeRate.Fast)
-                        notes.Add(PlanNote.Warning("fastLoss", "Losing 1 % of body weight per week is aggressive: expect more hunger and some muscle loss. Keep protein high and strength train."));
+                    if (kgPerWeek >= weightKg * 0.01m - 0.005m)
+                        notes.Add(PlanNote.Warning("fastLoss", "Losing 1 % of body weight per week or more is aggressive: expect more hunger and some muscle loss. Keep protein high and strength train."));
                     break;
                 }
                 case GoalDirection.Gain:
                 {
-                    var pct = RatePercentPerWeek(profile.Rate, losing: false);
-                    delta = weightKg * pct / 100m * KcalPerKg / 7m;
-                    if (profile.Rate == ChangeRate.Fast)
-                        notes.Add(PlanNote.Warning("fastGain", "Gaining 0.5 % per week adds more fat along with muscle; Medium is usually enough."));
+                    var kgPerWeek = WeeklyChangeKg(profile, weightKg, losing: false);
+                    delta = kgPerWeek * KcalPerKg / 7m;
+                    if (kgPerWeek >= weightKg * 0.005m - 0.005m)
+                        notes.Add(PlanNote.Warning("fastGain", "Gaining 0.5 % of body weight per week or more adds more fat along with muscle; about 0.25 % is usually enough."));
                     break;
                 }
                 case GoalDirection.Recomposition:
@@ -158,6 +179,10 @@ namespace ApplicationLibrary.HealthPlan
 
             return new EnergyEstimate(bmr, formula, tdee, direction, kcal, weeklyChange, eta, profile.CalorieAdjustment, notes);
         }
+
+        /// <summary>The planned change in kg per week (positive): the user's own pace, or the chosen rate's share of body weight.</summary>
+        public static decimal WeeklyChangeKg(HealthProfile profile, decimal weightKg, bool losing) =>
+            profile.WeeklyChangeKg ?? weightKg * RatePercentPerWeek(profile.Rate, losing) / 100m;
 
         private static string Eta(DateTime? eta, CultureInfo c) =>
             eta is { } date ? $", reaching your target around {date.ToString("MMMM yyyy", c)}" : string.Empty;

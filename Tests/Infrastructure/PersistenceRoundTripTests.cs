@@ -113,6 +113,8 @@ namespace Tests.Infrastructure
                 Experience = ExperienceLevel.Advanced, Equipment = Equipment.Dumbbells | Equipment.PullUpBar,
                 Limitations = Limitations.Knees | Limitations.HighImpact, ExcludedExerciseIds = new() { BuiltInExercises.Squat, BuiltInExercises.Running },
                 Style = SessionStyle.Intense, IncludeWarmUp = false, IncludeCoolDown = true, Progression = ProgressionRate.Ambitious,
+                WeeklyChangeKg = 0.35m, MeasuredBmrKcal = 1820, MaintenanceKcal = 2650.5m,
+                Goals = HealthGoals.LoseWeight | HealthGoals.ImproveFitness, Parts = PlanParts.CalorieTarget | PlanParts.ActivityTargets,
             };
             Assert.IsTrue(await app.HealthProfiles.Save(profile));
             profile.Rate = ChangeRate.Fast;
@@ -143,6 +145,11 @@ namespace Tests.Infrastructure
             Assert.IsFalse(loaded.IncludeWarmUp);
             Assert.IsTrue(loaded.IncludeCoolDown);
             Assert.AreEqual(ProgressionRate.Ambitious, loaded.Progression);
+            Assert.AreEqual(0.35m, loaded.WeeklyChangeKg);
+            Assert.AreEqual(1820m, loaded.MeasuredBmrKcal);
+            Assert.AreEqual(2650.5m, loaded.MaintenanceKcal);
+            Assert.AreEqual(HealthGoals.LoseWeight | HealthGoals.ImproveFitness, loaded.Goals);
+            Assert.AreEqual(PlanParts.CalorieTarget | PlanParts.ActivityTargets, loaded.Parts);
             Assert.AreEqual(1, app.Db.HealthProfiles.Count());
         }
 
@@ -176,12 +183,15 @@ namespace Tests.Infrastructure
             var app = new TestApp();
             var goals = UserGoals.Default;
             goals.LockedTargets = GoalTargets.Calories | GoalTargets.Steps;
+            goals.WithoutTarget = GoalTargets.Steps | GoalTargets.Fat;
             await app.Goals.SaveGoalsAsync(goals);
             var progression = new Progression(new DateTime(2026, 12, 7), 1, 10, 14, 4, 60, 2.5m);
             var session = new PlannedExercise(Guid.NewGuid(), "Squat", new[] { DayOfWeek.Monday }) { ExerciseId = BuiltInExercises.Squat, IsGenerated = true, Progression = progression };
             await app.Plan.SaveAsync(session);
 
             Assert.AreEqual(GoalTargets.Calories | GoalTargets.Steps, (await app.Goals.GetGoalsAsync()).LockedTargets);
+            Assert.AreEqual(GoalTargets.Steps | GoalTargets.Fat, (await app.Goals.GetGoalsAsync()).WithoutTarget);
+            Assert.AreEqual(GoalTargets.Steps | GoalTargets.Fat, (await app.Goals.GetHistoryAsync()).Snapshots.Last().Goals.WithoutTarget);
             var loaded = (await app.Plan.GetPlanAsync()).Single();
             Assert.AreEqual(BuiltInExercises.Squat, loaded.ExerciseId);
             Assert.IsTrue(loaded.IsGenerated);

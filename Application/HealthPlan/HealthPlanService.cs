@@ -69,34 +69,47 @@ namespace ApplicationLibrary.HealthPlan
             if (missing.Count > 0)
                 throw new InvalidOperationException("Some details are missing: " + string.Join(" ", missing.Select(x => x.Question)));
 
-            return Build(profile, weight!.Value, await _library.GetAll());
+            return Build(profile, weight, await _library.GetAll());
         }
 
-        private PlanProposal Build(HealthProfile profile, decimal weightKg, IReadOnlyList<ExerciseDefinition> library)
+        /// <summary>Only the parts of the plan the profile asks for are worked out; the inputs for them are complete.</summary>
+        private PlanProposal Build(HealthProfile profile, decimal? weightKg, IReadOnlyList<ExerciseDefinition> library)
         {
-            var energy = EnergyCalculator.Estimate(profile, weightKg, Today);
-            var macros = MacroCalculator.Calculate(profile, weightKg, energy.TargetKcal, energy.Direction);
-            var exercises = ExercisePlanGenerator.Generate(profile, library, weightKg);
+            EnergyEstimate? energy = null;
+            MacroTargets? macros = null;
+            if (profile.Wants(PlanParts.CalorieTarget))
+            {
+                energy = EnergyCalculator.Estimate(profile, weightKg!.Value, Today);
+                macros = MacroCalculator.Calculate(profile, weightKg.Value, energy.TargetKcal, energy.Direction);
+            }
+            var exercises = profile.Wants(PlanParts.ExercisePlan)
+                ? ExercisePlanGenerator.Generate(profile, library, weightKg!.Value)
+                : new GeneratedExercisePlan(Array.Empty<ProposedSession>(), Array.Empty<PlanNote>());
 
-            var activeWeek = Math.Max(150, profile.SessionsPerWeek * profile.MinutesPerSession);
-            var activeDay = profile.SessionsPerWeek > 0 ? profile.MinutesPerSession : 30;
+            var training = profile.Wants(PlanParts.ExercisePlan);
+            var activeWeek = training ? Math.Max(150, profile.SessionsPerWeek * profile.MinutesPerSession) : 150;
+            var activeDay = training && profile.SessionsPerWeek > 0 ? profile.MinutesPerSession : 30;
             var steps = profile.ActivityLevel switch
             {
                 ActivityLevel.Sedentary => 7000,
                 ActivityLevel.Light => 8000,
                 ActivityLevel.Moderate => 9000,
                 ActivityLevel.Active => 10000,
-                _ => 11000,
+                ActivityLevel.VeryActive => 11000,
+                // Unknown when the user gave their own maintenance calories.
+                _ => 9000,
             };
 
-            var target = profile.EffectiveTargetWeightKg(weightKg);
-            var height = profile.HeightCm!.Value;
+            var target = weightKg is { } w ? profile.EffectiveTargetWeightKg(w) : null;
+            var height = profile.HeightCm is { } h and >= 100 and <= 250 ? h : (decimal?)null;
+            var notes = (energy?.Notes ?? Array.Empty<PlanNote>()).Concat(macros?.Notes ?? Array.Empty<PlanNote>()).Concat(exercises.Notes).ToList();
+            if (profile.Parts == PlanParts.None)
+                notes.Add(PlanNote.Info("trackingOnly", "No targets: you track what you eat and do, and can add a target at any time."));
             return new PlanProposal(
                 profile.Clone(), weightKg, target,
-                EnergyCalculator.Bmi(weightKg, height),
-                target is { } t ? EnergyCalculator.Bmi(t, height) : null,
-                energy, macros, steps, activeDay, activeWeek, exercises.Sessions,
-                energy.Notes.Concat(macros.Notes).Concat(exercises.Notes).ToList());
+                weightKg is { } bw && height is { } bh ? EnergyCalculator.Bmi(bw, bh) : null,
+                target is { } t && height is { } th ? EnergyCalculator.Bmi(t, th) : null,
+                energy, macros, steps, activeDay, activeWeek, exercises.Sessions, notes);
         }
 
         public async Task<UserGoals> ApplyAsync(PlanProposal proposal, PlanApplyOptions? options = null)
@@ -118,16 +131,38 @@ namespace ApplicationLibrary.HealthPlan
             goals.LockedTargets &= ~options.Unlock;
 
             var proposed = proposal.ToGoals();
+            // Macros follow the calorie target in effect, which may be one the user set by hand.
+            decimal? kcal = options.Overrides != null && options.Overrides.TryGetValue(GoalTargets.Calories, out var ownKcal) ? ownKcal
+                : goals.IsLocked(GoalTargets.Calories) ? goals.TargetOrNull(GoalTargets.Calories)
+                : proposed.TargetOrNull(GoalTargets.Calories);
+            if (kcal is { } k && k > 0 && k != proposed.TargetOrNull(GoalTargets.Calories) && proposal.MacrosFor(k) is { } macros)
+            {
+                proposed.ProteinGrams = macros.ProteinGrams;
+                proposed.CarbsGrams = macros.CarbsGrams;
+                proposed.FatGrams = macros.FatGrams;
+                proposed.WithoutTarget &= ~GoalTargets.Macros;
+            }
             foreach (var target in UserGoals.Each)
             {
                 if (options.Overrides != null && options.Overrides.TryGetValue(target, out var value))
                 {
                     goals.Set(target, value);
+                    goals.WithoutTarget &= ~target;
                     goals.LockedTargets |= target;
                 }
-                else if (!goals.IsLocked(target))
+                else if (goals.IsLocked(target))
+                {
+                    // The user's own: a value or no target, either way the plan leaves it.
+                }
+                else if (proposed.HasTarget(target))
                 {
                     goals.Set(target, proposed.Get(target));
+                    goals.WithoutTarget &= ~target;
+                }
+                else
+                {
+                    // Tracked without a target; the old number is kept for when a target is turned back on.
+                    goals.WithoutTarget |= target;
                 }
             }
             await _goals.SaveGoalsAsync(goals);
@@ -159,12 +194,13 @@ namespace ApplicationLibrary.HealthPlan
                 if (profile?.PlanStartedOn == null) return null;
 
                 var weights = await WeightsAsync(Beginning);
-                if (weights.Count == 0) return null;
+                // Weight changes only matter to the calorie target and the calories sessions burn.
+                if (weights.Count == 0 || !profile.Wants(PlanParts.CalorieTarget) && !profile.Wants(PlanParts.ExercisePlan)) return null;
                 var weight = weights[^1].WeightKg;
                 if (PlanInputs.Check(profile, weight, Today).Count > 0) return null;
 
                 var library = await _library.GetAll();
-                AdaptToTrend(profile, weight, weights);
+                if (profile.Wants(PlanParts.CalorieTarget)) AdaptToTrend(profile, weight, weights);
 
                 var proposal = Build(profile, weight, library);
                 // Before applying, so listeners of GoalsChanged see the updated sessions too.
@@ -241,13 +277,15 @@ namespace ApplicationLibrary.HealthPlan
             var since = today.AddDays(-TrendWindowDays + 1);
             if (profile?.PlanStartedOn is { } started && started.Date > since) since = started.Date;
             var adherence = await _exercisePlan.GetAdherenceAsync(since, today);
-            if (profile?.PlanStartedOn == null || weight == null)
+            if (profile?.PlanStartedOn == null)
                 return new PlanProgress(false, weight, profile?.TargetWeightKg, null, null, null, adherence.Done, adherence.Planned, goals);
+            if (weight == null)
+                return new PlanProgress(true, null, profile.TargetWeightKg, null, null, null, adherence.Done, adherence.Planned, goals);
 
             var target = profile.EffectiveTargetWeightKg(weight.Value);
             decimal? planned = null;
             DateTime? eta = null;
-            if (PlanInputs.Check(profile, weight, today).Count == 0)
+            if (goals.HasTarget(GoalTargets.Calories) && PlanInputs.Check(profile, weight, today, PlanParts.CalorieTarget).Count == 0)
             {
                 // The expected pace follows the calorie target in effect, which may be one the user set by hand.
                 var energy = EnergyCalculator.Estimate(profile, weight.Value, today);

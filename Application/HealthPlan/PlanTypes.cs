@@ -77,12 +77,14 @@ namespace ApplicationLibrary.HealthPlan
     /// </summary>
     public sealed record PlanProposal(
         HealthProfile Profile,
-        decimal WeightKg,
+        // Null when no part of the plan needs it (just tracking, or only activity targets).
+        decimal? WeightKg,
         decimal? TargetWeightKg,
         decimal? Bmi,
         decimal? TargetBmi,
-        EnergyEstimate Energy,
-        MacroTargets Macros,
+        // Null unless the plan includes a calorie target.
+        EnergyEstimate? Energy,
+        MacroTargets? Macros,
         int StepsPerDay,
         int ActiveMinutesPerDay,
         int ActiveMinutesPerWeek,
@@ -92,17 +94,46 @@ namespace ApplicationLibrary.HealthPlan
     {
         public IEnumerable<PlanNote> Warnings => Notes.Where(x => x.Kind == PlanNoteKind.Warning);
 
-        /// <summary>The targets this plan proposes (nothing locked).</summary>
-        public UserGoals ToGoals() => new()
+        public PlanParts Parts => Profile.Parts;
+
+        /// <summary>
+        /// The macros for a daily calorie target, e.g. one the user set by hand; null without a weight to base protein on.
+        /// </summary>
+        public MacroTargets? MacrosFor(decimal kcal) => WeightKg is { } weight
+            ? MacroCalculator.Calculate(Profile, weight, kcal, Energy?.Direction ?? GoalDirection.Maintain)
+            : null;
+
+        /// <summary>Expected weight change per week (negative = losing) when eating <paramref name="kcal"/> a day; null without an energy estimate.</summary>
+        public decimal? WeeklyChangeAt(decimal kcal) => Energy is { } energy
+            ? Math.Round((kcal - (energy.Tdee + energy.Adjustment)) * 7m / EnergyCalculator.KcalPerKg, 2)
+            : null;
+
+        /// <summary>
+        /// The targets this plan proposes (nothing locked). Targets of the parts the user left out are tracked without one.
+        /// </summary>
+        public UserGoals ToGoals()
         {
-            CaloriesPerDay = Energy.TargetKcal,
-            ProteinGrams = Macros.ProteinGrams,
-            CarbsGrams = Macros.CarbsGrams,
-            FatGrams = Macros.FatGrams,
-            StepsPerDay = StepsPerDay,
-            ActiveMinutesPerDay = ActiveMinutesPerDay,
-            ActiveMinutesPerWeek = ActiveMinutesPerWeek,
-        };
+            var goals = new UserGoals
+            {
+                StepsPerDay = StepsPerDay,
+                ActiveMinutesPerDay = ActiveMinutesPerDay,
+                ActiveMinutesPerWeek = ActiveMinutesPerWeek,
+            };
+            if (Energy != null && Macros != null)
+            {
+                goals.CaloriesPerDay = Energy.TargetKcal;
+                goals.ProteinGrams = Macros.ProteinGrams;
+                goals.CarbsGrams = Macros.CarbsGrams;
+                goals.FatGrams = Macros.FatGrams;
+            }
+            else
+            {
+                goals.WithoutTarget |= GoalTargets.Calories | GoalTargets.Macros;
+            }
+            if (!Profile.Wants(PlanParts.ActivityTargets))
+                goals.WithoutTarget |= GoalTargets.Activity;
+            return goals;
+        }
     }
 
     /// <summary>How a proposal is applied.</summary>

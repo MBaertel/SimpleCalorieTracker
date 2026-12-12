@@ -8,6 +8,36 @@ namespace Domain.Health
     /// </summary>
     public class HealthProfile
     {
+        // Survey: what the user wants, and which parts of a plan get them there.
+        /// <summary>None for profiles from before the survey: then a target weight is still asked for.</summary>
+        public HealthGoals Goals { get; set; }
+        public PlanParts Parts { get; set; } = PlanParts.All;
+
+        public bool Wants(PlanParts part) => (Parts & part) == part && part != PlanParts.None;
+
+        /// <summary>The goal is a different weight, so the plan needs a target weight and a pace.</summary>
+        public bool ChangesWeight => (Goals & (HealthGoals.LoseWeight | HealthGoals.GainWeight)) != 0;
+
+        /// <summary>What the exercise plan trains for, following the survey's goals.</summary>
+        public static TrainingGoals TrainingFor(HealthGoals goals)
+        {
+            var result = TrainingGoals.None;
+            if ((goals & (HealthGoals.BuildMuscle | HealthGoals.GainWeight)) != 0) result |= TrainingGoals.MuscleMass;
+            if (goals.HasFlag(HealthGoals.ImproveFitness)) result |= TrainingGoals.Stamina;
+            if ((goals & (HealthGoals.LoseWeight | HealthGoals.StayHealthy)) != 0) result |= TrainingGoals.BodyComposition;
+            return result == TrainingGoals.None ? TrainingGoals.BodyComposition : result;
+        }
+
+        /// <summary>The parts of a plan that usually get the user to these goals (what the builder suggests).</summary>
+        public static PlanParts SuggestedParts(HealthGoals goals)
+        {
+            var parts = PlanParts.None;
+            if ((goals & (HealthGoals.LoseWeight | HealthGoals.GainWeight | HealthGoals.BuildMuscle)) != 0) parts |= PlanParts.CalorieTarget;
+            if ((goals & (HealthGoals.BuildMuscle | HealthGoals.ImproveFitness)) != 0) parts |= PlanParts.ExercisePlan;
+            if ((goals & (HealthGoals.ImproveFitness | HealthGoals.StayHealthy)) != 0) parts |= PlanParts.ActivityTargets;
+            return parts;
+        }
+
         // Body
         public Sex? Sex { get; set; }
         public DateTime? BirthDate { get; set; }
@@ -20,6 +50,14 @@ namespace Domain.Health
         public decimal? TargetWeightKg { get; set; }
         public decimal? TargetBodyFatPercent { get; set; }
         public ChangeRate Rate { get; set; } = ChangeRate.Medium;
+        /// <summary>The user's own pace in kg per week (always positive); replaces <see cref="Rate"/> when set.</summary>
+        public decimal? WeeklyChangeKg { get; set; }
+
+        // Energy figures the user knows better than a formula; each replaces the estimate when set.
+        /// <summary>Measured resting energy use (e.g. from a lab or body-composition test), kcal per day.</summary>
+        public decimal? MeasuredBmrKcal { get; set; }
+        /// <summary>Calories that keep the weight steady (e.g. from months of tracking); replaces BMR × activity.</summary>
+        public decimal? MaintenanceKcal { get; set; }
 
         // Training
         public TrainingGoals TrainingGoals { get; set; } = TrainingGoals.BodyComposition;
@@ -65,9 +103,12 @@ namespace Domain.Health
                 ? Math.Round(lean / (1 - target / 100m), 1)
                 : null;
 
-        /// <summary>The target weight: the explicit one, or the one implied by the body-fat target.</summary>
+        /// <summary>
+        /// The target weight: the explicit one, or the one implied by the body-fat target.
+        /// None when the survey's goals keep the weight (a body-fat target then means a recomposition).
+        /// </summary>
         public decimal? EffectiveTargetWeightKg(decimal weightKg) =>
-            TargetWeightKg ?? WeightForTargetBodyFat(weightKg);
+            Goals != HealthGoals.None && !ChangesWeight ? null : TargetWeightKg ?? WeightForTargetBodyFat(weightKg);
 
         public HealthProfile Clone()
         {

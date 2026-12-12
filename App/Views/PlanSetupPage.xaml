@@ -48,37 +48,74 @@
                 </Grid>
             </controls:TapBorder>
         </DataTemplate>
+        <!-- A multi-select row with a title, explanation and a check mark (the survey). -->
+        <DataTemplate x:Key="MultiOptionTemplate" x:DataType="vm:ChipItem">
+            <controls:TapBorder StrokeThickness="0" BackgroundColor="Transparent" Padding="0,10"
+                                Command="{Binding ToggleChipCommand, Source={RelativeSource AncestorType={x:Type vm:PlanSetupViewModel}}}"
+                                CommandParameter="{Binding}">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <VerticalStackLayout Spacing="1">
+                        <Label Text="{Binding Label}" Style="{StaticResource BodyMedium}" />
+                        <Label Text="{Binding Detail}" Style="{StaticResource Footnote}" IsVisible="{Binding HasDetail}" />
+                    </VerticalStackLayout>
+                    <controls:IconView Grid.Column="1" Data="{x:Static controls:Icons.Check}" Color="{DynamicResource Accent}"
+                                       StrokeWidth="2.4" WidthRequest="20" HeightRequest="20" VerticalOptions="Center"
+                                       IsVisible="{Binding IsSelected}" />
+                </Grid>
+            </controls:TapBorder>
+        </DataTemplate>
     </ContentPage.Resources>
 
     <Grid RowDefinitions="*,Auto">
         <ScrollView x:Name="Scroller">
             <VerticalStackLayout Padding="20,20,20,24" Spacing="16">
-                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
                     <controls:IconButton Icon="{x:Static controls:Icons.ChevronLeft}" Command="{Binding BackCommand}"
                                          SemanticProperties.Description="Back" VerticalOptions="Center" />
                     <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
                         <Label Text="{Binding StepCaption}" Style="{StaticResource Overline}" />
                         <Label Text="{Binding StepTitle}" Style="{StaticResource Title2}" />
                     </VerticalStackLayout>
+                    <Button Grid.Column="2" Text="Skip for now" Style="{StaticResource SmallSoftButton}" VerticalOptions="Center"
+                            Command="{Binding SkipCommand}" IsVisible="{Binding IsFirstRun}" />
                 </Grid>
 
-                <!-- 1. Body -->
+                <!-- 1. Survey: goals -->
+                <VerticalStackLayout Spacing="16" IsVisible="{Binding IsGoalsStep}">
+                    <Label Style="{StaticResource Caption}" IsVisible="{Binding IsFirstRun}"
+                           Text="Welcome! Tell us what you're after and we'll only ask what's needed to get you there. You can also just track, without any targets." />
+                    <Label Text="What do you want to achieve? Pick one or more." Style="{StaticResource Caption}" />
+                    <Border Style="{StaticResource Card}" Padding="16,6">
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding GoalChips}" BindableLayout.ItemTemplate="{StaticResource MultiOptionTemplate}" />
+                    </Border>
+                </VerticalStackLayout>
+
+                <!-- 2. Survey: approach -->
+                <VerticalStackLayout Spacing="16" IsVisible="{Binding IsApproachStep}">
+                    <Label Text="How do you want to get there?" Style="{StaticResource Caption}" />
+                    <Border Style="{StaticResource Card}" Padding="16,6">
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding ApproachChips}" BindableLayout.ItemTemplate="{StaticResource MultiOptionTemplate}" />
+                    </Border>
+                    <Label Text="{Binding ApproachHint}" Style="{StaticResource Footnote}" />
+                </VerticalStackLayout>
+
+                <!-- 3. Body (details only for a calorie target) -->
                 <VerticalStackLayout Spacing="16" IsVisible="{Binding IsBodyStep}">
-                    <Label Text="The calorie formulas need a few facts about your body." Style="{StaticResource Caption}" />
+                    <Label Text="{Binding BodyCaption}" Style="{StaticResource Caption}" />
                     <Border Style="{StaticResource Card}">
                         <VerticalStackLayout Spacing="14">
-                            <VerticalStackLayout Spacing="6">
+                            <VerticalStackLayout Spacing="6" IsVisible="{Binding NeedsBodyDetails}">
                                 <Label Text="Sex (for the formula)" Style="{StaticResource FieldLabel}" />
                                 <controls:SegmentedControl Items="{Binding SexOptions}" SelectedIndex="{Binding SexIndex}" />
                             </VerticalStackLayout>
-                            <VerticalStackLayout Spacing="6">
+                            <VerticalStackLayout Spacing="6" IsVisible="{Binding NeedsBodyDetails}">
                                 <Label Text="Date of birth" Style="{StaticResource FieldLabel}" />
                                 <Border Style="{StaticResource Field}">
                                     <DatePicker Date="{Binding BirthDate}" MaximumDate="{Binding LatestBirthDate}" VerticalOptions="Center" />
                                 </Border>
                             </VerticalStackLayout>
                             <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
-                                <VerticalStackLayout Spacing="6">
+                                <VerticalStackLayout Spacing="6" IsVisible="{Binding NeedsBodyDetails}">
                                     <Label Text="Height" Style="{StaticResource FieldLabel}" />
                                     <Border Style="{StaticResource Field}">
                                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
@@ -97,7 +134,7 @@
                                     </Border>
                                 </VerticalStackLayout>
                             </Grid>
-                            <VerticalStackLayout Spacing="6">
+                            <VerticalStackLayout Spacing="6" IsVisible="{Binding NeedsBodyDetails}">
                                 <Label Text="Body fat (optional)" Style="{StaticResource FieldLabel}" />
                                 <Border Style="{StaticResource Field}">
                                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
@@ -112,15 +149,43 @@
                     </Border>
                 </VerticalStackLayout>
 
-                <!-- 2. Activity -->
+                <!-- 4. Activity -->
                 <VerticalStackLayout Spacing="16" IsVisible="{Binding IsActivityStep}">
-                    <Label Text="How active are you on a normal day, not counting planned workouts?" Style="{StaticResource Caption}" />
+                    <Label Text="{Binding ActivityCaption}" Style="{StaticResource Caption}" />
                     <Border Style="{StaticResource Card}" Padding="16,6">
                         <VerticalStackLayout BindableLayout.ItemsSource="{Binding Activities}" BindableLayout.ItemTemplate="{StaticResource OptionTemplate}" />
                     </Border>
+                    <Border Style="{StaticResource Card}" IsVisible="{Binding ShowsKnownNumbers}">
+                        <VerticalStackLayout Spacing="14">
+                            <VerticalStackLayout Spacing="2">
+                                <Label Text="Know your numbers? (optional)" Style="{StaticResource SectionTitle}" />
+                                <Label Text="Your own figures replace the formulas. Leave them empty to let the plan estimate." Style="{StaticResource Caption}" />
+                            </VerticalStackLayout>
+                            <VerticalStackLayout Spacing="6">
+                                <Label Text="Maintenance calories" Style="{StaticResource FieldLabel}" />
+                                <Border Style="{StaticResource Field}">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                        <Entry Text="{Binding KnownMaintenance}" Placeholder="e.g. from months of tracking" Keyboard="Numeric" VerticalOptions="Center" />
+                                        <Label Grid.Column="1" Text="kcal" Style="{StaticResource FieldUnit}" />
+                                    </Grid>
+                                </Border>
+                                <Label Text="What you eat on a normal day to keep your weight steady, everyday activity included." Style="{StaticResource Footnote}" />
+                            </VerticalStackLayout>
+                            <VerticalStackLayout Spacing="6">
+                                <Label Text="Measured BMR" Style="{StaticResource FieldLabel}" />
+                                <Border Style="{StaticResource Field}">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                        <Entry Text="{Binding KnownBmr}" Placeholder="e.g. from a lab or body-scan test" Keyboard="Numeric" VerticalOptions="Center" />
+                                        <Label Grid.Column="1" Text="kcal" Style="{StaticResource FieldUnit}" />
+                                    </Grid>
+                                </Border>
+                                <Label Text="Resting energy use. Without maintenance calories, the plan multiplies it by your activity level." Style="{StaticResource Footnote}" />
+                            </VerticalStackLayout>
+                        </VerticalStackLayout>
+                    </Border>
                 </VerticalStackLayout>
 
-                <!-- 3. Goal -->
+                <!-- 5. Weight goal -->
                 <VerticalStackLayout Spacing="16" IsVisible="{Binding IsGoalStep}">
                     <Label Text="Set a target weight, a body-fat target, or both." Style="{StaticResource Caption}" />
                     <Border Style="{StaticResource Card}">
@@ -150,21 +215,23 @@
                             <VerticalStackLayout Spacing="6">
                                 <Label Text="Pace" Style="{StaticResource FieldLabel}" />
                                 <controls:SegmentedControl Items="{Binding RateOptions}" SelectedIndex="{Binding RateIndex}" />
+                                <Border Style="{StaticResource Field}" IsVisible="{Binding IsOwnPace}">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                        <Entry Text="{Binding OwnPaceText}" Placeholder="e.g. 0.5" Keyboard="Numeric" VerticalOptions="Center" />
+                                        <Label Grid.Column="1" Text="kg per week" Style="{StaticResource FieldUnit}" />
+                                    </Grid>
+                                </Border>
                                 <Label Text="{Binding RateHint}" Style="{StaticResource Footnote}" IsVisible="{Binding HasRateHint}" />
                             </VerticalStackLayout>
                         </VerticalStackLayout>
                     </Border>
                 </VerticalStackLayout>
 
-                <!-- 4. Training goals & experience -->
-                <VerticalStackLayout Spacing="16" IsVisible="{Binding IsTrainingGoalsStep}">
-                    <Label Text="What should your training do for you? Pick one or more." Style="{StaticResource Caption}" />
+                <!-- 6. Training: focus and experience (what to train for follows your goals) -->
+                <VerticalStackLayout Spacing="16" IsVisible="{Binding IsTrainingStep}">
+                    <Label Text="Your training follows your goals. Anything to focus on?" Style="{StaticResource Caption}" />
                     <Border Style="{StaticResource Card}">
                         <VerticalStackLayout Spacing="14">
-                            <VerticalStackLayout Spacing="8">
-                                <Label Text="Train for" Style="{StaticResource FieldLabel}" />
-                                <FlexLayout Wrap="Wrap" BindableLayout.ItemsSource="{Binding TrainingGoalChips}" BindableLayout.ItemTemplate="{StaticResource ChipTemplate}" />
-                            </VerticalStackLayout>
                             <VerticalStackLayout Spacing="8">
                                 <Label Text="Focus on (optional)" Style="{StaticResource FieldLabel}" />
                                 <FlexLayout Wrap="Wrap" BindableLayout.ItemsSource="{Binding FocusChips}" BindableLayout.ItemTemplate="{StaticResource ChipTemplate}" />
@@ -180,7 +247,7 @@
                     </Border>
                 </VerticalStackLayout>
 
-                <!-- 5. Equipment & limitations -->
+                <!-- 7. Equipment & limitations -->
                 <VerticalStackLayout Spacing="16" IsVisible="{Binding IsEquipmentStep}">
                     <Label Text="The plan only uses exercises you can do with what you have." Style="{StaticResource Caption}" />
                     <Border Style="{StaticResource Card}">
@@ -206,7 +273,7 @@
                     </Border>
                 </VerticalStackLayout>
 
-                <!-- 6. Schedule & session structure -->
+                <!-- 8. Schedule & session structure -->
                 <VerticalStackLayout Spacing="16" IsVisible="{Binding IsScheduleStep}">
                     <Border Style="{StaticResource Card}">
                         <VerticalStackLayout Spacing="14">
@@ -220,6 +287,12 @@
                             <VerticalStackLayout Spacing="6">
                                 <Label Text="Per session" Style="{StaticResource FieldLabel}" />
                                 <controls:SegmentedControl Items="{Binding MinuteLabels}" SelectedIndex="{Binding MinutesIndex}" />
+                                <Border Style="{StaticResource Field}" IsVisible="{Binding IsOwnMinutes}">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                        <Entry Text="{Binding OwnMinutesText}" Placeholder="e.g. 50" Keyboard="Numeric" VerticalOptions="Center" />
+                                        <Label Grid.Column="1" Text="min" Style="{StaticResource FieldUnit}" />
+                                    </Grid>
+                                </Border>
                             </VerticalStackLayout>
                             <VerticalStackLayout Spacing="6">
                                 <Label Text="Preferred days (optional)" Style="{StaticResource FieldLabel}" />
@@ -276,7 +349,7 @@
                     </Border>
                 </VerticalStackLayout>
 
-                <!-- 7. Progression -->
+                <!-- 9. Progression -->
                 <VerticalStackLayout Spacing="16" IsVisible="{Binding IsProgressionStep}">
                     <Label Text="How quickly should your sessions get harder? The plan works out each week's numbers for you." Style="{StaticResource Caption}" />
                     <Border Style="{StaticResource Card}" Padding="16,6">
@@ -291,7 +364,7 @@
                     </Border>
                 </VerticalStackLayout>
 
-                <!-- 8. Exercises -->
+                <!-- 10. Exercises -->
                 <VerticalStackLayout Spacing="16" IsVisible="{Binding IsExercisesStep}">
                     <Label Text="Tap once to make an exercise a favourite (picked first), again to exclude it, and a third time to reset." Style="{StaticResource Caption}" />
                     <Border Style="{StaticResource Card}" Padding="16,8">
@@ -332,40 +405,46 @@
                     </Border>
                 </VerticalStackLayout>
 
-                <!-- 9. Review -->
+                <!-- 11. Review -->
                 <VerticalStackLayout Spacing="16" IsVisible="{Binding IsReviewStep}">
-                    <Border Style="{StaticResource Card}">
+                    <Border Style="{StaticResource Card}" IsVisible="{Binding HasCalorieTarget}">
                         <VerticalStackLayout Spacing="4">
                             <Label Text="Daily calories" Style="{StaticResource Footnote}" />
                             <Label Text="{Binding KcalText}" Style="{StaticResource NumberLarge}" />
-                            <Label Text="{Binding RateText}" Style="{StaticResource BodyMedium}" />
+                            <Label Text="{Binding RateText}" Style="{StaticResource BodyMedium}" IsVisible="{Binding HasRateText}" />
                             <Label Text="{Binding MacroText}" Style="{StaticResource Caption}" />
-                            <Label Text="{Binding EnergyText}" Style="{StaticResource Footnote}" />
+                            <Label Text="{Binding EnergyText}" Style="{StaticResource Footnote}" IsVisible="{Binding HasEnergyText}" />
+                        </VerticalStackLayout>
+                    </Border>
+                    <Border Style="{StaticResource Card}" IsVisible="{Binding TracksCaloriesOnly}">
+                        <VerticalStackLayout Spacing="4">
+                            <Label Text="No calorie target" Style="{StaticResource SectionTitle}" />
+                            <Label Text="You'll see what you eat each day without a limit to stay under. Type a number below if you want a target anyway, or add one later under Profile."
+                                   Style="{StaticResource Caption}" />
                         </VerticalStackLayout>
                     </Border>
 
-                    <!-- Targets: tap to set your own -->
+                    <!-- Targets: the plan's values as placeholders; type to set your own -->
                     <Border Style="{StaticResource Card}" Padding="16,8">
                         <VerticalStackLayout>
                             <Label Text="Targets" Style="{StaticResource SectionTitle}" Padding="0,8,0,0" />
-                            <Label Text="Tap a target to set your own; the plan won't change it." Style="{StaticResource Caption}" Padding="0,2,0,4" />
+                            <Label Text="Type a number to set your own target; the plan won't change it. Leave it empty for the plan's value, or no target where the plan has none. Macros follow your calories."
+                                   Style="{StaticResource Caption}" Padding="0,2,0,4" />
                             <VerticalStackLayout BindableLayout.ItemsSource="{Binding Targets}">
                                 <BindableLayout.ItemTemplate>
                                     <DataTemplate x:DataType="vm:ReviewTarget">
-                                        <controls:TapBorder StrokeThickness="0" BackgroundColor="Transparent" Padding="0,10"
-                                                            Command="{Binding EditTargetCommand, Source={RelativeSource AncestorType={x:Type vm:PlanSetupViewModel}}}"
-                                                            CommandParameter="{Binding}">
-                                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-                                                <VerticalStackLayout Spacing="1" VerticalOptions="Center">
-                                                    <Label Text="{Binding Title}" Style="{StaticResource BodyMedium}" />
-                                                    <Label Text="{Binding ProposedText}" Style="{StaticResource Footnote}" IsVisible="{Binding IsManual}" />
-                                                </VerticalStackLayout>
-                                                <Border Grid.Column="1" Style="{StaticResource Badge}" IsVisible="{Binding IsManual}">
-                                                    <Label Text="Yours" Style="{StaticResource BadgeText}" />
-                                                </Border>
-                                                <Label Grid.Column="2" Text="{Binding ValueText}" Style="{StaticResource Number}" VerticalOptions="Center" />
-                                            </Grid>
-                                        </controls:TapBorder>
+                                        <Grid ColumnDefinitions="*,120" ColumnSpacing="10" Padding="0,8">
+                                            <VerticalStackLayout Spacing="1" VerticalOptions="Center">
+                                                <Label Text="{Binding Title}" Style="{StaticResource BodyMedium}" />
+                                                <Label Text="{Binding ProposedText}" Style="{StaticResource Footnote}" />
+                                            </VerticalStackLayout>
+                                            <Border Grid.Column="1" Style="{StaticResource Field}">
+                                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                                                    <Entry Text="{Binding Text}" Placeholder="{Binding Placeholder}" Keyboard="Numeric" VerticalOptions="Center" />
+                                                    <Label Grid.Column="1" Text="{Binding Unit}" Style="{StaticResource FieldUnit}" />
+                                                </Grid>
+                                            </Border>
+                                        </Grid>
                                     </DataTemplate>
                                 </BindableLayout.ItemTemplate>
                             </VerticalStackLayout>
@@ -394,7 +473,7 @@
                     </Border>
 
                     <!-- Why: the plan's reasoning and warnings -->
-                    <Border Style="{StaticResource Card}">
+                    <Border Style="{StaticResource Card}" IsVisible="{Binding HasNotes}">
                         <VerticalStackLayout Spacing="8">
                             <Label Text="How this was worked out" Style="{StaticResource SectionTitle}" />
                             <VerticalStackLayout Spacing="6" BindableLayout.ItemsSource="{Binding Notes}">

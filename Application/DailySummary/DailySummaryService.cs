@@ -44,7 +44,7 @@ namespace ApplicationServices.DailySummary
             var goals = (await _goals.GetHistoryAsync()).On(date);
 
             var minutes = entries.OfType<ExcersizeEntry>().Sum(x => x.DurationMinutes ?? 0);
-            return new WeekActivity(weekStart, minutes, goals?.ActiveMinutesPerWeek);
+            return new WeekActivity(weekStart, minutes, goals?.HasTarget(GoalTargets.ActiveMinutesPerWeek) == true ? goals.ActiveMinutesPerWeek : null);
         }
 
         private static DailySummary Summarize(DateTime day, DailyGoal? target, IReadOnlyList<TimeSeriesEntry> entries)

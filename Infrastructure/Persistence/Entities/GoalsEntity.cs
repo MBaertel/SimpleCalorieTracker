@@ -27,6 +27,7 @@ namespace Infrastructure.Persistence.Entities
         public int ActiveMinutesPerDay { get; set; }
         public int ActiveMinutesPerWeek { get; set; }
         public int LockedTargets { get; set; }
+        public int WithoutTarget { get; set; }
 
         public UserGoals ToDomain() => new()
         {
@@ -38,6 +39,7 @@ namespace Infrastructure.Persistence.Entities
             ActiveMinutesPerDay = ActiveMinutesPerDay,
             ActiveMinutesPerWeek = ActiveMinutesPerWeek,
             LockedTargets = (GoalTargets)LockedTargets,
+            WithoutTarget = (GoalTargets)WithoutTarget,
         };
 
         public void CopyFrom(UserGoals goals)
@@ -50,6 +52,7 @@ namespace Infrastructure.Persistence.Entities
             ActiveMinutesPerDay = goals.ActiveMinutesPerDay;
             ActiveMinutesPerWeek = goals.ActiveMinutesPerWeek;
             LockedTargets = (int)goals.LockedTargets;
+            WithoutTarget = (int)goals.WithoutTarget;
         }
     }
 }

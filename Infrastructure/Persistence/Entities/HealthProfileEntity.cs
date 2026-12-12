@@ -8,6 +8,8 @@ namespace Infrastructure.Persistence.Entities
         public const int SingletonId = 1;
 
         public int Id { get; set; } = SingletonId;
+        public int Goals { get; set; }
+        public int Parts { get; set; } = (int)PlanParts.All;
         public Sex? Sex { get; set; }
         public DateTime? BirthDate { get; set; }
         public decimal? HeightCm { get; set; }
@@ -16,6 +18,9 @@ namespace Infrastructure.Persistence.Entities
         public decimal? TargetWeightKg { get; set; }
         public decimal? TargetBodyFatPercent { get; set; }
         public ChangeRate Rate { get; set; }
+        public decimal? WeeklyChangeKg { get; set; }
+        public decimal? MeasuredBmrKcal { get; set; }
+        public decimal? MaintenanceKcal { get; set; }
         public int TrainingGoals { get; set; }
         public int FocusAreas { get; set; }
         public int SessionsPerWeek { get; set; }
@@ -37,6 +42,8 @@ namespace Infrastructure.Persistence.Entities
 
         public HealthProfile ToDomain() => new()
         {
+            Goals = (HealthGoals)Goals,
+            Parts = (PlanParts)Parts,
             Sex = Sex,
             BirthDate = BirthDate,
             HeightCm = HeightCm,
@@ -45,6 +52,9 @@ namespace Infrastructure.Persistence.Entities
             TargetWeightKg = TargetWeightKg,
             TargetBodyFatPercent = TargetBodyFatPercent,
             Rate = Rate,
+            WeeklyChangeKg = WeeklyChangeKg,
+            MeasuredBmrKcal = MeasuredBmrKcal,
+            MaintenanceKcal = MaintenanceKcal,
             TrainingGoals = (TrainingGoals)TrainingGoals,
             FocusAreas = (MuscleGroups)FocusAreas,
             SessionsPerWeek = SessionsPerWeek,
@@ -65,6 +75,8 @@ namespace Infrastructure.Persistence.Entities
 
         public void CopyFrom(HealthProfile profile)
         {
+            Goals = (int)profile.Goals;
+            Parts = (int)profile.Parts;
             Sex = profile.Sex;
             BirthDate = profile.BirthDate;
             HeightCm = profile.HeightCm;
@@ -73,6 +85,9 @@ namespace Infrastructure.Persistence.Entities
             TargetWeightKg = profile.TargetWeightKg;
             TargetBodyFatPercent = profile.TargetBodyFatPercent;
             Rate = profile.Rate;
+            WeeklyChangeKg = profile.WeeklyChangeKg;
+            MeasuredBmrKcal = profile.MeasuredBmrKcal;
+            MaintenanceKcal = profile.MaintenanceKcal;
             TrainingGoals = (int)profile.TrainingGoals;
             FocusAreas = (int)profile.FocusAreas;
             SessionsPerWeek = profile.SessionsPerWeek;

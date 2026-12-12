@@ -13,6 +13,10 @@ namespace ApplicationLibrary.HealthPlan.Agent
     /// </summary>
     public sealed record ProfileUpdate
     {
+        /// <summary>What the user wants to achieve (the survey's first question).</summary>
+        public HealthGoals? Goals { get; init; }
+        /// <summary>Which parts of a plan they want; None = just tracking, no targets.</summary>
+        public PlanParts? Parts { get; init; }
         public Sex? Sex { get; init; }
         public DateTime? BirthDate { get; init; }
         public decimal? HeightCm { get; init; }
@@ -23,6 +27,17 @@ namespace ApplicationLibrary.HealthPlan.Agent
         public decimal? TargetWeightKg { get; init; }
         public decimal? TargetBodyFatPercent { get; init; }
         public ChangeRate? Rate { get; init; }
+        /// <summary>Own pace in kg per week (positive); replaces <see cref="Rate"/>.</summary>
+        public decimal? WeeklyChangeKg { get; init; }
+        /// <summary>Measured BMR in kcal; replaces the formula.</summary>
+        public decimal? MeasuredBmrKcal { get; init; }
+        /// <summary>Calories that keep the weight steady; replaces BMR × activity.</summary>
+        public decimal? MaintenanceKcal { get; init; }
+        /// <summary>
+        /// Optional values to remove, by <see cref="PlanInputs"/> field name: bodyFatPercent, targetWeightKg,
+        /// targetBodyFatPercent, weeklyChangeKg, measuredBmrKcal, maintenanceKcal. Applied before the values above.
+        /// </summary>
+        public List<string>? Clear { get; init; }
         public TrainingGoals? TrainingGoals { get; init; }
         public MuscleGroups? FocusAreas { get; init; }
         public int? SessionsPerWeek { get; init; }
@@ -39,6 +54,25 @@ namespace ApplicationLibrary.HealthPlan.Agent
         public HealthProfile ApplyTo(HealthProfile? profile)
         {
             var result = profile?.Clone() ?? new HealthProfile();
+            foreach (var field in Clear ?? new List<string>())
+            {
+                switch (field)
+                {
+                    case PlanInputs.BodyFatPercent: result.BodyFatPercent = null; break;
+                    case PlanInputs.TargetWeightKg: result.TargetWeightKg = null; break;
+                    case PlanInputs.TargetBodyFatPercent: result.TargetBodyFatPercent = null; break;
+                    case PlanInputs.WeeklyChangeKg: result.WeeklyChangeKg = null; break;
+                    case PlanInputs.MeasuredBmrKcal: result.MeasuredBmrKcal = null; break;
+                    case PlanInputs.MaintenanceKcal: result.MaintenanceKcal = null; break;
+                    default: throw new ArgumentException($"'{field}' can't be cleared.", nameof(Clear));
+                }
+            }
+            if (Goals != null)
+            {
+                result.Goals = Goals.Value;
+                result.TrainingGoals = HealthProfile.TrainingFor(Goals.Value);
+            }
+            if (Parts != null) result.Parts = Parts.Value;
             if (Sex != null) result.Sex = Sex;
             if (BirthDate != null) result.BirthDate = BirthDate.Value.Date;
             if (HeightCm != null) result.HeightCm = HeightCm;
@@ -46,7 +80,15 @@ namespace ApplicationLibrary.HealthPlan.Agent
             if (BodyFatPercent != null) result.BodyFatPercent = BodyFatPercent;
             if (TargetWeightKg != null) result.TargetWeightKg = TargetWeightKg;
             if (TargetBodyFatPercent != null) result.TargetBodyFatPercent = TargetBodyFatPercent;
-            if (Rate != null) result.Rate = Rate.Value;
+            if (Rate != null)
+            {
+                result.Rate = Rate.Value;
+                // Picking a preset pace replaces an own one, unless one is given too.
+                if (WeeklyChangeKg == null) result.WeeklyChangeKg = null;
+            }
+            if (WeeklyChangeKg != null) result.WeeklyChangeKg = WeeklyChangeKg;
+            if (MeasuredBmrKcal != null) result.MeasuredBmrKcal = MeasuredBmrKcal;
+            if (MaintenanceKcal != null) result.MaintenanceKcal = MaintenanceKcal;
             if (TrainingGoals != null) result.TrainingGoals = TrainingGoals.Value;
             if (FocusAreas != null) result.FocusAreas = FocusAreas.Value;
             if (SessionsPerWeek != null) result.SessionsPerWeek = SessionsPerWeek.Value;
@@ -159,6 +201,13 @@ namespace ApplicationLibrary.HealthPlan.Agent
         public async Task<TargetsResult> SetTargetAsync(GoalTargets target, decimal value)
         {
             var goals = await _goals.OverrideAsync(target, value, ChangeSource.Assistant);
+            return new TargetsResult(goals, goals.LockedTargets);
+        }
+
+        /// <summary>remove_target: tracks the given values without a target (e.g. count calories without a limit).</summary>
+        public async Task<TargetsResult> RemoveTargetAsync(GoalTargets targets)
+        {
+            var goals = await _goals.RemoveTargetAsync(targets, ChangeSource.Assistant);
             return new TargetsResult(goals, goals.LockedTargets);
         }
 
