@@ -69,6 +69,21 @@ namespace App
                 scope.ServiceProvider.GetRequiredService<IGoalService>().EnsureStartedAsync().GetAwaiter().GetResult();
             }
 
+            // The built-in raw-ingredient catalog (USDA), added once in the background (a few seconds on the very first start).
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    using var scope = app.Services.CreateScope();
+                    await UsdaCatalogSeeder.SeedAsync(scope.ServiceProvider.GetRequiredService<CalorieDbContext>());
+                }
+                catch (Exception ex)
+                {
+                    // The app works without it; it is tried again on the next start.
+                    System.Diagnostics.Debug.WriteLine($"Seeding the ingredient catalog failed: {ex}");
+                }
+            });
+
             // Recalculate the health plan whenever the weight log changes.
             app.Services.GetRequiredService<HealthPlanCoordinator>().Start();
 

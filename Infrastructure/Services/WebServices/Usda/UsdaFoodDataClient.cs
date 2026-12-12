@@ -20,7 +20,7 @@ namespace Infrastructure.Services.WebServices.Usda
         private const string DataTypes = "Foundation,SR Legacy";
         private const decimal KilojoulesPerKilocalorie = 4.184m;
 
-        private static readonly JsonSerializerOptions JsonOptions = new()
+        internal static readonly JsonSerializerOptions JsonOptions = new()
         {
             PropertyNameCaseInsensitive = true,
             NumberHandling = JsonNumberHandling.AllowReadingFromString,
@@ -113,7 +113,7 @@ namespace Infrastructure.Services.WebServices.Usda
             public List<SearchFood> Foods { get; set; } = new();
         }
 
-        internal sealed class SearchFood
+        internal class SearchFood
         {
             public long FdcId { get; set; }
             public string? Description { get; set; }
@@ -216,7 +216,7 @@ namespace Infrastructure.Services.WebServices.Usda
         {
             "g" => value,
             "mg" => value / 1000m,
-            "ug" or "µg" or "mcg" => value / 1_000_000m,
+            "ug" or "\u00b5g" or "\u03bcg" or "mcg" => value / 1_000_000m,
             _ => null,
         };
     }

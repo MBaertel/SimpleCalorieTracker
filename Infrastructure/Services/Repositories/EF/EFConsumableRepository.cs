@@ -123,10 +123,7 @@ namespace Infrastructure.Services.Repositories.EF
             switch (consumable)
             {
                 case Food food:
-                    entity.ConsumableType = ConsumableType.Food;
-                    entity.Nutrition = NutritionEntity.FromDomain(food.Id, food.NutritionPer100g);
-                    ApplyFood(entity, food);
-                    break;
+                    return ConsumableEntity.FromFood(food);
 
                 case Meal meal:
                     entity.ConsumableType = ConsumableType.Meal;

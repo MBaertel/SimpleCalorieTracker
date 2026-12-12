@@ -21,6 +21,8 @@ namespace Domain.Foods
     {
         private decimal? _packageGrams;
         private decimal? _density;
+        /// <summary>The density came from a qualified volume ("cup, chopped"); a plain one replaces it.</summary>
+        private bool _densityIsApproximate;
 
         public Nutrition NutritionPer100g { get; set; }
         public string? Barcode { get; set; }
@@ -38,7 +40,11 @@ namespace Domain.Foods
         public decimal? DensityGramsPerMl
         {
             get => _density;
-            set => _density = value is null or > 0 ? value : throw new ArgumentOutOfRangeException(nameof(DensityGramsPerMl), "A density must be more than 0.");
+            set
+            {
+                _density = value is null or > 0 ? value : throw new ArgumentOutOfRangeException(nameof(DensityGramsPerMl), "A density must be more than 0.");
+                _densityIsApproximate = false;
+            }
         }
 
         /// <summary>Household measures that aren't plain volumes, e.g. "large" (egg) = 50 g, "slice" = 28 g.</summary>
@@ -46,6 +52,12 @@ namespace Domain.Foods
 
         /// <summary>Where the food came from, e.g. "usda:173904", so an online food is imported only once.</summary>
         public string? SourceId { get; set; }
+
+        /// <summary>
+        /// Comes with the app (the built-in ingredient catalog) rather than added by the user. Catalog foods are found by
+        /// search but not listed under "My foods"; editing one makes it the user's own.
+        /// </summary>
+        public bool IsCatalog { get; set; }
 
         public Food(Guid id, string name, string? description, string imageUri, Nutrition nutritionPer100g, string? barcode = null,
             Serving? serving = null, FoodKind kind = FoodKind.Packaged)
@@ -83,16 +95,27 @@ namespace Domain.Foods
 
         /// <summary>
         /// Sorts household measures: plain volumes ("1 cup" = 81 g) set the density, the rest ("1 large" = 50 g) become portions.
+        /// A qualified volume ("1 cup, chopped" = 160 g) becomes a portion, and sets the density only until a plain one comes.
         /// </summary>
         public void AddHouseholdMeasure(decimal amount, string unit, decimal grams, string? description = null)
         {
             if (amount <= 0 || grams <= 0) return;
             // "1 oz" and the like: weights are always offered.
             if (string.IsNullOrWhiteSpace(description) && Foods.Measures.IsWeight(unit)) return;
-            if (Foods.Measures.MillilitersIn(unit) is { } ml && string.IsNullOrWhiteSpace(description))
+            var full = string.IsNullOrWhiteSpace(description) ? unit : $"{unit}, {description}";
+            if (Foods.Measures.SplitVolume(full) is { } volume)
             {
-                DensityGramsPerMl ??= Math.Round(grams / (amount * ml), 6);
-                return;
+                var density = Math.Round(grams / (amount * volume.Milliliters), 6);
+                if (volume.Qualifier.Length == 0)
+                {
+                    if (_density == null || _densityIsApproximate) DensityGramsPerMl = density;
+                    return;
+                }
+                if (_density == null)
+                {
+                    DensityGramsPerMl = density;
+                    _densityIsApproximate = true;
+                }
             }
 
             // A one-word description goes first ("large egg"), a longer one after it ("egg (whole without shell)").

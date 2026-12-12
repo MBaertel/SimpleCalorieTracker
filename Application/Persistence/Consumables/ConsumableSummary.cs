@@ -26,5 +26,6 @@ namespace ApplicationLibrary.Persistence.Consumables
         Nutrition? NutritionPer100g,
         Serving? Serving = null,
         FoodKind FoodKind = FoodKind.Packaged,
-        decimal? PackageGrams = null);
+        decimal? PackageGrams = null,
+        bool IsCatalog = false);
 }

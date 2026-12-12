@@ -53,6 +53,8 @@ namespace Presentation.ViewModels
         private const int OnlineDebounceMs = 600;
         private const int MinimumOnlineQuery = 3;
         private const int MealsFilter = 2;
+        /// <summary>At most this many built-in catalog foods per search, best matches first.</summary>
+        public const int MaxCatalogResults = 40;
 
         private readonly IConsumableQueries _queries;
         private readonly IConsumableRepository _consumables;
@@ -174,7 +176,9 @@ namespace Presentation.ViewModels
 
         private async Task SearchLocalAsync()
         {
-            var results = await _queries.Search(Query.Trim(), StringComparisonType.Contains);
+            var query = Query.Trim();
+            // Without a query, only the user's own foods and meals; the built-in catalog shows up when searching.
+            var results = await _queries.Search(query, StringComparisonType.Contains, includeCatalog: query.Length > 0);
 
             var filtered = FilterIndex switch
             {
@@ -182,10 +186,17 @@ namespace Presentation.ViewModels
                 MealsFilter => results.Where(x => x.Kind == ConsumableKind.Meal),
                 _ => results
             };
-            var list = filtered
-                .Where(x => x.Id != _excludeId)
-                .OrderBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase)
-                .ToList();
+            var mine = filtered
+                .Where(x => x.Id != _excludeId && !x.IsCatalog)
+                .OrderBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase);
+            // Catalog names read "Spices, basil, dried": names starting with the query first, then the shortest.
+            var catalog = filtered
+                .Where(x => x.IsCatalog)
+                .OrderBy(x => x.Name.StartsWith(query, StringComparison.CurrentCultureIgnoreCase) ? 0 : 1)
+                .ThenBy(x => x.Name.Length)
+                .ThenBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase)
+                .Take(MaxCatalogResults);
+            var list = mine.Concat(catalog).ToList();
 
             var items = new List<ConsumableItem>(list.Count);
             for (var i = 0; i < list.Count; i++)

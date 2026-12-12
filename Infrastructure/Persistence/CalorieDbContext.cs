@@ -22,6 +22,7 @@ namespace Infrastructure.Persistence
         internal DbSet<GoalHistoryEntity> GoalHistory => this.Set<GoalHistoryEntity>();
         internal DbSet<HealthProfileEntity> HealthProfiles => this.Set<HealthProfileEntity>();
         internal DbSet<ExerciseDefinitionEntity> ExerciseLibrary => this.Set<ExerciseDefinitionEntity>();
+        internal DbSet<DataSeedEntity> DataSeeds => this.Set<DataSeedEntity>();
         internal DbSet<IntakeEntry> IntakeEntries => this.Set<IntakeEntry>();
         internal DbSet<ExcersizeEntry> ExcersizeEntries => this.Set<ExcersizeEntry>();
         internal DbSet<WeightEntry> WeightEntries => this.Set<WeightEntry>();
@@ -43,6 +44,12 @@ namespace Infrastructure.Persistence
             ConfigurePlan(modelBuilder);
             ConfigureHealth(modelBuilder);
             ConfigureTimeSeries(modelBuilder);
+            modelBuilder.Entity<DataSeedEntity>(e =>
+            {
+                e.ToTable("DataSeeds");
+                e.HasKey(x => x.Name);
+                e.Property(x => x.Name).HasMaxLength(100);
+            });
         }
 
         private static void ConfigureConsumables(ModelBuilder modelBuilder)
@@ -68,6 +75,7 @@ namespace Infrastructure.Persistence
                 e.HasIndex(x => x.ConsumableType);
                 e.HasIndex(x => x.Barcode);
                 e.HasIndex(x => x.SourceId);
+                e.HasIndex(x => x.IsCatalog);
             });
         }
 

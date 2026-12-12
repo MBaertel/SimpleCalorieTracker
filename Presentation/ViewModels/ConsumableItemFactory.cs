@@ -12,6 +12,7 @@ namespace Presentation.ViewModels
         {
             var isMeal = summary.Kind == ConsumableKind.Meal;
             var origin = isMeal ? "Meal"
+                : summary.IsCatalog ? "Built-in · USDA"
                 : summary.FoodKind == FoodKind.Raw ? "Raw ingredient"
                 : summary.Barcode != null ? "Scanned" : "Created by you";
             var details = new[]
