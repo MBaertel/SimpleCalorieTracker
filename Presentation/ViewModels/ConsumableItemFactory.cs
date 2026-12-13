@@ -35,12 +35,13 @@ namespace Presentation.ViewModels
                 isMeal ? null : summary.FoodKind == FoodKind.Raw ? "Raw" : "Food");
         }
 
-        /// <summary>An online result that isn't saved yet.</summary>
-        public static ConsumableItem FromOnline(Food food, bool showDivider)
+        /// <summary>An online result that isn't saved yet; <paramref name="sourceName"/> leads the subtitle when given.</summary>
+        public static ConsumableItem FromOnline(Food food, bool showDivider, string? sourceName = null)
         {
             var (protein, carbs, fat) = EnergyShares(food.NutritionPer100g);
             var details = new[]
             {
+                sourceName,
                 food.Description,
                 food.Serving is { } s ? ServingText(s) : null,
                 food.PackageGrams is { } package ? $"package {Format.Smart(package)} g" : null,

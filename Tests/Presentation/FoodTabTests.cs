@@ -151,7 +151,7 @@ namespace Tests.Presentation
             var search = app.Navigation.Pushed<FoodSearchViewModel>();
             Assert.AreEqual("Add ingredient", search.Title);
             await search.ActivateAsync();
-            await search.AddCommand.RunAsync(search.Results.Single());
+            await search.AddCommand.RunAsync(search.AllItems().Single());
             await app.EnterAmountAsync("50");
             Assert.AreEqual(2, vm.Ingredients.Count);
             Assert.IsTrue(vm.HasIngredients);
@@ -239,11 +239,11 @@ namespace Tests.Presentation
             await vm.AddIngredientCommand.RunAsync();
             var search = app.Navigation.Pushed<FoodSearchViewModel>();
             await search.ActivateAsync();
-            Assert.IsFalse(search.Results.Any(x => x.Id == meal.Id));
-            await search.AddCommand.RunAsync(search.Results.Single(x => x.Name == "Oats"));
+            Assert.IsFalse(search.AllItems().Any(x => x.Id == meal.Id));
+            await search.AddCommand.RunAsync(search.AllItems().Single(x => x.Name == "Oats"));
             await app.CancelAmountAsync();
             Assert.AreEqual(1, vm.Ingredients.Count);
-            await search.AddCommand.RunAsync(search.Results.Single(x => x.Name == "Oats"));
+            await search.AddCommand.RunAsync(search.AllItems().Single(x => x.Name == "Oats"));
             await app.EnterAmountAsync("50");
             await vm.EditIngredientCommand.RunAsync(vm.Ingredients[0]);
             await app.EnterAmountAsync("120");
@@ -284,40 +284,67 @@ namespace Tests.Presentation
             await search.ActivateAsync();
 
             Assert.AreEqual("Add to today", search.Title);
-            CollectionAssert.AreEqual(new[] { "Packaged foods · Fake DB", "Raw ingredients · Fake USDA" }, search.OnlineSections.Select(x => x.Header).ToArray());
-            var packaged = search.Section(FoodKind.Packaged)!;
-            var raw = search.Section(FoodKind.Raw)!;
-            Assert.AreEqual(3, search.Results.Count);
+            CollectionAssert.AreEqual(new[] { "Meals", "Pre-packaged", "Ingredients" }, search.Sections.Select(x => x.Header).ToArray());
+            var meals = search.Section(SearchGroup.Meals);
+            var packaged = search.Section(SearchGroup.Packaged);
+            var raw = search.Section(SearchGroup.Ingredients);
+            Assert.AreEqual("Overnight oats", meals.Items.Single().Name);
+            CollectionAssert.AreEqual(new[] { "Oat milk", "Oats" }, packaged.Items.Select(x => x.Name).ToArray());
+            Assert.IsFalse(raw.HasItems);
             Assert.AreEqual("Type at least 3 letters to search Fake DB.", packaged.Status);
-            Assert.AreEqual("Type at least 3 letters to search Fake USDA.", raw.Status);
-            Assert.IsTrue(packaged.HasStatus);
+            Assert.AreEqual("No ingredients saved yet. Type at least 3 letters to search Fake USDA.", raw.Status);
+            Assert.IsFalse(meals.HasStatus);
 
             search.Query = "milk";
-            await Eventually(() => search.Results.Count == 1, "local results for 'milk'");
+            await Eventually(() => search.AllItems().Count == 1, "local results for 'milk'");
             await Eventually(() => packaged.Status == "No matches in Fake DB.", "online search for 'milk'");
+            Assert.AreEqual("No meals match “milk”.", meals.Status);
 
+            // Saved and online results of the same kind share a group; online ones say where they come from.
             search.Query = "oat";
-            await Eventually(() => packaged.HasResults && raw.HasResults, "online results for 'oat'");
-            Assert.AreEqual("Oat bar", packaged.Results.Single().Name);
-            Assert.AreEqual("Oats, rolled", raw.Results.Single().Name);
-            Assert.AreEqual("Raw", raw.Results.Single().BadgeText);
-            await Eventually(() => search.Results.Count == 3, "local results for 'oat'");
+            await Eventually(() => packaged.Items.Count == 3 && raw.HasItems, "results for 'oat'");
+            CollectionAssert.AreEqual(new[] { "Oat milk", "Oats", "Oat bar" }, packaged.Items.Select(x => x.Name).ToArray());
+            StringAssert.StartsWith(packaged.Items[2].Subtitle, "Fake DB · Crunchy");
+            Assert.AreEqual("Oats, rolled", raw.Items.Single().Name);
+            Assert.AreEqual("Raw", raw.Items.Single().BadgeText);
+            Assert.IsTrue(packaged.Items[1].ShowDivider);
+            Assert.IsFalse(packaged.Items[2].ShowDivider);
+            Assert.AreEqual(1, meals.Items.Count);
 
+            search.FilterIndex = 3;
+            Assert.IsTrue(meals.IsVisible);
+            Assert.IsFalse(packaged.IsVisible || raw.IsVisible);
+            Assert.IsTrue(search.AllItems().Single().IsMeal);
             search.FilterIndex = 2;
-            await Eventually(() => search.Results.Count == 1 && search.Results[0].IsMeal, "meals only");
-            Assert.AreEqual("Meals are only on this device.", packaged.Status);
+            await Eventually(() => search.AllItems().Count == 3, "pre-packaged only");
+            Assert.IsFalse(meals.IsVisible || raw.IsVisible);
             search.FilterIndex = 1;
-            await Eventually(() => search.Results.Count == 2 && packaged.HasResults, "foods only");
+            await Eventually(() => search.AllItems().Select(x => x.Name).SequenceEqual(new[] { "Oats, rolled" }), "ingredients only");
 
+            search.FilterIndex = 0;
             search.Query = "zzz";
-            await Eventually(() => !search.HasResults, "no local match");
-            Assert.AreEqual("Nothing on this device matches “zzz”.", search.EmptyText);
-            await Eventually(() => packaged.Status == "No matches in Fake DB.", "no online match");
+            await Eventually(() => search.AllItems().Count == 0, "no local match");
+            Assert.AreEqual("No meals match “zzz”.", meals.Status);
+            await Eventually(() => packaged.Status == "No pre-packaged foods match “zzz”. No matches in Fake DB.", "no online match");
             search.Query = "";
-            await Eventually(() => search.Results.Count == 2, "everything again");
-            Assert.AreEqual("No foods or meals saved yet.", search.EmptyText);
-            Assert.AreEqual(3, search.Filters.Count);
+            await Eventually(() => search.AllItems().Count == 3, "everything again");
+            Assert.AreEqual(4, search.Filters.Count);
             Assert.IsFalse(string.IsNullOrEmpty(search.DateText));
+        }
+
+        [TestMethod]
+        public async Task An_online_result_already_saved_is_shown_once()
+        {
+            var app = new UiApp();
+            var saved = Foods.RawOats();
+            await app.Backend.Consumables.Add(saved);
+            app.Backend.RawOnline.Products["oats"] = Foods.RawOats(); // the same USDA food, as a fresh search result
+            var search = app.Get<FoodSearchViewModel>();
+            var raw = search.Section(SearchGroup.Ingredients);
+
+            search.Query = "oats";
+            await Eventually(() => raw.Status == string.Empty && raw.HasItems, "the online search");
+            Assert.AreEqual(saved.Id, raw.Items.Single().Id);
         }
 
         [TestMethod]
@@ -329,19 +356,19 @@ namespace Tests.Presentation
             var search = app.Get<FoodSearchViewModel>();
             await search.ActivateAsync();
 
-            await search.AddCommand.RunAsync(search.Results.Single());
+            await search.AddCommand.RunAsync(search.AllItems().Single());
             await app.CancelAmountAsync();
             Assert.AreEqual(1, app.Navigation.Pops); // only the amount page
-            await search.AddCommand.RunAsync(search.Results.Single());
+            await search.AddCommand.RunAsync(search.AllItems().Single());
             await app.EnterAmountAsync("60");
             Assert.AreEqual(3, app.Navigation.Pops); // the amount page, then the search
 
             search.Query = "bar";
-            var packaged = search.Section(FoodKind.Packaged)!;
-            await Eventually(() => packaged.HasResults, "online results");
-            await search.AddOnlineCommand.RunAsync(packaged.Results.Single());
+            var packaged = search.Section(SearchGroup.Packaged);
+            await Eventually(() => packaged.Items.Any(x => x.Name == "Oat bar"), "online results");
+            await search.AddCommand.RunAsync(packaged.Items.Single(x => x.Name == "Oat bar"));
             await app.EnterAmountAsync("40");
-            await search.AddOnlineCommand.RunAsync(new ConsumableItem(Guid.NewGuid(), "?", false, "", "", "", 0, 0, 0, false)); // unknown
+            await search.AddCommand.RunAsync(new ConsumableItem(Guid.NewGuid(), "?", false, "", "", "", 0, 0, 0, false)); // unknown
             Assert.AreEqual(5, app.Navigation.Pops);
             Assert.AreEqual(1, (await app.Backend.ConsumableQueries.Search("Oat bar")).Count); // saved for offline use
 
@@ -394,8 +421,8 @@ namespace Tests.Presentation
             var picked = new List<(string, decimal)>();
             var search = app.Get<FoodSearchViewModel>();
             search.PickIngredient(x => { picked.Add((x.Consumable.Name, x.Grams)); return Task.CompletedTask; });
-            Assert.AreEqual("Pick a food or meal, then say how much", search.DateText);
-            Assert.AreEqual(FoodKind.Raw, search.OnlineSections[0].Kind); // raw ingredients first
+            Assert.AreEqual("Pick an ingredient, food or meal, then say how much", search.DateText);
+            CollectionAssert.AreEqual(new[] { "Ingredients", "Pre-packaged", "Meals" }, search.Sections.Select(x => x.Header).ToArray());
 
             await search.ScanCommand.RunAsync(); // cancelled
             app.Scanner.Codes.Enqueue("111");
@@ -419,9 +446,9 @@ namespace Tests.Presentation
             var app = new UiApp(configure: s => s.AddSingleton<IFoodLookupService, UnreachableLookup>());
             var search = app.Get<FoodSearchViewModel>();
             search.Query = "oats";
-            await Eventually(() => search.Section(FoodKind.Packaged)!.Status == "Couldn't reach Fake DB.", "the failure message");
-            await Eventually(() => search.Section(FoodKind.Raw)!.Status == "Couldn't reach Fake USDA.", "the failure message");
-            Assert.IsFalse(search.OnlineSections.Any(x => x.HasResults));
+            await Eventually(() => search.Section(SearchGroup.Packaged).Status.EndsWith("Couldn't reach Fake DB."), "the failure message");
+            await Eventually(() => search.Section(SearchGroup.Ingredients).Status.EndsWith("Couldn't reach Fake USDA."), "the failure message");
+            Assert.IsFalse(search.Sections.Any(x => x.HasItems));
         }
     }
 }

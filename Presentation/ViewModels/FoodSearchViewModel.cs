@@ -10,51 +10,115 @@ using System.Windows.Input;
 
 namespace Presentation.ViewModels
 {
-    /// <summary>Results from one online source: raw ingredients (USDA) or packaged foods (Open Food Facts).</summary>
-    public sealed class OnlineSection : ViewModelBase
+    /// <summary>How search results are grouped: by what the item is, not where it comes from.</summary>
+    public enum SearchGroup
     {
-        private string _status = string.Empty;
+        /// <summary>Raw and basic ingredients: the user's own, the built-in USDA catalog, and USDA online.</summary>
+        Ingredients,
+        /// <summary>Packaged products: the user's own (scanned or created) and Open Food Facts online.</summary>
+        Packaged,
+        /// <summary>The user's meals; only on this device.</summary>
+        Meals
+    }
 
-        public OnlineSection(FoodKind kind, string sourceName)
+    /// <summary>
+    /// One group of search results: what is on the device first, then online results that aren't saved yet
+    /// (an online result already on the device is shown once, as the saved one).
+    /// </summary>
+    public sealed class SearchSection : ViewModelBase
+    {
+        private IReadOnlyList<ConsumableItem> _local = Array.Empty<ConsumableItem>();
+        private IReadOnlySet<string> _localKeys = new HashSet<string>();
+        private IReadOnlyList<Food> _online = Array.Empty<Food>();
+        private string _emptyText = string.Empty;
+        private string _onlineNote = string.Empty;
+        private bool _isVisible = true;
+
+        public SearchSection(SearchGroup group, string? sourceName)
         {
-            Kind = kind;
+            Group = group;
             SourceName = sourceName;
         }
 
-        public FoodKind Kind { get; }
-        public string SourceName { get; }
-        public string Header => Kind == FoodKind.Raw ? $"Raw ingredients · {SourceName}" : $"Packaged foods · {SourceName}";
+        public SearchGroup Group { get; }
 
-        public ObservableCollection<ConsumableItem> Results { get; } = new();
-        public bool HasResults => Results.Count > 0;
-        public string Status { get => _status; set { if (SetProperty(ref _status, value)) OnPropertyChanged(nameof(HasStatus)); } }
-        public bool HasStatus => !string.IsNullOrEmpty(Status);
+        /// <summary>The online source searched for this group, or null (meals, or no source configured).</summary>
+        public string? SourceName { get; }
 
-        internal Dictionary<Guid, Food> Foods { get; } = new();
+        public FoodKind? Kind => Group switch
+        {
+            SearchGroup.Ingredients => FoodKind.Raw,
+            SearchGroup.Packaged => FoodKind.Packaged,
+            _ => null
+        };
+
+        public string Header => Group switch
+        {
+            SearchGroup.Ingredients => "Ingredients",
+            SearchGroup.Packaged => "Pre-packaged",
+            _ => "Meals"
+        };
+
+        public ObservableCollection<ConsumableItem> Items { get; } = new();
+        public bool HasItems => Items.Count > 0;
+
+        /// <summary>Shown under the items: why the list is empty, and/or how the online search went.</summary>
+        public string Status => Items.Count == 0 && _emptyText.Length > 0
+            ? string.Join(" ", new[] { _emptyText, _onlineNote }.Where(x => x.Length > 0))
+            : _onlineNote;
+        public bool HasStatus => Status.Length > 0;
+
+        /// <summary>False when the filter hides this group.</summary>
+        public bool IsVisible { get => _isVisible; internal set => SetProperty(ref _isVisible, value); }
+
+        internal Dictionary<Guid, Food> OnlineFoods { get; } = new();
         internal CancellationTokenSource? Search { get; set; }
 
-        internal void Show(IReadOnlyList<Food> foods, string status)
+        /// <param name="keys">Source ids and barcodes of every matching saved food, to hide online duplicates.</param>
+        internal void SetLocal(IReadOnlyList<ConsumableItem> items, IReadOnlySet<string> keys, string emptyText)
         {
-            Foods.Clear();
-            foreach (var food in foods) Foods[food.Id] = food;
-            Results.Replace(foods.Select((x, i) => ConsumableItemFactory.FromOnline(x, i < foods.Count - 1)));
-            Status = status;
-            OnPropertyChanged(nameof(HasResults));
+            _local = items;
+            _localKeys = keys;
+            _emptyText = emptyText;
+            Rebuild();
+        }
+
+        internal void SetOnline(IReadOnlyList<Food> foods, string note)
+        {
+            _online = foods;
+            _onlineNote = note;
+            Rebuild();
+        }
+
+        private void Rebuild()
+        {
+            OnlineFoods.Clear();
+            var online = _online
+                .Where(x => !(x.SourceId != null && _localKeys.Contains(x.SourceId)) && !(x.Barcode != null && _localKeys.Contains(x.Barcode)))
+                .ToList();
+            foreach (var food in online) OnlineFoods[food.Id] = food;
+
+            var all = _local.Concat(online.Select(x => ConsumableItemFactory.FromOnline(x, true, SourceName))).ToList();
+            Items.Replace(all.Select((x, i) => x with { ShowDivider = i < all.Count - 1 }));
+            OnPropertiesChanged(nameof(HasItems), nameof(Status), nameof(HasStatus));
         }
     }
 
     /// <summary>
-    /// Search saved foods and meals, plus the online databases (raw ingredients and packaged foods). Either logs the
-    /// chosen item (default) or hands it to a meal being built (<see cref="PickIngredient"/>); both ask how much first.
+    /// Search saved foods and meals plus the online databases, grouped into ingredients, pre-packaged foods and meals.
+    /// Either logs the chosen item (default) or hands it to a meal being built (<see cref="PickIngredient"/>, which
+    /// lists ingredients first); both ask how much first.
     /// </summary>
     public sealed class FoodSearchViewModel : ViewModelBase, IActivatable
     {
         private const int LocalDebounceMs = 250;
         private const int OnlineDebounceMs = 600;
         private const int MinimumOnlineQuery = 3;
-        private const int MealsFilter = 2;
         /// <summary>At most this many built-in catalog foods per search, best matches first.</summary>
         public const int MaxCatalogResults = 40;
+
+        /// <summary>Filter chips: everything, or one group.</summary>
+        private static readonly SearchGroup?[] FilterGroups = { null, SearchGroup.Ingredients, SearchGroup.Packaged, SearchGroup.Meals };
 
         private readonly IConsumableQueries _queries;
         private readonly IConsumableRepository _consumables;
@@ -86,7 +150,6 @@ namespace Presentation.ViewModels
 
             BackCommand = new AsyncRelayCommand(_navigation.PopAsync);
             AddCommand = new AsyncRelayCommand(x => AddAsync((ConsumableItem)x!));
-            AddOnlineCommand = new AsyncRelayCommand(x => AddOnlineAsync((ConsumableItem)x!));
             ScanCommand = new AsyncRelayCommand(ScanAsync);
             CreateFoodCommand = new AsyncRelayCommand(CreateFoodAsync);
             ArrangeSections();
@@ -95,9 +158,9 @@ namespace Presentation.ViewModels
         private bool IsPicking => _pickIngredient != null;
 
         public string Title => IsPicking ? "Add ingredient" : "Add to today";
-        public string DateText => IsPicking ? "Pick a food or meal, then say how much" : Format.LongDate(_clock.Today());
+        public string DateText => IsPicking ? "Pick an ingredient, food or meal, then say how much" : Format.LongDate(_clock.Today());
 
-        public IList<string> Filters { get; } = new[] { "All", "My foods", "Meals" };
+        public IList<string> Filters { get; } = new[] { "All", "Ingredients", "Pre-packaged", "Meals" };
 
         public string Query
         {
@@ -116,37 +179,44 @@ namespace Presentation.ViewModels
             set
             {
                 if (!SetProperty(ref _filterIndex, value)) return;
-                _ = SearchLocalAsync();
+                ApplyFilter();
                 SearchOnline();
             }
         }
 
-        public ObservableCollection<ConsumableItem> Results { get; } = new();
-        public bool HasResults => Results.Count > 0;
-        public string EmptyText => string.IsNullOrWhiteSpace(Query)
-            ? "No foods or meals saved yet."
-            : $"Nothing on this device matches “{Query.Trim()}”.";
-
-        /// <summary>One section per online source; raw ingredients first while building a meal, packaged foods first otherwise.</summary>
-        public ObservableCollection<OnlineSection> OnlineSections { get; } = new();
+        /// <summary>Ingredients first while building a meal; meals, then pre-packaged foods, then ingredients otherwise.</summary>
+        public ObservableCollection<SearchSection> Sections { get; } = new();
 
         public ICommand BackCommand { get; }
+        /// <summary>Adds a saved item or an online result (which is saved on the device first).</summary>
         public ICommand AddCommand { get; }
-        public ICommand AddOnlineCommand { get; }
         public ICommand ScanCommand { get; }
         public ICommand CreateFoodCommand { get; }
 
-        public OnlineSection? Section(FoodKind kind) => OnlineSections.FirstOrDefault(x => x.Kind == kind);
+        public SearchSection Section(SearchGroup group) => Sections.First(x => x.Group == group);
 
-        private string Hint(OnlineSection section) => $"Type at least {MinimumOnlineQuery} letters to search {section.SourceName}.";
+        private string Hint(SearchSection section) => $"Type at least {MinimumOnlineQuery} letters to search {section.SourceName}.";
 
         private void ArrangeSections()
         {
-            var order = IsPicking ? new[] { FoodKind.Raw, FoodKind.Packaged } : new[] { FoodKind.Packaged, FoodKind.Raw };
-            OnlineSections.Replace(order
-                .Select(kind => _lookup.SourceName(kind) is { } name ? new OnlineSection(kind, name) : null)
-                .OfType<OnlineSection>());
-            foreach (var section in OnlineSections) section.Status = Hint(section);
+            var order = IsPicking
+                ? new[] { SearchGroup.Ingredients, SearchGroup.Packaged, SearchGroup.Meals }
+                : new[] { SearchGroup.Meals, SearchGroup.Packaged, SearchGroup.Ingredients };
+            Sections.Replace(order.Select(group => new SearchSection(group, group switch
+            {
+                SearchGroup.Ingredients => _lookup.SourceName(FoodKind.Raw),
+                SearchGroup.Packaged => _lookup.SourceName(FoodKind.Packaged),
+                _ => null
+            })));
+            ApplyFilter();
+            foreach (var section in Sections.Where(x => x.SourceName != null))
+                section.SetOnline(Array.Empty<Food>(), Hint(section));
+        }
+
+        private void ApplyFilter()
+        {
+            var only = FilterGroups.ElementAtOrDefault(FilterIndex);
+            foreach (var section in Sections) section.IsVisible = only == null || section.Group == only;
         }
 
         /// <summary>Switches to picking an ingredient: chosen items are passed on with their amount instead of being logged.</summary>
@@ -178,90 +248,99 @@ namespace Presentation.ViewModels
         {
             var query = Query.Trim();
             // Without a query, only the user's own foods and meals; the built-in catalog shows up when searching.
-            var results = await _queries.Search(query, StringComparisonType.Contains, includeCatalog: query.Length > 0);
+            var results = (await _queries.Search(query, StringComparisonType.Contains, includeCatalog: query.Length > 0))
+                .Where(x => x.Id != _excludeId)
+                .ToList();
+            var keys = results.SelectMany(x => new[] { x.SourceId, x.Barcode }).OfType<string>().ToHashSet();
 
-            var filtered = FilterIndex switch
-            {
-                1 => results.Where(x => x.Kind == ConsumableKind.Food),
-                MealsFilter => results.Where(x => x.Kind == ConsumableKind.Meal),
-                _ => results
-            };
-            var mine = filtered
-                .Where(x => x.Id != _excludeId && !x.IsCatalog)
-                .OrderBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase);
+            static IEnumerable<ConsumableSummary> ByName(IEnumerable<ConsumableSummary> items) =>
+                items.OrderBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase);
+
+            var foods = results.Where(x => x.Kind == ConsumableKind.Food).ToList();
             // Catalog names read "Spices, basil, dried": names starting with the query first, then the shortest.
-            var catalog = filtered
+            var catalog = foods
                 .Where(x => x.IsCatalog)
                 .OrderBy(x => x.Name.StartsWith(query, StringComparison.CurrentCultureIgnoreCase) ? 0 : 1)
                 .ThenBy(x => x.Name.Length)
                 .ThenBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase)
                 .Take(MaxCatalogResults);
-            var list = mine.Concat(catalog).ToList();
+            var ingredients = ByName(foods.Where(x => !x.IsCatalog && x.FoodKind == FoodKind.Raw)).Concat(catalog);
+            var packaged = ByName(foods.Where(x => !x.IsCatalog && x.FoodKind == FoodKind.Packaged));
 
-            var items = new List<ConsumableItem>(list.Count);
-            for (var i = 0; i < list.Count; i++)
+            var meals = new List<ConsumableItem>();
+            foreach (var summary in ByName(results.Where(x => x.Kind == ConsumableKind.Meal)))
             {
-                var showDivider = i < list.Count - 1;
                 // Summaries carry no nutrition for meals; load those to show their totals.
-                items.Add(list[i].Kind == ConsumableKind.Meal && await _consumables.Get(list[i].Id) is Meal meal
-                    ? ConsumableItemFactory.FromMeal(meal, showDivider)
-                    : ConsumableItemFactory.FromSummary(list[i], showDivider));
+                meals.Add(await _consumables.Get(summary.Id) is Meal meal
+                    ? ConsumableItemFactory.FromMeal(meal, true)
+                    : ConsumableItemFactory.FromSummary(summary, true));
             }
-            Results.Replace(items);
-            OnPropertiesChanged(nameof(HasResults), nameof(EmptyText));
+
+            string Empty(string what) => query.Length == 0 ? $"No {what} saved yet." : $"No {what} match “{query}”.";
+            Section(SearchGroup.Ingredients).SetLocal(ingredients.Select(x => ConsumableItemFactory.FromSummary(x, true)).ToList(), keys, Empty("ingredients"));
+            Section(SearchGroup.Packaged).SetLocal(packaged.Select(x => ConsumableItemFactory.FromSummary(x, true)).ToList(), keys, Empty("pre-packaged foods"));
+            Section(SearchGroup.Meals).SetLocal(meals, keys, Empty("meals"));
         }
 
         private void SearchOnline()
         {
-            foreach (var section in OnlineSections) _ = SearchOnlineAsync(section);
+            foreach (var section in Sections.Where(x => x.SourceName != null)) _ = SearchOnlineAsync(section);
         }
 
-        private async Task SearchOnlineAsync(OnlineSection section)
+        private async Task SearchOnlineAsync(SearchSection section)
         {
             section.Search?.Cancel();
             var query = Query.Trim();
 
-            if (query.Length < MinimumOnlineQuery || FilterIndex == MealsFilter)
+            if (!section.IsVisible)
             {
-                section.Show(Array.Empty<Food>(), FilterIndex == MealsFilter ? "Meals are only on this device." : Hint(section));
+                section.SetOnline(Array.Empty<Food>(), string.Empty);
+                return;
+            }
+            if (query.Length < MinimumOnlineQuery)
+            {
+                section.SetOnline(Array.Empty<Food>(), Hint(section));
                 return;
             }
 
             var cts = section.Search = new CancellationTokenSource();
             try
             {
+                section.SetOnline(Array.Empty<Food>(), $"Searching {section.SourceName}…");
                 await Task.Delay(OnlineDebounceMs, cts.Token);
-                section.Status = "Searching…";
-                var foods = await _lookup.SearchOnlineAsync(query, section.Kind, cts.Token);
+                var foods = await _lookup.SearchOnlineAsync(query, section.Kind!.Value, cts.Token);
                 if (cts.IsCancellationRequested) return;
-                section.Show(foods, foods.Count == 0 ? $"No matches in {section.SourceName}." : string.Empty);
+                section.SetOnline(foods, foods.Count == 0 ? $"No matches in {section.SourceName}." : string.Empty);
             }
             catch (OperationCanceledException) when (cts.IsCancellationRequested)
             {
             }
             catch (FoodSourceRefusedException ex)
             {
-                section.Show(Array.Empty<Food>(), ex.LimitReached
+                section.SetOnline(Array.Empty<Food>(), ex.LimitReached
                     ? $"{section.SourceName} has had too many searches for now. Add your own free API key under Profile › Food sources."
                     : $"{section.SourceName} refused the API key. Check it under Profile › Food sources.");
             }
             catch (Exception ex)
             {
                 Debug.WriteLine($"Online search failed: {ex}");
-                section.Show(Array.Empty<Food>(), $"Couldn't reach {section.SourceName}.");
+                section.SetOnline(Array.Empty<Food>(), $"Couldn't reach {section.SourceName}.");
             }
         }
 
         private async Task AddAsync(ConsumableItem item)
         {
+            if (Sections.Select(x => x.OnlineFoods.GetValueOrDefault(item.Id)).OfType<Food>().FirstOrDefault() is { } online)
+            {
+                await AddOnlineAsync(online);
+                return;
+            }
             var consumable = await _consumables.Get(item.Id);
             if (consumable != null) await CompleteAsync(consumable);
         }
 
-        private async Task AddOnlineAsync(ConsumableItem item)
+        private async Task AddOnlineAsync(Food food)
         {
-            if (OnlineSections.Select(x => x.Foods.GetValueOrDefault(item.Id)).OfType<Food>().FirstOrDefault() is not { } food) return;
-
             // Keep it on the device so it can be found again offline.
             Food saved;
             try
@@ -271,7 +350,8 @@ namespace Presentation.ViewModels
             catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException or FoodSourceRefusedException)
             {
                 Debug.WriteLine($"Import failed: {ex}");
-                Section(food.Kind)?.Show(Array.Empty<Food>(), $"“{food.Name}” couldn't be saved. Try again.");
+                var section = Sections.First(x => x.OnlineFoods.ContainsKey(food.Id));
+                section.SetOnline(Array.Empty<Food>(), $"“{food.Name}” couldn't be saved. Try again.");
                 return;
             }
             await CompleteAsync(saved);

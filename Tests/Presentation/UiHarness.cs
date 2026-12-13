@@ -260,6 +260,13 @@ namespace Tests.Presentation
         }
     }
 
+    internal static class SearchExtensions
+    {
+        /// <summary>Every result in the visible groups, in the order shown.</summary>
+        public static List<ConsumableItem> AllItems(this FoodSearchViewModel search) =>
+            search.Sections.Where(x => x.IsVisible).SelectMany(x => x.Items).ToList();
+    }
+
     internal static class CommandExtensions
     {
         /// <summary>Waits for debounced work (e.g. search as you type) to show its result.</summary>

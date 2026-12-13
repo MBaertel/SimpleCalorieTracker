@@ -64,6 +64,7 @@ namespace Infrastructure.Services.Queries.EF
             x.ServingGrams is { } grams && grams > 0 ? new Serving(x.ServingLabel ?? "serving", grams) : null,
             x.FoodKind,
             x.PackageGrams,
-            x.IsCatalog);
+            x.IsCatalog,
+            x.SourceId);
     }
 }

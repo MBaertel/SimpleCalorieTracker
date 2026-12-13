@@ -147,9 +147,9 @@ namespace Tests.Presentation
             var search = app.Navigation.Pushed<FoodSearchViewModel>();
             await search.ActivateAsync();
             search.Query = "oats";
-            var raw = search.Section(FoodKind.Raw)!;
-            await Eventually(() => raw.HasResults, "raw ingredients for 'oats'");
-            await search.AddOnlineCommand.RunAsync(raw.Results.Single());
+            var raw = search.Section(SearchGroup.Ingredients);
+            await Eventually(() => raw.HasItems, "raw ingredients for 'oats'");
+            await search.AddCommand.RunAsync(raw.Items.Single());
             Assert.AreEqual("Add to meal", app.AmountPage.AcceptText);
             await app.EnterAmountAsync("1 1/2", "cup");
             Assert.AreEqual("1½ cups · 122 g · 460 kcal · raw", editor.Ingredients[0].Detail); // 121.5 g
@@ -158,7 +158,7 @@ namespace Tests.Presentation
             await editor.AddIngredientCommand.RunAsync();
             search = app.Navigation.Pushed<FoodSearchViewModel>();
             await search.ActivateAsync();
-            await search.AddCommand.RunAsync(search.Results.Single(x => x.Name == "Milk"));
+            await search.AddCommand.RunAsync(search.AllItems().Single(x => x.Name == "Milk"));
             await app.EnterAmountAsync("1/4", "package");
             Assert.AreEqual("¼ package · 250 g · 160 kcal", editor.Ingredients[1].Detail);
 
@@ -190,10 +190,10 @@ namespace Tests.Presentation
             await app.Backend.Consumables.Add(milk);
             var search = app.Get<FoodSearchViewModel>();
             await search.ActivateAsync();
-            Assert.AreEqual("Food", search.Results.Single().BadgeText);
-            Assert.AreEqual("Scanned · glass 200 g · package 1,000 g", search.Results.Single().Subtitle);
+            Assert.AreEqual("Food", search.AllItems().Single().BadgeText);
+            Assert.AreEqual("Scanned · glass 200 g · package 1,000 g", search.AllItems().Single().Subtitle);
 
-            await search.AddCommand.RunAsync(search.Results.Single());
+            await search.AddCommand.RunAsync(search.AllItems().Single());
             await app.EnterAmountAsync("½", "package");
 
             Assert.AreEqual(500m, (await Foods.Intake(app)).Single().AmountGrams);
@@ -205,9 +205,9 @@ namespace Tests.Presentation
             var app = new UiApp(configure: s => s.AddSingleton<IFoodLookupService>(new RefusingLookup()));
             var search = app.Get<FoodSearchViewModel>();
             search.Query = "oats";
-            await Eventually(() => search.Section(FoodKind.Raw)!.Status.Contains("Profile › Food sources"), "the limit message");
-            StringAssert.StartsWith(search.Section(FoodKind.Raw)!.Status, "Fake USDA has had too many searches");
-            StringAssert.StartsWith(search.Section(FoodKind.Packaged)!.Status, "Fake DB refused the API key");
+            await Eventually(() => search.Section(SearchGroup.Ingredients).Status.Contains("Profile › Food sources"), "the limit message");
+            StringAssert.StartsWith(search.Section(SearchGroup.Ingredients).Status, "No ingredients match “oats”. Fake USDA has had too many searches");
+            await Eventually(() => search.Section(SearchGroup.Packaged).Status.EndsWith("Fake DB refused the API key. Check it under Profile › Food sources."), "the refusal");
         }
 
         private sealed class RefusingLookup : IFoodLookupService
@@ -316,21 +316,30 @@ namespace Tests.Presentation
 
             var search = app.Get<FoodSearchViewModel>();
             await search.ActivateAsync();
-            Assert.AreEqual("Oats", search.Results.Single().Name); // nothing typed: only my own
+            Assert.AreEqual("Oats", search.AllItems().Single().Name); // nothing typed: only my own
 
             search.Query = "basil";
-            await Eventually(() => search.Results.Any(x => x.Name == "Spices, basil, dried"), "the catalog's basil");
-            var basil = search.Results.First(x => x.Name == "Spices, basil, dried");
+            await Eventually(() => search.AllItems().Any(x => x.Name == "Spices, basil, dried"), "the catalog's basil");
+            var basil = search.AllItems().First(x => x.Name == "Spices, basil, dried");
             Assert.AreEqual("Raw", basil.BadgeText);
             StringAssert.StartsWith(basil.Subtitle, "Built-in · USDA");
 
             search.Query = "raw";
-            await Eventually(() => search.Results.Count == FoodSearchViewModel.MaxCatalogResults, "a capped list");
+            await Eventually(() => search.Section(SearchGroup.Ingredients).Items.Count == FoodSearchViewModel.MaxCatalogResults, "a capped list");
             search.Query = "oat";
-            await Eventually(() => search.Results.Count > 1 && search.Results[0].Name == "Oats", "my own food first");
+            await Eventually(() => search.AllItems().Count > 1 && search.AllItems()[0].Name == "Oats", "my own food first");
+
+            // Building a meal: ingredients come first, and the catalog has the basics.
+            var picking = app.Get<FoodSearchViewModel>();
+            picking.PickIngredient(_ => Task.CompletedTask);
+            picking.Query = "chicken";
+            await Eventually(() => picking.AllItems().Count > 0, "chicken from the catalog");
+            Assert.AreEqual(SearchGroup.Ingredients, picking.Sections[0].Group);
+            Assert.IsTrue(picking.Sections[0].Items.All(x => x.Name.Contains("chicken", StringComparison.OrdinalIgnoreCase)));
+            StringAssert.StartsWith(picking.Sections[0].Items[0].Name, "Chicken");
 
             // A catalog food logged by the cup.
-            await search.AddCommand.RunAsync(search.Results.First(x => x.Name == "Cereals, oats, regular and quick, not fortified, dry"));
+            await search.AddCommand.RunAsync(search.AllItems().First(x => x.Name == "Cereals, oats, regular and quick, not fortified, dry"));
             Assert.IsTrue(app.AmountPage.Units.Any(x => x.Name == "cup"));
             await app.EnterAmountAsync("1", "cup");
             Assert.AreEqual(81m, (await Foods.Intake(app)).Single().AmountGrams);
