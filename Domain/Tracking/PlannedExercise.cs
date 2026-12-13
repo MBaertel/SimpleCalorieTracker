@@ -50,7 +50,7 @@ namespace Domain.Tracking
             };
             if (Progression is not { } p) return copy;
 
-            var week = p.WeekOf(date);
+            var week = p.StepsOn(date);
             if (week == 0) return copy;
 
             if (Reps is { } reps && p.MaxReps is { } maxReps && maxReps > reps && p.RepsPerWeek > 0)

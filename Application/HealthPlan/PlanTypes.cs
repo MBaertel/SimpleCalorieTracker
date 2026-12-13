@@ -40,7 +40,9 @@ namespace ApplicationLibrary.HealthPlan
     /// <summary>How a proposed session gets harder; see <see cref="Progression"/>.</summary>
     public sealed record ProposedProgression(decimal RepsPerWeek, decimal DurationPercentPerWeek, int? MaxReps, int? MaxSets, int? MaxMinutes)
     {
-        public Progression StartingOn(DateTime date) => new(date.Date, RepsPerWeek, DurationPercentPerWeek, MaxReps, MaxSets, MaxMinutes);
+        /// <param name="byFeedback">Check-ins move it (see <see cref="ITrainingCheckInService"/>) instead of the calendar.</param>
+        public Progression StartingOn(DateTime date, bool byFeedback = false) =>
+            new(date.Date, RepsPerWeek, DurationPercentPerWeek, MaxReps, MaxSets, MaxMinutes, ByFeedback: byFeedback);
     }
 
     /// <summary>A recurring session the plan proposes; becomes a <see cref="PlannedExercise"/> when applied.</summary>
@@ -57,7 +59,8 @@ namespace ApplicationLibrary.HealthPlan
         ProposedProgression? Progression = null)
     {
         /// <param name="startsOn">Week one of the progression.</param>
-        public PlannedExercise ToPlannedExercise(DateTime startsOn) => new(Guid.NewGuid(), Name, Days)
+        /// <param name="byFeedback">Progress by the user's ratings rather than by the calendar.</param>
+        public PlannedExercise ToPlannedExercise(DateTime startsOn, bool byFeedback = false) => new(Guid.NewGuid(), Name, Days)
         {
             Sets = Sets,
             Reps = Reps,
@@ -65,7 +68,7 @@ namespace ApplicationLibrary.HealthPlan
             EstimatedCalories = EstimatedCalories,
             ExerciseId = ExerciseId,
             IsGenerated = true,
-            Progression = Progression?.StartingOn(startsOn),
+            Progression = Progression?.StartingOn(startsOn, byFeedback),
         };
     }
 

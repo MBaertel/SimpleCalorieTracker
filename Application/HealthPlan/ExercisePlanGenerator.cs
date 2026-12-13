@@ -130,16 +130,21 @@ namespace ApplicationLibrary.HealthPlan
                 ? $"Each session: {Join(warmUpMinutes > 0 ? $"{warmUpMinutes} min warm-up" : null, $"{available} min training", coolDownMinutes > 0 ? $"{coolDownMinutes} min cool-down" : null)}."
                 : $"Each session: {available} min training, no warm-up or cool-down."));
 
-            // Split the sessions between strength and cardio by goal weight.
-            // Body composition leans on strength (keeps muscle in a deficit) with some cardio.
-            var strengthWeight = (buildingMuscle ? 2 : 0) + (goals.HasFlag(TrainingGoals.BodyComposition) ? 2 : 0);
+            // Split the sessions between strength, cardio and mobility by goal weight.
+            // Fat loss leans on strength (keeps muscle in a deficit) with some cardio; toning and posture are strength work.
+            var toning = goals.HasFlag(TrainingGoals.Toning);
+            var posture = goals.HasFlag(TrainingGoals.Posture);
+            var flexibility = goals.HasFlag(TrainingGoals.Flexibility);
+            var strengthWeight = (buildingMuscle ? 2 : 0) + (goals.HasFlag(TrainingGoals.BodyComposition) ? 2 : 0) + (toning ? 2 : 0) + (posture ? 1 : 0);
             var cardioWeight = (goals.HasFlag(TrainingGoals.Stamina) ? 2 : 0) + (goals.HasFlag(TrainingGoals.BodyComposition) ? 1 : 0);
+            var mobilityWeight = flexibility ? 2 : 0;
             var total = days.Count;
-            var cardioCount = (int)Math.Round((double)total * cardioWeight / (strengthWeight + cardioWeight), MidpointRounding.AwayFromZero);
-            if (total >= 2 && strengthWeight > 0 && cardioWeight > 0)
-                cardioCount = Math.Clamp(cardioCount, 1, total - 1);
-            var strengthCount = total - cardioCount;
-            var isCardio = Enumerable.Range(0, total).Select(i => (i + 1) * cardioCount / total > i * cardioCount / total).ToList();
+            var (mobilityCount, cardioCount) = SplitSessions(total, strengthWeight, cardioWeight, mobilityWeight);
+            var strengthCount = total - cardioCount - mobilityCount;
+            var isMobility = Spread(total, mobilityCount);
+            var rest = Enumerable.Range(0, total).Where(i => !isMobility[i]).ToList();
+            var cardioAmongRest = Spread(rest.Count, cardioCount);
+            var isCardio = Enumerable.Range(0, total).Select(i => !isMobility[i] && cardioAmongRest[rest.IndexOf(i)]).ToList();
 
             var templates = strengthCount <= fullBodyUpTo
                 ? new[] { FullBodyDay }
@@ -171,8 +176,18 @@ namespace ApplicationLibrary.HealthPlan
             var steadyRotation = Rotation(intervals: false);
             var intervalRotation = Rotation(intervals: true);
 
+            // Mobility: whole routines (yoga, pilates…) and single stretches for one area.
+            var stretchAreas = profile.FlexibilityAreas == MobilityAreas.None ? MobilityAreas.All : profile.FlexibilityAreas;
+            var areaOrder = Enum.GetValues<MobilityAreas>().Where(a => a is not (MobilityAreas.None or MobilityAreas.All) && stretchAreas.HasFlag(a)).ToList();
+            var stretches = usable.Where(IsStretch).ToList();
+            var routines = usable.Where(x => x.Category == ExerciseCategory.Mobility && !IsStretch(x) && x.Id != BuiltInExercises.WarmUp && x.Id != BuiltInExercises.CoolDown).ToList();
+            var favouriteRoutines = routines.Where(x => x.IsFavourite).ToList();
+            if (mobilityCount > 0)
+                notes.Add(PlanNote.Info("mobility", $"{mobilityCount} mobility session{(mobilityCount == 1 ? "" : "s")} a week for {DescribeAreas(stretchAreas)}{(strengthCount > 0 ? ", plus stretches for them after strength training" : "")}."));
+
             var picks = new Dictionary<Guid, (ExerciseDefinition Exercise, SortedSet<DayOfWeek> Days, string Reason)>();
             var order = new List<Guid>();
+            var shaping = new HashSet<Guid>();
             void Add(ExerciseDefinition exercise, DayOfWeek day, string reason)
             {
                 if (!picks.TryGetValue(exercise.Id, out var pick))
@@ -184,14 +199,61 @@ namespace ApplicationLibrary.HealthPlan
                 pick.Days.Add(day);
             }
 
-            var slotsPerSession = Math.Clamp(available / (sets * perSet), Math.Min(3, slotCap), slotCap);
+            // Stretches for the chosen areas take turns, so each area comes up before any repeats.
+            var stretchTurn = 0;
+            List<(ExerciseDefinition Exercise, MobilityAreas Area)> NextStretches(int count, HashSet<Guid> usedToday)
+            {
+                var result = new List<(ExerciseDefinition, MobilityAreas)>();
+                for (var tries = 0; result.Count < count && tries < (count + 1) * areaOrder.Count; tries++)
+                {
+                    var area = areaOrder[stretchTurn++ % areaOrder.Count];
+                    var stretch = stretches
+                        .Where(x => x.StretchesAny(area) && !usedToday.Contains(x.Id))
+                        .OrderByDescending(x => x.IsFavourite)
+                        // Least used so far, so the week has variety.
+                        .ThenBy(x => picks.TryGetValue(x.Id, out var p) ? p.Days.Count : 0)
+                        .FirstOrDefault();
+                    if (stretch == null) continue;
+                    usedToday.Add(stretch.Id);
+                    result.Add((stretch, area));
+                }
+                return result;
+            }
+
+            // Stretches after strength training take time from it.
+            var stretchesAfterStrength = flexibility && areaOrder.Count > 0 && stretches.Count > 0 ? 2 : 0;
+            var strengthMinutes = Math.Max(10, available - stretchesAfterStrength * StretchMinutes);
+            var slotsPerSession = Math.Clamp(strengthMinutes / (sets * perSet), Math.Min(3, slotCap), slotCap);
             var focus = Enum.GetValues<MuscleGroups>().Where(g => g is not (None or FullBody) && profile.FocusAreas.HasFlag(g)).ToList();
+            if (toning && focus.Count > 0)
+                notes.Add(PlanNote.Info("shape", $"Shaping {string.Join(", ", focus.Select(Name))}: up to two exercises for each on every strength day, 12–15 reps."));
+            if (posture)
+                notes.Add(PlanNote.Info("posture", "Posture: every strength day starts with upper-back or core work."));
             var unfilled = new SortedSet<string>();
-            int strengthIndex = 0, cardioIndex = 0;
+            int strengthIndex = 0, cardioIndex = 0, mobilityIndex = 0;
 
             for (var i = 0; i < total; i++)
             {
                 var day = days[i];
+                if (isMobility[i])
+                {
+                    // Favourite routines take turns; otherwise a stretch flow, alternating with yoga (pilates for posture).
+                    var routine = favouriteRoutines.Count > 0 ? favouriteRoutines[mobilityIndex % favouriteRoutines.Count]
+                        : mobilityIndex % 2 == 1 || stretches.Count == 0
+                            ? routines.FirstOrDefault(x => x.Id == (posture ? BuiltInExercises.Pilates : BuiltInExercises.Yoga)) ?? routines.FirstOrDefault()
+                            : null;
+                    mobilityIndex++;
+                    if (routine != null)
+                    {
+                        Add(routine, day, routine.IsFavourite ? "Favourite · mobility" : "Mobility session");
+                        continue;
+                    }
+                    // Mobility days have no warm-up or cool-down: the whole session is stretching.
+                    var flow = NextStretches(Math.Clamp(profile.MinutesPerSession / StretchMinutes, 3, 8), new HashSet<Guid>());
+                    if (flow.Count == 0) { unfilled.Add("mobility"); continue; }
+                    foreach (var (stretch, area) in flow) Add(stretch, day, $"Stretch · {AreaName(area)}");
+                    continue;
+                }
                 if (isCardio[i])
                 {
                     var intervals = profile.Style switch
@@ -209,12 +271,30 @@ namespace ApplicationLibrary.HealthPlan
                 }
 
                 var template = templates[strengthIndex++ % templates.Length];
-                // Focus areas first, then the day's own order. A slot nothing fits passes to the next area,
-                // so the session still gets its full number of exercises.
-                var candidates = focus.Where(g => template.Slots.Contains(g)).Concat(template.Slots).ToList();
                 var usedToday = new HashSet<Guid>();
                 var filledGroups = new HashSet<MuscleGroups>();
                 var missedGroups = new HashSet<MuscleGroups>();
+
+                // Posture work first: upper back and rear shoulders, or core stability.
+                if (posture)
+                {
+                    var postureWork = strength
+                        .Where(x => x.IsPosture)
+                        .OrderByDescending(x => x.IsFavourite)
+                        .ThenBy(x => picks.TryGetValue(x.Id, out var p) ? p.Days.Count : 0)
+                        .FirstOrDefault();
+                    if (postureWork != null)
+                    {
+                        usedToday.Add(postureWork.Id);
+                        Add(postureWork, day, postureWork.IsFavourite ? "Favourite · posture" : "Posture");
+                    }
+                    else unfilled.Add("posture");
+                }
+
+                // Focus areas first (twice when shaping them), then the day's own order. A slot nothing fits passes
+                // to the next area, so the session still gets its full number of exercises.
+                var focusToday = focus.Where(g => toning || template.Slots.Contains(g)).ToList();
+                var candidates = (toning ? focusToday.Concat(focusToday) : focusToday).Concat(template.Slots).ToList();
                 foreach (var group in candidates)
                 {
                     if (usedToday.Count >= slotsPerSession) break;
@@ -222,34 +302,47 @@ namespace ApplicationLibrary.HealthPlan
                         .Where(x => x.Works(group) && !usedToday.Contains(x.Id))
                         .OrderByDescending(x => x.IsFavourite && !picks.ContainsKey(x.Id))
                         .ThenByDescending(x => x.IsFavourite)
-                        // Compound moves (more areas worked) before isolation work.
+                        // Shaping: the exercise that works the area most directly; otherwise compound moves first.
+                        .ThenBy(x => toning && focus.Contains(group) ? System.Numerics.BitOperations.PopCount((uint)(x.MuscleGroups & ~FullBody)) : 0)
                         .ThenByDescending(x => System.Numerics.BitOperations.PopCount((uint)(x.MuscleGroups & ~FullBody)))
                         .FirstOrDefault();
                     if (choice == null) { missedGroups.Add(group); continue; }
                     usedToday.Add(choice.Id);
                     filledGroups.Add(group);
-                    var reason = choice.IsFavourite ? $"Favourite · {Name(group)}" : focus.Contains(group) ? $"Focus · {Name(group)}" : $"{Name(group)} · {template.Name} day";
+                    var shapingThis = toning && focus.Contains(group);
+                    if (shapingThis) shaping.Add(choice.Id);
+                    var reason = choice.IsFavourite ? $"Favourite · {Name(group)}"
+                        : shapingThis ? $"Shape · {Name(group)}"
+                        : focus.Contains(group) ? $"Focus · {Name(group)}" : $"{Name(group)} · {template.Name} day";
                     Add(choice, day, reason);
                 }
                 // Only areas that got nothing at all this session are worth a warning.
                 foreach (var group in missedGroups.Where(g => !filledGroups.Contains(g))) unfilled.Add(Name(group));
+
+                foreach (var (stretch, area) in NextStretches(stretchesAfterStrength, usedToday))
+                    Add(stretch, day, $"Stretch · {AreaName(area)}");
             }
             if (unfilled.Count > 0)
                 notes.Add(PlanNote.Warning("unfilled", $"No suitable exercise for: {string.Join(", ", unfilled)}. Add equipment, relax a limitation or add your own exercise."));
 
-            // Favourite mobility work goes on a rest day (or the last training day if there is none).
-            var restDays = Enum.GetValues<DayOfWeek>().Where(d => !days.Contains(d)).OrderBy(MondayIndex).ToList();
-            var mobility = usable.Where(x => x.Category == ExerciseCategory.Mobility && x.IsFavourite && x.Id != BuiltInExercises.WarmUp && x.Id != BuiltInExercises.CoolDown).ToList();
-            for (var i = 0; i < mobility.Count; i++)
-                Add(mobility[i], restDays.Count > 0 ? restDays[i % restDays.Count] : days[^1], "Favourite · recovery");
+            // Without mobility sessions, favourite mobility work goes on a rest day (or the last training day if there is none).
+            if (mobilityCount == 0)
+            {
+                var restDays = Enum.GetValues<DayOfWeek>().Where(d => !days.Contains(d)).OrderBy(MondayIndex).ToList();
+                var mobility = usable.Where(x => x.Category == ExerciseCategory.Mobility && x.IsFavourite && x.Id != BuiltInExercises.WarmUp && x.Id != BuiltInExercises.CoolDown).ToList();
+                for (var i = 0; i < mobility.Count; i++)
+                    Add(mobility[i], restDays.Count > 0 ? restDays[i % restDays.Count] : days[^1], "Favourite · recovery");
+            }
 
             var unused = usable.Where(x => x.IsFavourite && !picks.ContainsKey(x.Id) && x.Id != BuiltInExercises.WarmUp && x.Id != BuiltInExercises.CoolDown).Select(x => x.Name).ToList();
             if (unused.Count > 0)
                 notes.Add(PlanNote.Info("unusedFavourites", $"Not in this plan: {string.Join(", ", unused)}. Add more sessions or a matching focus area to include {(unused.Count == 1 ? "it" : "them")}."));
 
+            // Warm-up and cool-down frame strength and cardio days; mobility days are gentle already.
+            var workoutDays = days.Where((_, i) => !isMobility[i]).ToList();
             var sessions = new List<ProposedSession>();
-            if (warmUp != null)
-                sessions.Add(Session(warmUp, days, null, null, warmUpMinutes, "Every training day", null));
+            if (warmUp != null && workoutDays.Count > 0)
+                sessions.Add(Session(warmUp, workoutDays, null, null, warmUpMinutes, "Every training day", null));
 
             foreach (var id in order)
             {
@@ -261,7 +354,8 @@ namespace ApplicationLibrary.HealthPlan
                 {
                     exerciseSets = sets;
                     // Higher reps for conditioning, except for hard low-rep moves (pull-ups, dips…).
-                    reps = exercise.DefaultReps is { } r ? (buildingMuscle || r < 10 ? r : Math.Max(r, 12)) : null;
+                    // Shaping an area: 12–15 reps.
+                    reps = exercise.DefaultReps is { } r ? ((buildingMuscle && !shaping.Contains(id)) || r < 10 ? r : Math.Max(r, 12)) : null;
                     minutes = exercise.DefaultMinutes ?? sets * perSet;
                     if (progression != null)
                         plan = reps is { } baseReps
@@ -280,13 +374,16 @@ namespace ApplicationLibrary.HealthPlan
                 }
                 else
                 {
-                    minutes = exercise.DefaultMinutes ?? 30;
+                    // Single stretches keep their few minutes; a routine on a mobility day fills the session.
+                    minutes = IsStretch(exercise) ? exercise.DefaultMinutes ?? StretchMinutes
+                        : mobilityCount > 0 ? profile.MinutesPerSession
+                        : exercise.DefaultMinutes ?? 30;
                 }
                 sessions.Add(Session(exercise, exerciseDays.ToList(), exerciseSets, reps, minutes, reason, plan));
             }
 
-            if (coolDown != null)
-                sessions.Add(Session(coolDown, days, null, null, coolDownMinutes, "Every training day", null));
+            if (coolDown != null && workoutDays.Count > 0)
+                sessions.Add(Session(coolDown, workoutDays, null, null, coolDownMinutes, "Every training day", null));
 
             notes.Add(PlanNote.Info("progression", DescribeProgression(profile.Progression)));
             notes.Add(PlanNote.Info("days", $"Training days: {string.Join(", ", days.Select(d => c.DateTimeFormat.GetAbbreviatedDayName(d)))}."));
@@ -294,6 +391,52 @@ namespace ApplicationLibrary.HealthPlan
 
             ProposedSession Session(ExerciseDefinition exercise, IReadOnlyList<DayOfWeek> sessionDays, int? s, int? r, int minutes, string reason, ProposedProgression? p) =>
                 new(exercise.Id, exercise.Name, exercise.Category, sessionDays, s, r, minutes, EstimateCalories(exercise.Met, weightKg, minutes), reason, p);
+        }
+
+        /// <summary>Minutes per single stretch.</summary>
+        public const int StretchMinutes = 5;
+
+        /// <summary>A short stretch for one area (as opposed to a whole routine such as yoga).</summary>
+        public static bool IsStretch(ExerciseDefinition x) =>
+            x.Category == ExerciseCategory.Mobility && x.Stretches != MobilityAreas.None && (x.DefaultMinutes ?? 30) <= 10
+            && x.Id != BuiltInExercises.WarmUp && x.Id != BuiltInExercises.CoolDown;
+
+        /// <summary>
+        /// How many of <paramref name="total"/> sessions are mobility and cardio (the rest strength), by goal weight.
+        /// Every kind with a weight gets at least one session when there are enough sessions for all of them.
+        /// </summary>
+        public static (int Mobility, int Cardio) SplitSessions(int total, int strengthWeight, int cardioWeight, int mobilityWeight)
+        {
+            var all = strengthWeight + cardioWeight + mobilityWeight;
+            if (total <= 0 || all == 0) return (0, 0);
+            var kinds = new[] { strengthWeight, cardioWeight, mobilityWeight }.Count(w => w > 0);
+
+            var mobility = (int)Math.Round((double)total * mobilityWeight / all, MidpointRounding.AwayFromZero);
+            if (mobilityWeight > 0 && total >= kinds) mobility = Math.Clamp(mobility, 1, total - (kinds - 1));
+            var rest = total - mobility;
+            var restWeight = strengthWeight + cardioWeight;
+            var cardio = restWeight == 0 ? 0 : (int)Math.Round((double)rest * cardioWeight / restWeight, MidpointRounding.AwayFromZero);
+            if (rest >= 2 && strengthWeight > 0 && cardioWeight > 0)
+                cardio = Math.Clamp(cardio, 1, rest - 1);
+            return (mobility, cardio);
+        }
+
+        /// <summary><paramref name="count"/> of <paramref name="total"/> slots, spread evenly.</summary>
+        private static List<bool> Spread(int total, int count) =>
+            Enumerable.Range(0, total).Select(i => (i + 1) * count / total > i * count / total).ToList();
+
+        private static string AreaName(MobilityAreas area) => area switch
+        {
+            MobilityAreas.Spine => "upper back",
+            MobilityAreas.AnklesCalves => "ankles and calves",
+            _ => area.ToString().ToLowerInvariant(),
+        };
+
+        private static string DescribeAreas(MobilityAreas areas)
+        {
+            if (areas == MobilityAreas.All) return "the whole body";
+            var names = Enum.GetValues<MobilityAreas>().Where(a => a is not (MobilityAreas.None or MobilityAreas.All) && areas.HasFlag(a)).Select(AreaName).ToList();
+            return names.Count == 1 ? names[0] : $"{string.Join(", ", names.Take(names.Count - 1))} and {names[^1]}";
         }
 
         private static int MondayIndex(DayOfWeek day) => ((int)day + 6) % 7;

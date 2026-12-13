@@ -17,7 +17,10 @@ namespace ApplicationLibrary.TrackingService
         Task<IntakeEntry> AddIntakeEntry(decimal calories, string? note = null, DateTime? day = null);
 
         Task<ExcersizeEntry> AddExerciseEntry(string name, decimal caloriesBurned, int? durationMinutes = null,
-            Guid? plannedExerciseId = null, DateTime? day = null);
+            Guid? plannedExerciseId = null, DateTime? day = null, Domain.Health.SessionRating? rating = null, SessionResult? result = null);
+
+        /// <summary>Sets or clears how a logged exercise went. False if there is no such entry.</summary>
+        Task<bool> RateExerciseEntry(Guid entryId, Domain.Health.SessionRating? rating);
 
         Task<WeightEntry> AddWeightEntry(decimal weightKg, DateTime? day = null);
 

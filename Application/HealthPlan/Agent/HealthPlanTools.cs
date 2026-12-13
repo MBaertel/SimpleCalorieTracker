@@ -39,7 +39,10 @@ namespace ApplicationLibrary.HealthPlan.Agent
         /// </summary>
         public List<string>? Clear { get; init; }
         public TrainingGoals? TrainingGoals { get; init; }
+        /// <summary>Areas to focus on; with the Toning goal, the areas to shape.</summary>
         public MuscleGroups? FocusAreas { get; init; }
+        /// <summary>Areas to stretch with the Flexibility goal; None = all.</summary>
+        public MobilityAreas? FlexibilityAreas { get; init; }
         public int? SessionsPerWeek { get; init; }
         public int? MinutesPerSession { get; init; }
         public List<DayOfWeek>? PreferredDays { get; init; }
@@ -50,6 +53,14 @@ namespace ApplicationLibrary.HealthPlan.Agent
         public bool? IncludeWarmUp { get; init; }
         public bool? IncludeCoolDown { get; init; }
         public ProgressionRate? Progression { get; init; }
+        /// <summary>Feedback: sessions get harder from the user's ratings at each check-in. Schedule: a fixed step a week.</summary>
+        public ProgressionMode? ProgressionMode { get; init; }
+        /// <summary>Weeks between check-ins (1–4).</summary>
+        public int? CheckInWeeks { get; init; }
+        /// <summary>A notification when a check-in is due.</summary>
+        public bool? CheckInReminder { get; init; }
+        /// <summary>Time of day for the reminder, e.g. "18:30".</summary>
+        public TimeSpan? CheckInReminderTime { get; init; }
 
         public HealthProfile ApplyTo(HealthProfile? profile)
         {
@@ -91,6 +102,7 @@ namespace ApplicationLibrary.HealthPlan.Agent
             if (MaintenanceKcal != null) result.MaintenanceKcal = MaintenanceKcal;
             if (TrainingGoals != null) result.TrainingGoals = TrainingGoals.Value;
             if (FocusAreas != null) result.FocusAreas = FocusAreas.Value;
+            if (FlexibilityAreas != null) result.FlexibilityAreas = FlexibilityAreas.Value;
             if (SessionsPerWeek != null) result.SessionsPerWeek = SessionsPerWeek.Value;
             if (MinutesPerSession != null) result.MinutesPerSession = MinutesPerSession.Value;
             if (PreferredDays != null) result.PreferredDays = new List<DayOfWeek>(PreferredDays);
@@ -101,6 +113,14 @@ namespace ApplicationLibrary.HealthPlan.Agent
             if (IncludeWarmUp != null) result.IncludeWarmUp = IncludeWarmUp.Value;
             if (IncludeCoolDown != null) result.IncludeCoolDown = IncludeCoolDown.Value;
             if (Progression != null) result.Progression = Progression.Value;
+            if (ProgressionMode != null) result.ProgressionMode = ProgressionMode.Value;
+            if (CheckInWeeks != null) result.CheckInWeeks = Math.Clamp(CheckInWeeks.Value, 1, 4);
+            if (CheckInReminder != null) result.CheckInReminder = CheckInReminder.Value;
+            if (CheckInReminderTime is { } time)
+            {
+                if (time < TimeSpan.Zero || time >= TimeSpan.FromDays(1)) throw new ArgumentOutOfRangeException(nameof(CheckInReminderTime), "The reminder time must be a time of day.");
+                result.CheckInReminderTime = time;
+            }
             return result;
         }
     }
@@ -108,15 +128,23 @@ namespace ApplicationLibrary.HealthPlan.Agent
     public sealed record ProfileResult(HealthProfile Profile, decimal? CurrentWeightKg, IReadOnlyList<MissingInput> MissingInputs);
 
     public sealed record ExerciseInfo(Guid Id, string Name, ExerciseCategory Category, MuscleGroups MuscleGroups, decimal Met,
-        Equipment Equipment, Limitations Stresses, bool IsIntervals, bool IsFavourite, bool IsBuiltIn, bool IsExcluded, bool SuitsUser)
+        Equipment Equipment, Limitations Stresses, bool IsIntervals, bool IsFavourite, bool IsBuiltIn, bool IsExcluded, bool SuitsUser,
+        MobilityAreas Stretches = MobilityAreas.None, bool IsPosture = false)
     {
         public static ExerciseInfo From(ExerciseDefinition x, HealthProfile profile) => new(x.Id, x.Name, x.Category, x.MuscleGroups, x.Met,
             x.Equipment, x.Stresses, x.IsIntervals, x.IsFavourite, x.IsBuiltIn,
-            profile.ExcludedExerciseIds.Contains(x.Id), x.SuitsUser(profile.Equipment, profile.Limitations));
+            profile.ExcludedExerciseIds.Contains(x.Id), x.SuitsUser(profile.Equipment, profile.Limitations), x.Stretches, x.IsPosture);
     }
 
+    /// <summary>A logged session and how it went.</summary>
+    public sealed record SessionRatingResult(Guid EntryId, string Name, DateTime Day, SessionRating? Rating, SessionResult? Done = null);
+
+    /// <param name="Stretches">For mobility: the areas it stretches.</param>
+    /// <param name="IsPosture">Upper back or core work that helps posture.</param>
+    /// <param name="Minutes">How long it takes; for mobility, 10 or less makes it a stretch that plans add after strength work.</param>
     public sealed record NewExercise(string Name, ExerciseCategory Category, MuscleGroups MuscleGroups, decimal? Met = null,
-        bool IsFavourite = true, Equipment Equipment = Equipment.None, Limitations Stresses = Limitations.None, bool IsIntervals = false);
+        bool IsFavourite = true, Equipment Equipment = Equipment.None, Limitations Stresses = Limitations.None, bool IsIntervals = false,
+        MobilityAreas Stretches = MobilityAreas.None, bool IsPosture = false, int? Minutes = null);
 
     public sealed record TargetsResult(UserGoals Goals, GoalTargets LockedTargets);
 
@@ -139,13 +167,20 @@ namespace ApplicationLibrary.HealthPlan.Agent
         private readonly IGoalService _goals;
         private readonly IExerciseLibraryService _library;
         private readonly ITrackingService _tracking;
+        private readonly ITrainingCheckInService _checkIns;
+        private readonly ExercisePlan.IExercisePlanService _exercisePlan;
+        private readonly TimeProvider _clock;
 
-        public HealthPlanTools(IHealthPlanService plan, IGoalService goals, IExerciseLibraryService library, ITrackingService tracking)
+        public HealthPlanTools(IHealthPlanService plan, IGoalService goals, IExerciseLibraryService library, ITrackingService tracking,
+            ITrainingCheckInService checkIns, ExercisePlan.IExercisePlanService exercisePlan, TimeProvider? clock = null)
         {
+            _clock = clock ?? TimeProvider.System;
             _plan = plan;
             _goals = goals;
             _library = library;
             _tracking = tracking;
+            _checkIns = checkIns;
+            _exercisePlan = exercisePlan;
         }
 
         /// <summary>get_profile: the user's health profile, current weight and what the plan still needs.</summary>
@@ -249,9 +284,11 @@ namespace ApplicationLibrary.HealthPlan.Agent
                 Equipment = exercise.Equipment,
                 Stresses = exercise.Stresses,
                 IsIntervals = exercise.IsIntervals,
+                Stretches = exercise.Category == ExerciseCategory.Mobility ? exercise.Stretches : MobilityAreas.None,
+                IsPosture = exercise.IsPosture,
                 DefaultSets = exercise.Category == ExerciseCategory.Strength ? 3 : null,
                 DefaultReps = exercise.Category == ExerciseCategory.Strength ? 10 : null,
-                DefaultMinutes = exercise.Category == ExerciseCategory.Strength ? null : 30,
+                DefaultMinutes = exercise.Category == ExerciseCategory.Strength ? null : exercise.Minutes is > 0 ? exercise.Minutes : 30,
             };
             await _library.SaveAsync(definition);
             return ExerciseInfo.From(definition, await _plan.GetProfileAsync() ?? new HealthProfile());
@@ -263,5 +300,46 @@ namespace ApplicationLibrary.HealthPlan.Agent
 
         /// <summary>get_progress: weight trend against the planned rate, exercise adherence and current targets.</summary>
         public Task<PlanProgress> GetProgressAsync() => _plan.GetProgressAsync();
+
+        /// <summary>
+        /// rate_session: how a planned session went on a day (default today), and optionally what was actually done
+        /// (sets, reps, weight or minutes; ones left out count as planned). Logs it as done first if it isn't yet.
+        /// Ratings and amounts feed the next check-in.
+        /// </summary>
+        public async Task<SessionRatingResult> RateSessionAsync(Guid plannedExerciseId, SessionRating? rating, DateTime? day = null, SessionResult? done = null)
+        {
+            var date = (day ?? _clock.GetLocalNow().DateTime).Date;
+            var sessions = await _exercisePlan.GetSessionsAsync(date);
+            var session = sessions.FirstOrDefault(x => x.Exercise.Id == plannedExerciseId)
+                ?? throw new ArgumentException("That session isn't planned on that day.", nameof(plannedExerciseId));
+            var entry = (await _tracking.GetTimeSeriesEntries(date)).OfType<ExcersizeEntry>().FirstOrDefault(x => x.PlannedExerciseId == plannedExerciseId);
+            if (entry != null && done == null)
+            {
+                await _tracking.RateExerciseEntry(entry.Id, rating);
+                return new SessionRatingResult(entry.Id, session.Exercise.Name, date, rating, entry.Result);
+            }
+            // New amounts: log it again (time and calories follow what was done).
+            if (entry != null)
+            {
+                rating ??= entry.Rating;
+                await _tracking.DeleteEntry(entry);
+            }
+            await _exercisePlan.LogSessionAsync(session.Exercise, date, rating, done);
+            entry = (await _tracking.GetTimeSeriesEntries(date)).OfType<ExcersizeEntry>().First(x => x.PlannedExerciseId == plannedExerciseId);
+            return new SessionRatingResult(entry.Id, session.Exercise.Name, date, rating,
+                entry.Result ?? (entry.Sets == null && done != null ? new SessionResult(Minutes: entry.DurationMinutes) : null));
+        }
+
+        /// <summary>
+        /// get_check_in: the sessions since the last check-in, how often each was done and how it was rated, with a
+        /// suggested rating. <paramref name="onlyIfDue"/> false gives it even before it is due.
+        /// </summary>
+        public Task<CheckIn?> GetCheckInAsync(bool onlyIfDue = false) => _checkIns.GetCheckInAsync(onlyIfDue);
+
+        /// <summary>get_swaps: shorter versions of a session and gentler exercises for it; pass an index to apply_check_in.</summary>
+        public Task<IReadOnlyList<SwapOption>> GetSwapsAsync(Guid plannedExerciseId) => _checkIns.GetSwapsAsync(plannedExerciseId);
+
+        /// <summary>apply_check_in: sets each session's next level from its rating (or swaps it) and starts the next period.</summary>
+        public Task<CheckInResult> ApplyCheckInAsync(List<CheckInAnswer> answers) => _checkIns.ApplyAsync(answers);
     }
 }

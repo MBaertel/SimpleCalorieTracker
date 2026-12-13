@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<views:ActivatingPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:App.Controls"
+             xmlns:views="clr-namespace:App.Views"
+             xmlns:vm="clr-namespace:Presentation.ViewModels;assembly=Presentation"
+             x:Class="App.Views.LogSessionPage"
+             x:DataType="vm:LogSessionViewModel"
+             NavigationPage.HasNavigationBar="False">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20,20,20,32" Spacing="16">
+            <controls:PageHeader Title="{Binding Title}" Subtitle="{Binding Subtitle}" />
+
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="14">
+                    <Label Text="What you did" Style="{StaticResource SectionTitle}" />
+
+                    <!-- Strength: sets, reps and weight -->
+                    <Grid ColumnDefinitions="*,*,*" ColumnSpacing="10" IsVisible="{Binding IsStrength}">
+                        <VerticalStackLayout Spacing="6">
+                            <Label Text="Sets" Style="{StaticResource FieldLabel}" />
+                            <Border Style="{StaticResource Field}">
+                                <Entry Text="{Binding Sets}" Keyboard="Numeric" VerticalOptions="Center" />
+                            </Border>
+                        </VerticalStackLayout>
+                        <VerticalStackLayout Grid.Column="1" Spacing="6">
+                            <Label Text="Reps" Style="{StaticResource FieldLabel}" />
+                            <Border Style="{StaticResource Field}">
+                                <Entry Text="{Binding Reps}" Keyboard="Numeric" VerticalOptions="Center" />
+                            </Border>
+                        </VerticalStackLayout>
+                        <VerticalStackLayout Grid.Column="2" Spacing="6">
+                            <Label Text="Weight" Style="{StaticResource FieldLabel}" />
+                            <Border Style="{StaticResource Field}">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                    <Entry Text="{Binding Weight}" Placeholder="–" Keyboard="Numeric" VerticalOptions="Center" />
+                                    <Label Grid.Column="1" Text="kg" Style="{StaticResource FieldUnit}" />
+                                </Grid>
+                            </Border>
+                        </VerticalStackLayout>
+                    </Grid>
+
+                    <!-- Timed: minutes -->
+                    <VerticalStackLayout Spacing="6" IsVisible="{Binding IsTimed}">
+                        <Label Text="Duration" Style="{StaticResource FieldLabel}" />
+                        <Border Style="{StaticResource Field}">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                <Entry Text="{Binding Minutes}" Keyboard="Numeric" VerticalOptions="Center" />
+                                <Label Grid.Column="1" Text="min" Style="{StaticResource FieldUnit}" />
+                            </Grid>
+                        </Border>
+                    </VerticalStackLayout>
+                    <Label Text="Filled in with the plan. Change it if you did more or less; the next check-in takes it into account."
+                           Style="{StaticResource Footnote}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Border Style="{StaticResource Card}" IsVisible="{Binding ShowsRatings}">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="How did it go?" Style="{StaticResource SectionTitle}" />
+                    <FlexLayout Wrap="Wrap" BindableLayout.ItemsSource="{Binding Ratings}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="vm:RatingOption">
+                                <controls:TapBorder HeightRequest="36" Padding="14,0" Margin="0,0,8,8" StrokeShape="RoundRectangle 18" StrokeThickness="1"
+                                                    Stroke="{DynamicResource LineBrush}" BackgroundColor="{DynamicResource Surface}"
+                                                    Command="{Binding SelectRatingCommand, Source={RelativeSource AncestorType={x:Type vm:LogSessionViewModel}}}"
+                                                    CommandParameter="{Binding}">
+                                    <controls:TapBorder.Triggers>
+                                        <DataTrigger TargetType="controls:TapBorder" Binding="{Binding IsSelected}" Value="True">
+                                            <Setter Property="BackgroundColor" Value="{DynamicResource Ink}" />
+                                        </DataTrigger>
+                                    </controls:TapBorder.Triggers>
+                                    <Label Text="{Binding Label}" FontSize="13" FontFamily="InterSemiBold" VerticalOptions="Center" TextColor="{DynamicResource Ink}">
+                                        <Label.Triggers>
+                                            <DataTrigger TargetType="Label" Binding="{Binding IsSelected}" Value="True">
+                                                <Setter Property="TextColor" Value="{DynamicResource Bg}" />
+                                            </DataTrigger>
+                                        </Label.Triggers>
+                                    </Label>
+                                </controls:TapBorder>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </FlexLayout>
+                    <Label Text="Optional. Your ratings set how the session changes at the next check-in." Style="{StaticResource Footnote}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Label Text="{Binding Error}" Style="{StaticResource ErrorText}" IsVisible="{Binding HasError}" />
+            <Button Text="Log session" Style="{StaticResource WideButton}" Command="{Binding SaveCommand}" />
+        </VerticalStackLayout>
+    </ScrollView>
+</views:ActivatingPage>

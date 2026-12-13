@@ -14,6 +14,8 @@ namespace Infrastructure.Persistence.Entities
         public int Equipment { get; set; }
         public int Stresses { get; set; }
         public bool IsIntervals { get; set; }
+        public int Stretches { get; set; }
+        public bool IsPosture { get; set; }
         public int? DefaultSets { get; set; }
         public int? DefaultReps { get; set; }
         public int? DefaultMinutes { get; set; }
@@ -30,6 +32,8 @@ namespace Infrastructure.Persistence.Entities
                 Equipment = (Equipment)Equipment,
                 Stresses = (Limitations)Stresses,
                 IsIntervals = IsIntervals,
+                Stretches = (MobilityAreas)Stretches,
+                IsPosture = IsPosture,
             };
 
         /// <summary>Copies everything the user may change (not the id, origin or order).</summary>
@@ -46,6 +50,8 @@ namespace Infrastructure.Persistence.Entities
             Equipment = (int)exercise.Equipment;
             Stresses = (int)exercise.Stresses;
             IsIntervals = exercise.IsIntervals;
+            Stretches = (int)exercise.Stretches;
+            IsPosture = exercise.IsPosture;
         }
 
         public static ExerciseDefinitionEntity From(ExerciseDefinition exercise, int sortOrder)

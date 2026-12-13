@@ -59,15 +59,36 @@ namespace Domain.Health
         Fast,
     }
 
-    /// <summary>What the exercise plan should work towards.</summary>
+    /// <summary>What the exercise plan should work towards; the user picks any mix.</summary>
     [Flags]
     public enum TrainingGoals
     {
         None = 0,
         Stamina = 1,
+        /// <summary>Muscle and strength.</summary>
         MuscleMass = 2,
-        /// <summary>Lose fat while keeping muscle (a strength and cardio mix).</summary>
+        /// <summary>Fat loss: lose fat while keeping muscle (a strength and cardio mix).</summary>
         BodyComposition = 4,
+        /// <summary>Flexibility and mobility: mobility sessions and stretches for the chosen areas.</summary>
+        Flexibility = 8,
+        /// <summary>Body shape / toning: more volume, in a higher rep range, for the focus areas.</summary>
+        Toning = 16,
+        /// <summary>Posture and core: upper-back, shoulder and core work.</summary>
+        Posture = 32,
+    }
+
+    /// <summary>Areas to make more flexible; mobility exercises say which areas they stretch.</summary>
+    [Flags]
+    public enum MobilityAreas
+    {
+        None = 0,
+        Hips = 1,
+        Hamstrings = 2,
+        Shoulders = 4,
+        /// <summary>Upper back and spine.</summary>
+        Spine = 8,
+        AnklesCalves = 16,
+        All = Hips | Hamstrings | Shoulders | Spine | AnklesCalves,
     }
 
     /// <summary>Body areas an exercise works, or the user wants to focus on.</summary>
@@ -153,12 +174,30 @@ namespace Domain.Health
         Intense,
     }
 
-    /// <summary>How quickly the plan gets harder, chosen by the user.</summary>
+    /// <summary>How quickly the plan gets harder, chosen by the user (the step size in either <see cref="ProgressionMode"/>).</summary>
     public enum ProgressionRate
     {
         Off,
         Gentle,
         Steady,
         Ambitious,
+    }
+
+    /// <summary>What makes the plan harder.</summary>
+    public enum ProgressionMode
+    {
+        /// <summary>A fixed step every week since the plan started.</summary>
+        Schedule,
+        /// <summary>The user rates sessions; each check-in sets the next level from those ratings.</summary>
+        Feedback,
+    }
+
+    /// <summary>How a session went, from the user.</summary>
+    public enum SessionRating
+    {
+        TooEasy,
+        JustRight,
+        Hard,
+        CouldNotFinish,
     }
 }

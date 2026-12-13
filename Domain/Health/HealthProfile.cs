@@ -61,7 +61,10 @@ namespace Domain.Health
 
         // Training
         public TrainingGoals TrainingGoals { get; set; } = TrainingGoals.BodyComposition;
+        /// <summary>Areas to focus on; with <see cref="TrainingGoals.Toning"/> these are the areas to shape.</summary>
         public MuscleGroups FocusAreas { get; set; } = MuscleGroups.None;
+        /// <summary>Areas to stretch with <see cref="TrainingGoals.Flexibility"/>; None = all of them.</summary>
+        public MobilityAreas FlexibilityAreas { get; set; } = MobilityAreas.None;
         public int SessionsPerWeek { get; set; } = 3;
         public int MinutesPerSession { get; set; } = 45;
         /// <summary>Days the user prefers to train; empty lets the plan choose.</summary>
@@ -75,6 +78,16 @@ namespace Domain.Health
         public bool IncludeWarmUp { get; set; } = true;
         public bool IncludeCoolDown { get; set; } = true;
         public ProgressionRate Progression { get; set; } = ProgressionRate.Steady;
+        public ProgressionMode ProgressionMode { get; set; } = ProgressionMode.Feedback;
+        /// <summary>Weeks between check-ins when progressing by feedback (1 or 2).</summary>
+        public int CheckInWeeks { get; set; } = 2;
+        /// <summary>The last check-in; the next is due <see cref="CheckInWeeks"/> after it (or after the plan started).</summary>
+        public DateTime? LastCheckInOn { get; set; }
+        /// <summary>Notify on the day a check-in is due (and each day after until it's done).</summary>
+        public bool CheckInReminder { get; set; } = true;
+        /// <summary>The time of day for the check-in reminder.</summary>
+        public TimeSpan CheckInReminderTime { get; set; } = DefaultReminderTime;
+        public static readonly TimeSpan DefaultReminderTime = TimeSpan.FromHours(9);
 
         // Bookkeeping, maintained by the plan service.
         /// <summary>When the current plan was applied; weigh-ins before this don't count for adaptation.</summary>

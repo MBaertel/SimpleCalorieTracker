@@ -207,9 +207,19 @@ namespace Tests.Presentation
             vm.IncludeCoolDown = false;
             await Next(vm, Progression);
 
+            // By feedback (the default): check-ins, and the example is what "just right" every time gives.
+            Assert.IsTrue(vm.ShowsCheckIns);
+            Assert.AreEqual("Step size", vm.ProgressionStepTitle);
+            StringAssert.StartsWith(vm.ProgressionDescription, "Rate each session");
+            StringAssert.StartsWith(vm.ProgressionExample, "If every session feels just right:\nStrength: week 1 2 × 10");
             vm.SelectOptionCommand.Execute(vm.ProgressionOptions[0]);
             Assert.IsFalse(vm.HasProgressionExample);
+            Assert.IsFalse(vm.ShowsCheckIns);
+            // On a fixed schedule: no check-ins.
+            vm.SelectOptionCommand.Execute(vm.ProgressionModeOptions[1]);
             vm.SelectOptionCommand.Execute(vm.ProgressionOptions[2]);
+            Assert.IsFalse(vm.ShowsCheckIns);
+            Assert.AreEqual("How quickly", vm.ProgressionStepTitle);
             StringAssert.StartsWith(vm.ProgressionExample, "Strength: week 1 2 × 10");
             vm.SelectOptionCommand.Execute(vm.ExperienceOptions[2]);
             StringAssert.StartsWith(vm.ProgressionExample, "Strength: week 1 4 × 10");
@@ -352,6 +362,66 @@ namespace Tests.Presentation
             Assert.AreEqual("None", home.GoalText);
             Assert.AreEqual("No calorie target", home.BudgetText);
             Assert.IsFalse(home.ShowPlanSetup);
+        }
+
+        [TestMethod]
+        public async Task Training_goals_start_from_the_survey_and_can_be_changed()
+        {
+            var app = new UiApp();
+            var vm = await Open(app);
+            Toggle(vm, "Improve fitness");
+            await Next(vm, Approach);
+            Toggle(vm, "Daily movement");
+            await Next(vm, Body);
+            vm.Weight = "80";
+            await Next(vm, Training);
+
+            // Improving fitness suggests stamina.
+            CollectionAssert.AreEqual(new[] { "Stamina" }, vm.TrainingGoalChips.Where(x => x.IsSelected).Select(x => x.Label).ToArray());
+            Assert.IsFalse(vm.ShowsFlexibilityAreas);
+            Assert.AreEqual("Focus on (optional)", vm.FocusTitle);
+
+            ChipItem Chip(string label) => vm.TrainingGoalChips.Concat(vm.FlexibilityChips).Concat(vm.FocusChips).Single(x => x.Label == label);
+            vm.ToggleChipCommand.Execute(Chip("Stamina"));
+            await Next(vm, Training);
+            Assert.AreEqual("Pick at least one thing to train for.", vm.Error);
+
+            vm.ToggleChipCommand.Execute(Chip("Flexibility & mobility"));
+            vm.ToggleChipCommand.Execute(Chip("Body shape"));
+            Assert.IsTrue(vm.ShowsFlexibilityAreas);
+            Assert.AreEqual("Areas to shape", vm.FocusTitle);
+            StringAssert.Contains(vm.FocusHint, "12–15 reps");
+            vm.ToggleChipCommand.Execute(Chip("Hips"));
+            vm.ToggleChipCommand.Execute(Chip("Glutes"));
+            await Next(vm, Equipment);
+            await Next(vm, Schedule);
+            await Next(vm, Progression);
+            vm.SelectOptionCommand.Execute(vm.CheckInOptions[0]);
+            Assert.IsTrue(vm.CheckInReminder);
+            Assert.AreEqual(TimeSpan.FromHours(9), vm.ReminderTime);
+            vm.ReminderTime = new TimeSpan(18, 30, 0);
+            await Next(vm, ExercisesStep);
+            await Next(vm, Review);
+            Assert.IsTrue(vm.Notes.Any(x => x.Message.StartsWith("Shaping glutes")));
+
+            // Going back to the survey doesn't undo the user's own choice.
+            await vm.ApplyCommand.RunAsync();
+            var profile = (await app.Backend.HealthPlan.GetProfileAsync())!;
+            Assert.AreEqual(TrainingGoals.Flexibility | TrainingGoals.Toning, profile.TrainingGoals);
+            Assert.AreEqual(MobilityAreas.Hips, profile.FlexibilityAreas);
+            Assert.AreEqual(MuscleGroups.Glutes, profile.FocusAreas);
+            Assert.AreEqual(ProgressionMode.Feedback, profile.ProgressionMode);
+            Assert.AreEqual(1, profile.CheckInWeeks);
+            Assert.IsTrue(profile.CheckInReminder);
+            Assert.AreEqual(new TimeSpan(18, 30, 0), profile.CheckInReminderTime);
+
+            var again = await Open(app);
+            Assert.IsTrue(again.TrainingGoalChips.Single(x => x.Label == "Body shape").IsSelected);
+            Assert.IsTrue(again.FlexibilityChips.Single(x => x.Label == "Hips").IsSelected);
+            Assert.IsTrue(again.CheckInOptions[0].IsSelected);
+            Assert.AreEqual(new TimeSpan(18, 30, 0), again.ReminderTime);
+            await Next(again, Approach);
+            Assert.IsFalse(again.TrainingGoalChips.Single(x => x.Label == "Stamina").IsSelected);
         }
 
         [TestMethod]

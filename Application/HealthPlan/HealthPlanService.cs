@@ -52,6 +52,7 @@ namespace ApplicationLibrary.HealthPlan
         public async Task SaveProfileAsync(HealthProfile profile)
         {
             if (!await _profiles.Save(profile)) throw new InvalidOperationException("The profile could not be saved.");
+            await _eventBus.PublishAsync(new ProfileChanged(profile.Clone()));
         }
 
         public async Task<bool> HasPlanAsync() => (await _profiles.Get())?.PlanStartedOn != null;
@@ -171,6 +172,8 @@ namespace ApplicationLibrary.HealthPlan
             // A new or rebuilt plan starts the adaptation window afresh; automatic updates continue the current one.
             if (options.Source != ChangeSource.Auto || profile.PlanStartedOn == null)
                 profile.PlanStartedOn = Today;
+            // New sessions: the next check-in counts from today.
+            if (options.ReplaceExercises) profile.LastCheckInOn = null;
             await SaveProfileAsync(profile);
 
             if (options.ReplaceExercises)
@@ -178,7 +181,7 @@ namespace ApplicationLibrary.HealthPlan
                 foreach (var old in (await _exercisePlan.GetPlanAsync()).Where(x => x.IsGenerated))
                     await _exercisePlan.DeleteAsync(old.Id);
                 foreach (var session in proposal.Sessions.Where(x => x.Days.Count > 0))
-                    await _exercisePlan.SaveAsync(session.ToPlannedExercise(Today));
+                    await _exercisePlan.SaveAsync(session.ToPlannedExercise(Today, profile.ProgressionMode == ProgressionMode.Feedback));
             }
 
             await _eventBus.PublishAsync(new GoalsChanged(goals, options.Source));

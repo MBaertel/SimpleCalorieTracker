@@ -23,6 +23,8 @@ namespace Infrastructure.Persistence.Entities
         public int? ProgressionMaxSets { get; set; }
         public int? ProgressionMaxMinutes { get; set; }
         public decimal ProgressionWeightPercentPerStep { get; set; }
+        public bool ProgressionByFeedback { get; set; }
+        public int ProgressionLevel { get; set; }
 
         public PlannedExercise ToDomain() =>
             new(Id, Name, Enum.GetValues<DayOfWeek>().Where(d => (DaysMask & (1 << (int)d)) != 0))
@@ -36,7 +38,8 @@ namespace Infrastructure.Persistence.Entities
                 IsGenerated = IsGenerated,
                 Progression = ProgressionStartsOn is { } start
                     ? new Progression(start, ProgressionRepsPerWeek, ProgressionDurationPercentPerWeek,
-                        ProgressionMaxReps, ProgressionMaxSets, ProgressionMaxMinutes, ProgressionWeightPercentPerStep)
+                        ProgressionMaxReps, ProgressionMaxSets, ProgressionMaxMinutes, ProgressionWeightPercentPerStep,
+                        ProgressionByFeedback, ProgressionLevel)
                     : null,
             };
 
@@ -60,6 +63,8 @@ namespace Infrastructure.Persistence.Entities
             ProgressionMaxSets = p?.MaxSets;
             ProgressionMaxMinutes = p?.MaxMinutes;
             ProgressionWeightPercentPerStep = p?.WeightPercentPerStep ?? 0;
+            ProgressionByFeedback = p?.ByFeedback ?? false;
+            ProgressionLevel = p?.Level ?? 0;
         }
     }
 }

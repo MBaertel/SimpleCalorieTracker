@@ -227,15 +227,23 @@
                     </Border>
                 </VerticalStackLayout>
 
-                <!-- 6. Training: focus and experience (what to train for follows your goals) -->
+                <!-- 6. Training: what to train for (starts from your goals), areas and experience -->
                 <VerticalStackLayout Spacing="16" IsVisible="{Binding IsTrainingStep}">
-                    <Label Text="Your training follows your goals. Anything to focus on?" Style="{StaticResource Caption}" />
+                    <Label Text="What should your training work on? Pick any mix; it starts from your goals." Style="{StaticResource Caption}" />
+                    <Border Style="{StaticResource Card}" Padding="16,6">
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding TrainingGoalChips}" BindableLayout.ItemTemplate="{StaticResource MultiOptionTemplate}" />
+                    </Border>
                     <Border Style="{StaticResource Card}">
                         <VerticalStackLayout Spacing="14">
                             <VerticalStackLayout Spacing="8">
-                                <Label Text="Focus on (optional)" Style="{StaticResource FieldLabel}" />
+                                <Label Text="{Binding FocusTitle}" Style="{StaticResource FieldLabel}" />
                                 <FlexLayout Wrap="Wrap" BindableLayout.ItemsSource="{Binding FocusChips}" BindableLayout.ItemTemplate="{StaticResource ChipTemplate}" />
-                                <Label Text="Focus areas get extra exercises in every strength session." Style="{StaticResource Footnote}" />
+                                <Label Text="{Binding FocusHint}" Style="{StaticResource Footnote}" />
+                            </VerticalStackLayout>
+                            <VerticalStackLayout Spacing="8" IsVisible="{Binding ShowsFlexibilityAreas}">
+                                <Label Text="Areas to stretch" Style="{StaticResource FieldLabel}" />
+                                <FlexLayout Wrap="Wrap" BindableLayout.ItemsSource="{Binding FlexibilityChips}" BindableLayout.ItemTemplate="{StaticResource ChipTemplate}" />
+                                <Label Text="None picked: the whole body." Style="{StaticResource Footnote}" />
                             </VerticalStackLayout>
                         </VerticalStackLayout>
                     </Border>
@@ -351,9 +359,32 @@
 
                 <!-- 9. Progression -->
                 <VerticalStackLayout Spacing="16" IsVisible="{Binding IsProgressionStep}">
-                    <Label Text="How quickly should your sessions get harder? The plan works out each week's numbers for you." Style="{StaticResource Caption}" />
+                    <Label Text="How should your sessions get harder?" Style="{StaticResource Caption}" />
                     <Border Style="{StaticResource Card}" Padding="16,6">
-                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding ProgressionOptions}" BindableLayout.ItemTemplate="{StaticResource OptionTemplate}" />
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding ProgressionModeOptions}" BindableLayout.ItemTemplate="{StaticResource OptionTemplate}" />
+                    </Border>
+                    <Border Style="{StaticResource Card}" Padding="16,6">
+                        <VerticalStackLayout>
+                            <Label Text="{Binding ProgressionStepTitle}" Style="{StaticResource FieldLabel}" Padding="0,10,0,0" />
+                            <VerticalStackLayout BindableLayout.ItemsSource="{Binding ProgressionOptions}" BindableLayout.ItemTemplate="{StaticResource OptionTemplate}" />
+                        </VerticalStackLayout>
+                    </Border>
+                    <Border Style="{StaticResource Card}" Padding="16,6" IsVisible="{Binding ShowsCheckIns}">
+                        <VerticalStackLayout>
+                            <Label Text="Check-ins" Style="{StaticResource FieldLabel}" Padding="0,10,0,0" />
+                            <VerticalStackLayout BindableLayout.ItemsSource="{Binding CheckInOptions}" BindableLayout.ItemTemplate="{StaticResource OptionTemplate}" />
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Padding="0,10">
+                                <VerticalStackLayout Spacing="1" VerticalOptions="Center">
+                                    <Label Text="Remind me" Style="{StaticResource BodyMedium}" />
+                                    <Label Text="A notification when a check-in is due" Style="{StaticResource Footnote}" />
+                                </VerticalStackLayout>
+                                <Switch Grid.Column="1" IsToggled="{Binding CheckInReminder}" OnColor="{DynamicResource Accent}" VerticalOptions="Center" />
+                            </Grid>
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Padding="0,0,0,10" IsVisible="{Binding CheckInReminder}">
+                                <Label Text="At" Style="{StaticResource BodyMedium}" VerticalOptions="Center" />
+                                <TimePicker Grid.Column="1" Time="{Binding ReminderTime}" VerticalOptions="Center" />
+                            </Grid>
+                        </VerticalStackLayout>
                     </Border>
                     <Border Style="{StaticResource Card}">
                         <VerticalStackLayout Spacing="8">

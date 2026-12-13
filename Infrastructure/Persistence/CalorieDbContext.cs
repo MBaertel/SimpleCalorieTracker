@@ -161,6 +161,10 @@ namespace Infrastructure.Persistence
                 entity.ToTable("HealthProfile");
                 entity.HasKey(x => x.Id);
                 entity.Property(x => x.Id).ValueGeneratedNever();
+                // Profiles from before check-ins get the default interval.
+                entity.Property(x => x.CheckInWeeks).HasDefaultValue(2);
+                entity.Property(x => x.CheckInReminder).HasDefaultValue(true);
+                entity.Property(x => x.CheckInReminderTime).HasDefaultValue(HealthProfile.DefaultReminderTime);
             });
 
             modelBuilder.Entity<ExerciseDefinitionEntity>(entity =>

@@ -54,14 +54,23 @@ namespace ApplicationLibrary.ExercisePlan
                 .ToList();
         }
 
-        public async Task LogSessionAsync(PlannedExercise exercise, DateTime day)
+        public async Task LogSessionAsync(PlannedExercise exercise, DateTime day, Domain.Health.SessionRating? rating = null, SessionResult? done = null)
         {
-            await _tracking.AddExerciseEntry(
-                exercise.Name,
-                exercise.EstimatedCalories ?? 0,
-                exercise.DurationMinutes,
-                exercise.Id,
-                day);
+            var minutes = exercise.DurationMinutes;
+            if (done != null)
+            {
+                var actual = done.Over(exercise);
+                // Strength time follows the sets; timed sessions take the minutes done.
+                minutes = exercise.Sets is { } sets && sets > 0
+                    ? (minutes is { } m && actual.Sets is { } s ? (int)Math.Round((decimal)m * s / sets) : minutes)
+                    : actual.Minutes ?? minutes;
+                if (minutes == 0) minutes = null;
+            }
+            var calories = exercise.EstimatedCalories is { } kcal && exercise.DurationMinutes is { } planned && planned > 0 && minutes is { } now
+                ? Math.Round(kcal * now / planned)
+                : exercise.EstimatedCalories ?? 0;
+            var amounts = done != null && exercise.Sets != null ? done.Over(exercise) with { Minutes = null } : null;
+            await _tracking.AddExerciseEntry(exercise.Name, calories, minutes, exercise.Id, day, rating, amounts);
         }
 
         public async Task<PlanAdherence> GetAdherenceAsync(DateTime start, DateTime end)

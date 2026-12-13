@@ -28,7 +28,8 @@ namespace Infrastructure.Services.Queries.EF
             if (category is { } c) query = query.Where(x => x.Category == c);
             if (favouritesOnly) query = query.Where(x => x.IsFavourite);
 
-            var entities = await query.OrderBy(x => x.SortOrder).ToListAsync();
+            // Built-ins first (new built-ins are numbered after older user exercises), then the user's own.
+            var entities = await query.OrderByDescending(x => x.IsBuiltIn).ThenBy(x => x.SortOrder).ToListAsync();
             var result = entities.Select(x => x.ToDomain());
             // Case-insensitive matching is done here; SQLite's LIKE only folds ASCII.
             if (!string.IsNullOrWhiteSpace(text))

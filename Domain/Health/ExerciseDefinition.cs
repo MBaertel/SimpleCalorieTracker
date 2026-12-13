@@ -17,6 +17,10 @@ namespace Domain.Health
         public Limitations Stresses { get; set; }
         /// <summary>Short, hard intervals rather than steady work.</summary>
         public bool IsIntervals { get; set; }
+        /// <summary>Areas a mobility exercise stretches.</summary>
+        public MobilityAreas Stretches { get; set; }
+        /// <summary>Good for posture: upper back, rear shoulders, core stability.</summary>
+        public bool IsPosture { get; set; }
 
         // Defaults used when the plan schedules it.
         public int? DefaultSets { get; set; }
@@ -38,6 +42,8 @@ namespace Domain.Health
         }
 
         public bool Works(MuscleGroups groups) => (MuscleGroups & groups) != 0;
+
+        public bool StretchesAny(MobilityAreas areas) => (Stretches & areas) != 0;
 
         /// <summary>Doable with <paramref name="available"/> equipment and safe for <paramref name="limitations"/>.</summary>
         public bool SuitsUser(Equipment available, Limitations limitations) =>

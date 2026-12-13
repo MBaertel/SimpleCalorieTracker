@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<views:ActivatingPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:App.Controls"
+             xmlns:views="clr-namespace:App.Views"
+             xmlns:vm="clr-namespace:Presentation.ViewModels;assembly=Presentation"
+             x:Class="App.Views.CheckInPage"
+             x:DataType="vm:CheckInViewModel"
+             NavigationPage.HasNavigationBar="False">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20,20,20,32" Spacing="16">
+            <controls:PageHeader Title="Training check-in" Subtitle="Your answers set the next sessions" />
+            <Label Text="{Binding PeriodText}" Style="{StaticResource Caption}" />
+
+            <!-- One card per session: how it went, and swaps when it was too hard. -->
+            <VerticalStackLayout Spacing="12" BindableLayout.ItemsSource="{Binding Sessions}">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="vm:CheckInSessionItem">
+                        <Border Style="{StaticResource Card}">
+                            <VerticalStackLayout Spacing="10">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                    <VerticalStackLayout Spacing="1">
+                                        <Label Text="{Binding Name}" Style="{StaticResource BodyStrong}" />
+                                        <Label Text="{Binding Detail}" Style="{StaticResource Footnote}" />
+                                    </VerticalStackLayout>
+                                    <Label Grid.Column="1" Text="{Binding Outcome}" Style="{StaticResource Footnote}" VerticalOptions="Center" />
+                                </Grid>
+                                <Label Text="{Binding Summary}" Style="{StaticResource Caption}" />
+
+                                <FlexLayout Wrap="Wrap" BindableLayout.ItemsSource="{Binding Ratings}">
+                                    <BindableLayout.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:RatingOption">
+                                            <controls:TapBorder HeightRequest="36" Padding="14,0" Margin="0,0,8,8" StrokeShape="RoundRectangle 18" StrokeThickness="1"
+                                                                Stroke="{DynamicResource LineBrush}" BackgroundColor="{DynamicResource Surface}"
+                                                                Command="{Binding SelectRatingCommand, Source={RelativeSource AncestorType={x:Type vm:CheckInViewModel}}}"
+                                                                CommandParameter="{Binding}">
+                                                <controls:TapBorder.Triggers>
+                                                    <DataTrigger TargetType="controls:TapBorder" Binding="{Binding IsSelected}" Value="True">
+                                                        <Setter Property="BackgroundColor" Value="{DynamicResource Ink}" />
+                                                    </DataTrigger>
+                                                </controls:TapBorder.Triggers>
+                                                <Label Text="{Binding Label}" FontSize="13" FontFamily="InterSemiBold" VerticalOptions="Center" TextColor="{DynamicResource Ink}">
+                                                    <Label.Triggers>
+                                                        <DataTrigger TargetType="Label" Binding="{Binding IsSelected}" Value="True">
+                                                            <Setter Property="TextColor" Value="{DynamicResource Bg}" />
+                                                        </DataTrigger>
+                                                    </Label.Triggers>
+                                                </Label>
+                                            </controls:TapBorder>
+                                        </DataTemplate>
+                                    </BindableLayout.ItemTemplate>
+                                </FlexLayout>
+
+                                <VerticalStackLayout IsVisible="{Binding HasSwaps}">
+                                    <Label Text="Try instead" Style="{StaticResource FieldLabel}" />
+                                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding Swaps}">
+                                        <BindableLayout.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:SwapChoice">
+                                                <controls:TapBorder StrokeThickness="0" BackgroundColor="Transparent" Padding="0,8"
+                                                                    Command="{Binding SelectSwapCommand, Source={RelativeSource AncestorType={x:Type vm:CheckInViewModel}}}"
+                                                                    CommandParameter="{Binding}">
+                                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                                        <VerticalStackLayout Spacing="1">
+                                                            <Label Text="{Binding Label}" Style="{StaticResource BodyMedium}" />
+                                                            <Label Text="{Binding Detail}" Style="{StaticResource Footnote}" IsVisible="{Binding HasDetail}" />
+                                                        </VerticalStackLayout>
+                                                        <controls:IconView Grid.Column="1" Data="{x:Static controls:Icons.Check}" Color="{DynamicResource Accent}"
+                                                                           StrokeWidth="2.4" WidthRequest="20" HeightRequest="20" VerticalOptions="Center"
+                                                                           IsVisible="{Binding IsSelected}" />
+                                                    </Grid>
+                                                </controls:TapBorder>
+                                            </DataTemplate>
+                                        </BindableLayout.ItemTemplate>
+                                    </VerticalStackLayout>
+                                </VerticalStackLayout>
+                            </VerticalStackLayout>
+                        </Border>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+
+            <Label Text="{Binding Error}" Style="{StaticResource ErrorText}" IsVisible="{Binding HasError}" />
+            <Button Text="Save check-in" Style="{StaticResource WideButton}" Command="{Binding ApplyCommand}" IsVisible="{Binding HasSessions}" />
+            <Button Text="Later" Style="{StaticResource WideOutlineButton}" Command="{Binding LaterCommand}" />
+        </VerticalStackLayout>
+    </ScrollView>
+</views:ActivatingPage>

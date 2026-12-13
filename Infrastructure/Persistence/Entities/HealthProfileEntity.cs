@@ -23,6 +23,7 @@ namespace Infrastructure.Persistence.Entities
         public decimal? MaintenanceKcal { get; set; }
         public int TrainingGoals { get; set; }
         public int FocusAreas { get; set; }
+        public int FlexibilityAreas { get; set; }
         public int SessionsPerWeek { get; set; }
         public int MinutesPerSession { get; set; }
         /// <summary>Bit n set = prefers training on (DayOfWeek)n.</summary>
@@ -36,6 +37,11 @@ namespace Infrastructure.Persistence.Entities
         public bool IncludeWarmUp { get; set; }
         public bool IncludeCoolDown { get; set; }
         public ProgressionRate Progression { get; set; }
+        public ProgressionMode ProgressionMode { get; set; }
+        public int CheckInWeeks { get; set; } = 2;
+        public DateTime? LastCheckInOn { get; set; }
+        public bool CheckInReminder { get; set; } = true;
+        public TimeSpan CheckInReminderTime { get; set; } = HealthProfile.DefaultReminderTime;
         public DateTime? PlanStartedOn { get; set; }
         public decimal CalorieAdjustment { get; set; }
         public DateTime? LastAdjustedOn { get; set; }
@@ -57,6 +63,7 @@ namespace Infrastructure.Persistence.Entities
             MaintenanceKcal = MaintenanceKcal,
             TrainingGoals = (TrainingGoals)TrainingGoals,
             FocusAreas = (MuscleGroups)FocusAreas,
+            FlexibilityAreas = (MobilityAreas)FlexibilityAreas,
             SessionsPerWeek = SessionsPerWeek,
             MinutesPerSession = MinutesPerSession,
             PreferredDays = Enum.GetValues<DayOfWeek>().Where(d => (PreferredDaysMask & (1 << (int)d)) != 0).ToList(),
@@ -68,6 +75,11 @@ namespace Infrastructure.Persistence.Entities
             IncludeWarmUp = IncludeWarmUp,
             IncludeCoolDown = IncludeCoolDown,
             Progression = Progression,
+            ProgressionMode = ProgressionMode,
+            CheckInWeeks = CheckInWeeks,
+            LastCheckInOn = LastCheckInOn,
+            CheckInReminder = CheckInReminder,
+            CheckInReminderTime = CheckInReminderTime,
             PlanStartedOn = PlanStartedOn,
             CalorieAdjustment = CalorieAdjustment,
             LastAdjustedOn = LastAdjustedOn,
@@ -90,6 +102,7 @@ namespace Infrastructure.Persistence.Entities
             MaintenanceKcal = profile.MaintenanceKcal;
             TrainingGoals = (int)profile.TrainingGoals;
             FocusAreas = (int)profile.FocusAreas;
+            FlexibilityAreas = (int)profile.FlexibilityAreas;
             SessionsPerWeek = profile.SessionsPerWeek;
             MinutesPerSession = profile.MinutesPerSession;
             PreferredDaysMask = profile.PreferredDays.Aggregate(0, (mask, d) => mask | (1 << (int)d));
@@ -101,6 +114,11 @@ namespace Infrastructure.Persistence.Entities
             IncludeWarmUp = profile.IncludeWarmUp;
             IncludeCoolDown = profile.IncludeCoolDown;
             Progression = profile.Progression;
+            ProgressionMode = profile.ProgressionMode;
+            CheckInWeeks = profile.CheckInWeeks;
+            LastCheckInOn = profile.LastCheckInOn;
+            CheckInReminder = profile.CheckInReminder;
+            CheckInReminderTime = profile.CheckInReminderTime;
             PlanStartedOn = profile.PlanStartedOn;
             CalorieAdjustment = profile.CalorieAdjustment;
             LastAdjustedOn = profile.LastAdjustedOn;

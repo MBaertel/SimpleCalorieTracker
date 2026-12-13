@@ -1,3 +1,5 @@
+using ApplicationLibrary.HealthPlan;
+using Tests.Application.HealthPlan;
 using ApplicationLibrary.Persistence.Consumables;
 using Domain.Foods;
 using Domain.Health;
@@ -276,6 +278,53 @@ namespace Tests.Presentation
             var yoga = (await app.Backend.Library.SearchAsync(text: "Yoga flow")).Single();
             Assert.AreEqual(30, yoga.DefaultMinutes);
             Assert.AreEqual(3m, yoga.Met);
+            Assert.IsFalse(ExercisePlanGenerator.IsStretch(yoga));
+        }
+
+        [TestMethod]
+        public async Task Own_stretches_and_posture_exercises_are_used_by_plans()
+        {
+            var app = new UiApp();
+            var vm = app.Get<ExerciseEditorViewModel>();
+            vm.StartNew(ExerciseCategory.Mobility);
+            Assert.IsTrue(vm.IsMobility);
+            Assert.IsTrue(vm.CanBePosture);
+            Assert.AreEqual("Works (optional)", vm.WorksLabel);
+            vm.Name = "Couch stretch";
+            await vm.SaveCommand.RunAsync();
+            Assert.AreEqual("Pick at least one area it stretches or works.", vm.Error);
+
+            vm.MobilityKind = 0;
+            StringAssert.StartsWith(vm.MobilityHint, "5 min");
+            vm.ToggleChipCommand.Execute(vm.StretchChips.Single(x => x.Label == "Hips"));
+            await vm.SaveCommand.RunAsync();
+            var stretch = (await app.Backend.Library.SearchAsync(text: "Couch stretch")).Single();
+            Assert.AreEqual(MobilityAreas.Hips, stretch.Stretches);
+            Assert.AreEqual(ExercisePlanGenerator.StretchMinutes, stretch.DefaultMinutes);
+            Assert.IsTrue(ExercisePlanGenerator.IsStretch(stretch));
+
+            vm.StartNew(ExerciseCategory.Cardio);
+            Assert.IsFalse(vm.CanBePosture);
+            Assert.IsFalse(vm.IsMobility);
+            vm.Category = 0;
+            Assert.IsTrue(vm.CanBePosture);
+            vm.Name = "Band pull-apart";
+            vm.IsPosture = true;
+            vm.ToggleChipCommand.Execute(vm.MuscleChips.Single(x => x.Label == "Back"));
+            await vm.SaveCommand.RunAsync();
+            var posture = (await app.Backend.Library.SearchAsync(text: "Band pull-apart")).Single();
+            Assert.IsTrue(posture.IsPosture);
+            Assert.AreEqual(MobilityAreas.None, posture.Stretches);
+
+            // Favourites come first: a plan for posture and hip mobility picks both.
+            await app.Backend.Tracking.AddWeightEntry(70);
+            var profile = PlanProfiles.Female();
+            profile.TrainingGoals = TrainingGoals.MuscleMass | TrainingGoals.Posture | TrainingGoals.Flexibility;
+            profile.FlexibilityAreas = MobilityAreas.Hips;
+            var plan = await app.Backend.HealthPlan.PreviewAsync(profile);
+            var names = plan.Sessions.Select(x => x.Name).ToList();
+            CollectionAssert.Contains(names, "Band pull-apart");
+            CollectionAssert.Contains(names, "Couch stretch");
         }
     }
 }

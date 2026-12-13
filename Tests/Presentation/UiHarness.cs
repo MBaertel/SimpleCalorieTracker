@@ -170,6 +170,7 @@ namespace Tests.Presentation
             services.AddSingleton<IExercisePlanService>(b.Plan);
             services.AddSingleton<IGoalService>(b.Goals);
             services.AddSingleton<IHealthPlanService>(b.HealthPlan);
+            services.AddSingleton<ITrainingCheckInService>(b.CheckIns);
             services.AddSingleton<IExerciseLibraryService>(b.Library);
             services.AddSingleton<IFoodLookupService>(b.Lookup);
             services.AddSingleton<IEventBus>(b.Bus);
@@ -197,6 +198,8 @@ namespace Tests.Presentation
             services.AddTransient<MealEditorViewModel>();
             services.AddTransient<LogExerciseViewModel>();
             services.AddTransient<PlannedExerciseEditorViewModel>();
+            services.AddTransient<CheckInViewModel>();
+            services.AddTransient<LogSessionViewModel>();
             services.AddTransient<SupplementEditorViewModel>();
             services.AddTransient<MicronutrientsViewModel>();
             services.AddTransient<PlanSetupViewModel>();

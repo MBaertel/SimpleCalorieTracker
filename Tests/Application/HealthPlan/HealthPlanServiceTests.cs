@@ -167,6 +167,7 @@ namespace Tests.Application.HealthPlan
             await app.Tracking.AddWeightEntry(70);
             var profile = PlanProfiles.Female();
             profile.Progression = ProgressionRate.Steady;
+            profile.ProgressionMode = ProgressionMode.Schedule;
             await app.HealthPlan.ApplyAsync(await app.HealthPlan.PreviewAsync(profile));
             var stored = (await app.Plan.GetPlanAsync()).First(x => x.Reps != null && x.IsPlannedOn(new DateTime(2026, 12, 28)));
 

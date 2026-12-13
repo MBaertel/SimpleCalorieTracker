@@ -38,7 +38,9 @@ namespace ApplicationLibrary.HealthPlan
         public async Task SaveAsync(ExerciseDefinition exercise)
         {
             if (exercise.IsBuiltIn) throw new InvalidOperationException("Built-in exercises can't be changed.");
-            if (exercise.MuscleGroups == MuscleGroups.None) throw new ArgumentException("Pick at least one muscle group.", nameof(exercise));
+            // A stretch may name only the areas it stretches.
+            if (exercise.MuscleGroups == MuscleGroups.None && exercise.Stretches == MobilityAreas.None)
+                throw new ArgumentException("Pick at least one muscle group (or, for mobility, an area it stretches).", nameof(exercise));
 
             var saved = await _repository.Get(exercise.Id) == null
                 ? await _repository.Add(exercise)

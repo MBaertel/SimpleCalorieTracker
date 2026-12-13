@@ -164,6 +164,7 @@ namespace Tests.Presentation
             Assert.AreEqual("0 of 1 done", home.PlanSummary);
 
             await home.LogSessionCommand.RunAsync(home.Sessions[0]);
+            await app.Navigation.Pushed<LogSessionViewModel>().SaveCommand.RunAsync();
             await home.ActivateAsync();
             Assert.AreEqual("1 of 1 done", home.PlanSummary);
             Assert.IsTrue(home.Sessions[0].IsDone);

@@ -98,7 +98,7 @@ namespace Tests.Application.HealthPlan
                 CurrentWeightKg = 70, TargetWeightKg = 64, Equipment = Equipment.Dumbbells, Limitations = Limitations.LowerBack,
                 Experience = ExperienceLevel.Beginner, IncludeCoolDown = false,
             });
-            var lunge = (await app.Tools.SearchExercisesAsync(text: "Lunge")).Single();
+            var lunge = (await app.Tools.SearchExercisesAsync(text: "Lunge")).Single(x => x.Name == "Lunge");
             await app.Tools.SetExcludedAsync(lunge.Id, true);
 
             var plan = await app.Tools.PreviewPlanAsync();
@@ -108,7 +108,7 @@ namespace Tests.Application.HealthPlan
             Assert.IsFalse(plan.Sessions.Any(x => x.Name == "Cool-down stretch"));
             Assert.IsTrue(plan.Sessions.Where(x => x.Category == ExerciseCategory.Strength).All(x => x.Sets == 2));
             Assert.IsFalse(deadlift.SuitsUser);
-            Assert.IsTrue((await app.Tools.SearchExercisesAsync(text: "Lunge")).Single().IsExcluded);
+            Assert.IsTrue((await app.Tools.SearchExercisesAsync(text: "Lunge")).Single(x => x.Name == "Lunge").IsExcluded);
         }
 
         [TestMethod]

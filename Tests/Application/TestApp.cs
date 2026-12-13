@@ -99,7 +99,8 @@ namespace Tests.Application
             HealthProfiles = new EFHealthProfileRepository(Db);
             HealthPlan = new HealthPlanService(HealthProfiles, Goals, Plan, new EFExerciseLibraryQueries(Db), TrackingQueries, Bus, Clock);
             new HealthPlanCoordinator(Bus, HealthPlan).Start();
-            Tools = new HealthPlanTools(HealthPlan, Goals, Library, Tracking);
+            CheckIns = new TrainingCheckInService(HealthPlan, Plan, new EFExerciseLibraryQueries(Db), TrackingQueries, Clock);
+            Tools = new HealthPlanTools(HealthPlan, Goals, Library, Tracking, CheckIns, Plan, Clock);
         }
 
         public FixedClock Clock { get; }
@@ -122,6 +123,7 @@ namespace Tests.Application
         public ExerciseLibraryService Library { get; }
         public EFHealthProfileRepository HealthProfiles { get; }
         public HealthPlanService HealthPlan { get; }
+        public TrainingCheckInService CheckIns { get; }
         public HealthPlanTools Tools { get; }
     }
 }

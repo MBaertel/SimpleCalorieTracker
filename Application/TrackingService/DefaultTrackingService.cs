@@ -58,11 +58,13 @@ namespace ApplicationLibrary.TrackingService
         }
 
         public async Task<ExcersizeEntry> AddExerciseEntry(string name, decimal caloriesBurned, int? durationMinutes = null,
-            Guid? plannedExerciseId = null, DateTime? day = null)
+            Guid? plannedExerciseId = null, DateTime? day = null, Domain.Health.SessionRating? rating = null, SessionResult? result = null)
         {
             if (string.IsNullOrWhiteSpace(name)) throw new ArgumentException("A name is required.", nameof(name));
             if (caloriesBurned < 0) throw new ArgumentOutOfRangeException(nameof(caloriesBurned), "Calories can't be negative.");
             if (durationMinutes is <= 0) throw new ArgumentOutOfRangeException(nameof(durationMinutes), "The duration must be positive.");
+            if (result is { Sets: < 0 } or { Reps: < 0 } or { WeightKg: < 0 } or { Minutes: < 0 })
+                throw new ArgumentOutOfRangeException(nameof(result), "The amounts can't be negative.");
 
             var entry = new ExcersizeEntry
             {
@@ -71,6 +73,10 @@ namespace ApplicationLibrary.TrackingService
                 CaloriesBurned = caloriesBurned,
                 DurationMinutes = durationMinutes,
                 PlannedExerciseId = plannedExerciseId,
+                Rating = rating,
+                Sets = result?.Sets,
+                Reps = result?.Reps,
+                WeightKg = result?.WeightKg,
             };
 
             await SaveAsync(entry);
@@ -130,6 +136,9 @@ namespace ApplicationLibrary.TrackingService
 
         public async Task<IEnumerable<TimeSeriesEntry>> GetTimeSeriesEntries(DateTime date) =>
             await _trackingQueries.GetEntries(date.StartOfDay(), date.EndOfDay());
+
+        public Task<bool> RateExerciseEntry(Guid entryId, Domain.Health.SessionRating? rating) =>
+            _trackingRepository.RateExercise(entryId, rating);
 
         private async Task SaveAsync(TimeSeriesEntry entry)
         {

@@ -154,6 +154,15 @@ namespace Presentation.ViewModels
             (Equipment.Pool, "Pool"),
         };
 
+        public static readonly (MobilityAreas Value, string Label)[] StretchChoices =
+        {
+            (MobilityAreas.Hips, "Hips"),
+            (MobilityAreas.Hamstrings, "Hamstrings"),
+            (MobilityAreas.Shoulders, "Shoulders"),
+            (MobilityAreas.Spine, "Upper back"),
+            (MobilityAreas.AnklesCalves, "Ankles & calves"),
+        };
+
         public static readonly (Limitations Value, string Label)[] LimitationChoices =
         {
             (Limitations.Knees, "Knees"),
@@ -218,6 +227,8 @@ namespace Presentation.ViewModels
         private bool _isFirstRun;
         // Until the user picks an approach, it follows the goals.
         private bool _approachChosen;
+        // Likewise for what to train for.
+        private bool _trainingChosen;
 
         private int _step;
         private int _sexIndex = -1;
@@ -269,6 +280,26 @@ namespace Presentation.ViewModels
                 new ChipItem("Moderately active", (int)ActivityLevel.Moderate, "Active most days, e.g. walking or cycling to work"),
                 new ChipItem("Active", (int)ActivityLevel.Active, "On your feet all day or hard activity almost daily"),
                 new ChipItem("Very active", (int)ActivityLevel.VeryActive, "Physical job plus regular sport"),
+            });
+            TrainingGoalChips = new ObservableCollection<ChipItem>(new[]
+            {
+                new ChipItem("Muscle & strength", (int)TrainingGoals.MuscleMass, "Get stronger and build muscle"),
+                new ChipItem("Stamina", (int)TrainingGoals.Stamina, "Last longer: running, cycling, swimming"),
+                new ChipItem("Fat loss", (int)TrainingGoals.BodyComposition, "Strength to keep muscle, cardio to burn more"),
+                new ChipItem("Body shape", (int)TrainingGoals.Toning, "Tone and shape the areas you pick, in higher reps"),
+                new ChipItem("Flexibility & mobility", (int)TrainingGoals.Flexibility, "Mobility sessions and stretches for tight areas"),
+                new ChipItem("Posture & core", (int)TrainingGoals.Posture, "Upper back, shoulders and core, for standing and sitting tall"),
+            });
+            FlexibilityChips = new ObservableCollection<ChipItem>(PlanSetupText.StretchChoices.Select(x => new ChipItem(x.Label, (int)x.Value)));
+            ProgressionModeOptions = new ObservableCollection<ChipItem>(new[]
+            {
+                new ChipItem("Based on my feedback", (int)ProgressionMode.Feedback, "Rate sessions as you go; regular check-ins set the next step"),
+                new ChipItem("Fixed schedule", (int)ProgressionMode.Schedule, "The same step every week, whatever happens"),
+            });
+            CheckInOptions = new ObservableCollection<ChipItem>(new[]
+            {
+                new ChipItem("Every week", 1),
+                new ChipItem("Every 2 weeks", 2),
             });
             FocusChips = new ObservableCollection<ChipItem>(
                 new[] { MuscleGroups.Legs, MuscleGroups.Glutes, MuscleGroups.Back, MuscleGroups.Chest, MuscleGroups.Shoulders, MuscleGroups.Arms, MuscleGroups.Core }
@@ -445,7 +476,15 @@ namespace Presentation.ViewModels
         public string RateHint { get => _rateHint; private set { if (SetProperty(ref _rateHint, value)) OnPropertyChanged(nameof(HasRateHint)); } }
         public bool HasRateHint => RateHint.Length > 0;
 
-        // Training (what to train for follows the survey's goals)
+        // Training (what to train for starts from the survey's goals)
+        public ObservableCollection<ChipItem> TrainingGoalChips { get; }
+        public ObservableCollection<ChipItem> FlexibilityChips { get; }
+        private bool Trains(TrainingGoals goal) => TrainingGoalChips.Any(x => x.IsSelected && x.Value == (int)goal);
+        public bool ShowsFlexibilityAreas => Trains(TrainingGoals.Flexibility);
+        public string FocusTitle => Trains(TrainingGoals.Toning) ? "Areas to shape" : "Focus on (optional)";
+        public string FocusHint => Trains(TrainingGoals.Toning)
+            ? "Up to two exercises for each on every strength day, 12–15 reps."
+            : "Focus areas get extra exercises in every strength session.";
         public ObservableCollection<ChipItem> FocusChips { get; }
         public ObservableCollection<ChipItem> ExperienceOptions { get; }
 
@@ -484,7 +523,20 @@ namespace Presentation.ViewModels
         public bool IncludeWarmUp { get => _includeWarmUp; set => SetProperty(ref _includeWarmUp, value); }
         public bool IncludeCoolDown { get => _includeCoolDown; set => SetProperty(ref _includeCoolDown, value); }
 
+        /// <summary>A notification on the day a check-in is due, at <see cref="ReminderTime"/>.</summary>
+        public bool CheckInReminder { get => _checkInReminder; set => SetProperty(ref _checkInReminder, value); }
+        public TimeSpan ReminderTime { get => _reminderTime; set => SetProperty(ref _reminderTime, value); }
+        private bool _checkInReminder = true;
+        private TimeSpan _reminderTime = HealthProfile.DefaultReminderTime;
+
         // Progression
+        public ObservableCollection<ChipItem> ProgressionModeOptions { get; }
+        public ObservableCollection<ChipItem> CheckInOptions { get; }
+        private ProgressionMode SelectedMode => (ProgressionMode)(Selected(ProgressionModeOptions) ?? (int)ProgressionMode.Feedback);
+        private ProgressionRate SelectedRate => (ProgressionRate)(Selected(ProgressionOptions) ?? (int)ProgressionRate.Steady);
+        /// <summary>Check-ins only matter when the plan progresses by feedback.</summary>
+        public bool ShowsCheckIns => SelectedMode == ProgressionMode.Feedback && SelectedRate != ProgressionRate.Off;
+        public string ProgressionStepTitle => SelectedMode == ProgressionMode.Feedback ? "Step size" : "How quickly";
         public ObservableCollection<ChipItem> ProgressionOptions { get; }
         public string ProgressionDescription { get; private set; } = string.Empty;
         public string ProgressionExample { get; private set; } = string.Empty;
@@ -591,6 +643,9 @@ namespace Presentation.ViewModels
             OwnPaceText = Format.Input(p.WeeklyChangeKg);
             RateIndex = p.WeeklyChangeKg != null ? OwnPace : (int)p.Rate;
 
+            _trainingChosen = hadPlan;
+            foreach (var chip in TrainingGoalChips) chip.IsSelected = _trainingChosen && p.TrainingGoals.HasFlag((TrainingGoals)chip.Value);
+            foreach (var chip in FlexibilityChips) chip.IsSelected = p.FlexibilityAreas.HasFlag((MobilityAreas)chip.Value);
             foreach (var chip in FocusChips) chip.IsSelected = p.FocusAreas.HasFlag((MuscleGroups)chip.Value);
             Select(ExperienceOptions, (int)p.Experience);
 
@@ -608,7 +663,12 @@ namespace Presentation.ViewModels
             IncludeCoolDown = p.IncludeCoolDown;
 
             Select(ProgressionOptions, (int)p.Progression);
+            Select(ProgressionModeOptions, (int)p.ProgressionMode);
+            Select(CheckInOptions, Math.Clamp(p.CheckInWeeks, 1, 2));
+            CheckInReminder = p.CheckInReminder;
+            ReminderTime = p.CheckInReminderTime;
             UpdateProgression();
+            OnTrainingChanged();
 
             _excluded.Clear();
             _excluded.UnionWith(p.ExcludedExerciseIds);
@@ -670,7 +730,9 @@ namespace Presentation.ViewModels
             var p = _existing?.Clone() ?? new HealthProfile();
             p.Goals = HealthGoals;
             p.Parts = Parts;
-            p.TrainingGoals = HealthProfile.TrainingFor(HealthGoals);
+            var training = (TrainingGoals)Flags(TrainingGoalChips);
+            p.TrainingGoals = training != TrainingGoals.None ? training : HealthProfile.TrainingFor(HealthGoals);
+            p.FlexibilityAreas = (MobilityAreas)Flags(FlexibilityChips);
             p.Sex = SexIndex >= 0 ? (Sex)SexIndex : null;
             p.BirthDate = BirthDate;
             p.HeightCm = Parse.PositiveDecimal(Height);
@@ -707,25 +769,34 @@ namespace Presentation.ViewModels
             p.Style = (SessionStyle)Math.Max(0, StyleIndex);
             p.IncludeWarmUp = IncludeWarmUp;
             p.IncludeCoolDown = IncludeCoolDown;
-            p.Progression = (ProgressionRate)(Selected(ProgressionOptions) ?? (int)ProgressionRate.Steady);
+            p.Progression = SelectedRate;
+            p.ProgressionMode = SelectedMode;
+            p.CheckInWeeks = Selected(CheckInOptions) ?? 2;
+            p.CheckInReminder = CheckInReminder;
+            p.CheckInReminderTime = ReminderTime;
             p.ExcludedExerciseIds = _excluded.ToList();
             return p;
         }
 
         private void SelectOption(ChipItem item)
         {
-            foreach (var list in new[] { Activities, ExperienceOptions, ProgressionOptions })
+            foreach (var list in new[] { Activities, ExperienceOptions, ProgressionOptions, ProgressionModeOptions, CheckInOptions })
             {
                 if (!list.Contains(item)) continue;
                 foreach (var other in list) other.IsSelected = other == item;
             }
-            if (ProgressionOptions.Contains(item) || ExperienceOptions.Contains(item)) UpdateProgression();
+            if (ProgressionOptions.Contains(item) || ExperienceOptions.Contains(item) || ProgressionModeOptions.Contains(item)) UpdateProgression();
         }
 
         private void ToggleChip(ChipItem chip)
         {
             chip.IsSelected = !chip.IsSelected;
             if (EquipmentChips.Contains(chip)) SyncEquipmentPreset();
+            if (TrainingGoalChips.Contains(chip))
+            {
+                _trainingChosen = true;
+                OnTrainingChanged();
+            }
 
             if (GoalChips.Contains(chip))
             {
@@ -752,6 +823,17 @@ namespace Presentation.ViewModels
         }
 
         /// <summary>Until the user picks an approach themselves, it follows what the goals suggest.</summary>
+        /// <summary>Until the user picks what to train for, it follows the survey's goals.</summary>
+        private void SuggestTraining()
+        {
+            if (_trainingChosen) return;
+            var suggested = HealthProfile.TrainingFor(HealthGoals);
+            foreach (var chip in TrainingGoalChips) chip.IsSelected = suggested.HasFlag((TrainingGoals)chip.Value);
+            OnTrainingChanged();
+        }
+
+        private void OnTrainingChanged() => OnPropertiesChanged(nameof(ShowsFlexibilityAreas), nameof(FocusTitle), nameof(FocusHint));
+
         private void SuggestApproach()
         {
             if (_approachChosen) return;
@@ -786,7 +868,13 @@ namespace Presentation.ViewModels
         private void UpdateProgression()
         {
             var rate = (ProgressionRate)(Selected(ProgressionOptions) ?? (int)ProgressionRate.Steady);
-            ProgressionDescription = ExercisePlanGenerator.DescribeProgression(rate);
+            var byFeedback = SelectedMode == ProgressionMode.Feedback && rate != ProgressionRate.Off;
+            ProgressionDescription = byFeedback
+                ? "Rate each session when you mark it done: too easy, just right, hard or couldn't finish. At each check-in, "
+                  + "too easy moves a session two steps up, just right one step, hard keeps it, and couldn't finish steps it back. "
+                  + "Sessions that were too hard can be swapped for a shorter version or a gentler exercise.\n"
+                  + "A step is one week's worth of: " + ExercisePlanGenerator.DescribeProgression(rate)
+                : ExercisePlanGenerator.DescribeProgression(rate);
             ProgressionExample = string.Empty;
 
             if (ExercisePlanGenerator.Settings(rate) is { } settings)
@@ -811,11 +899,12 @@ namespace Presentation.ViewModels
                 };
                 string Strength(int week) { var x = squat.AsOf(start.AddDays(7 * (week - 1))); return $"{x.Sets} × {x.Reps}"; }
                 string Cardio(int week) => $"{run.AsOf(start.AddDays(7 * (week - 1))).DurationMinutes} min";
-                ProgressionExample =
+                ProgressionExample = (byFeedback ? "If every session feels just right:\n" : string.Empty) +
                     $"Strength: week 1 {Strength(1)} → week 4 {Strength(4)} → week 8 {Strength(8)} → week 12 {Strength(12)}\n" +
                     $"Cardio: week 1 {Cardio(1)} → week 4 {Cardio(4)} → week 8 {Cardio(8)} (up to a limit)";
             }
-            OnPropertiesChanged(nameof(ProgressionDescription), nameof(ProgressionExample), nameof(HasProgressionExample));
+            OnPropertiesChanged(nameof(ProgressionDescription), nameof(ProgressionExample), nameof(HasProgressionExample),
+                nameof(ShowsCheckIns), nameof(ProgressionStepTitle));
         }
 
         private static string DescribeRate(GoalDirection direction, decimal weeklyChangeKg, decimal targetKcal, DateTime? targetDate)
@@ -898,7 +987,11 @@ namespace Presentation.ViewModels
         private async Task NextAsync()
         {
             if (!CheckNumbers() || !CheckChoices()) return;
-            if (Step == GoalsStep) SuggestApproach();
+            if (Step == GoalsStep)
+            {
+                SuggestApproach();
+                SuggestTraining();
+            }
 
             var profile = BuildProfile();
             var weight = Parse.PositiveDecimal(Weight);
@@ -958,6 +1051,7 @@ namespace Presentation.ViewModels
             {
                 GoalsStep when HealthGoals == HealthGoals.None => "Pick at least one goal.",
                 ApproachStep when !ApproachChips.Any(x => x.IsSelected) => "Pick at least one way to get there, or Just track.",
+                TrainingStep when !TrainingGoalChips.Any(x => x.IsSelected) => "Pick at least one thing to train for.",
                 TrainingStep when Selected(ExperienceOptions) == null => "How experienced are you with training?",
                 _ => null,
             };

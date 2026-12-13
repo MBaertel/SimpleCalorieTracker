@@ -31,6 +31,19 @@ namespace Infrastructure.Services.Repositories.EF
             }
         }
 
+        public async Task<bool> RateExercise(Guid entryId, Domain.Health.SessionRating? rating)
+        {
+            try
+            {
+                return await _dbContext.ExcersizeEntries.Where(x => x.Id == entryId)
+                    .ExecuteUpdateAsync(x => x.SetProperty(e => e.Rating, rating)) > 0;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
         public async Task<bool> Delete(TimeSeriesEntry entry)
         {
             try

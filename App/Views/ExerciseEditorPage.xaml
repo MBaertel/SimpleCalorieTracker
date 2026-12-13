@@ -43,10 +43,23 @@
                         </Border>
                     </VerticalStackLayout>
                     <controls:SegmentedControl Items="{Binding Categories}" SelectedIndex="{Binding Category}" />
+                    <VerticalStackLayout Spacing="8" IsVisible="{Binding IsMobility}">
+                        <controls:SegmentedControl Items="{Binding MobilityKinds}" SelectedIndex="{Binding MobilityKind}" />
+                        <Label Text="{Binding MobilityHint}" Style="{StaticResource Footnote}" />
+                        <Label Text="Stretches" Style="{StaticResource FieldLabel}" />
+                        <FlexLayout Wrap="Wrap" BindableLayout.ItemsSource="{Binding StretchChips}" BindableLayout.ItemTemplate="{StaticResource ChipTemplate}" />
+                    </VerticalStackLayout>
                     <VerticalStackLayout Spacing="8">
-                        <Label Text="Works" Style="{StaticResource FieldLabel}" />
+                        <Label Text="{Binding WorksLabel}" Style="{StaticResource FieldLabel}" />
                         <FlexLayout Wrap="Wrap" BindableLayout.ItemsSource="{Binding MuscleChips}" BindableLayout.ItemTemplate="{StaticResource ChipTemplate}" />
                     </VerticalStackLayout>
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" IsVisible="{Binding CanBePosture}">
+                        <VerticalStackLayout Spacing="1" VerticalOptions="Center">
+                            <Label Text="Good for posture" Style="{StaticResource BodyMedium}" />
+                            <Label Text="Upper back or core work; plans with a posture goal start strength days with one." Style="{StaticResource Footnote}" />
+                        </VerticalStackLayout>
+                        <Switch Grid.Column="1" IsToggled="{Binding IsPosture}" OnColor="{DynamicResource Accent}" VerticalOptions="Center" />
+                    </Grid>
                     <VerticalStackLayout Spacing="8">
                         <Label Text="Needs (leave empty for bodyweight)" Style="{StaticResource FieldLabel}" />
                         <FlexLayout Wrap="Wrap" BindableLayout.ItemsSource="{Binding EquipmentChips}" BindableLayout.ItemTemplate="{StaticResource ChipTemplate}" />

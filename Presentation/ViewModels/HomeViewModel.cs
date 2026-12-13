@@ -31,9 +31,11 @@ namespace Presentation.ViewModels
         private readonly INavigationService _navigation;
         private readonly MainViewModel _main;
         private readonly IHealthPlanService _healthPlan;
+        private readonly ITrainingCheckInService _checkIns;
         private readonly IUiDispatcher _dispatcher;
         private readonly TimeProvider _clock;
         private bool _hasHealthPlan = true;
+        private CheckIn? _checkIn;
         private readonly Dictionary<Guid, string> _names = new();
 
         private DateTime _selectedDate;
@@ -52,9 +54,12 @@ namespace Presentation.ViewModels
             IEventBus eventBus,
             MainViewModel main,
             IHealthPlanService healthPlan,
+            ITrainingCheckInService checkIns,
             IUiDispatcher dispatcher,
             TimeProvider clock)
         {
+            _checkIns = checkIns;
+            CheckInCommand = new AsyncRelayCommand(() => _navigation.PushAsync<CheckInViewModel>());
             _clock = clock;
             _selectedDate = clock.Today();
             _dispatcher = dispatcher;
@@ -184,6 +189,13 @@ namespace Presentation.ViewModels
         public ICommand ShowMicronutrientsCommand { get; }
         public ICommand DeleteEntryCommand { get; }
         public ICommand SetUpPlanCommand { get; }
+        public ICommand CheckInCommand { get; }
+
+        /// <summary>A training check-in is due (the plan progresses by feedback).</summary>
+        public bool ShowCheckIn => _checkIn != null;
+        public string CheckInText => _checkIn is { } c
+            ? $"How did training go since {Format.ShortDate(c.From)}? Your answers set the next sessions."
+            : string.Empty;
 
         /// <summary>Offer the plan setup until the user has a plan.</summary>
         public bool ShowPlanSetup => !_hasHealthPlan;
@@ -216,7 +228,8 @@ namespace Presentation.ViewModels
         {
             var date = SelectedDate;
             _hasHealthPlan = await _healthPlan.HasPlanAsync();
-            OnPropertyChanged(nameof(ShowPlanSetup));
+            _checkIn = _hasHealthPlan ? await _checkIns.GetCheckInAsync() : null;
+            OnPropertiesChanged(nameof(ShowPlanSetup), nameof(ShowCheckIn), nameof(CheckInText));
             var summary = await _dailySummaryService.GetDailySummaryAsync(date);
             var week = await _dailySummaryService.GetWeekActivityAsync(date);
             var sessions = await _plan.GetSessionsAsync(date);
@@ -260,10 +273,12 @@ namespace Presentation.ViewModels
             await _trackingService.SetSteps(SelectedDate, (int)Math.Round(steps.Value));
         }
 
-        private async Task LogSessionAsync(PlannedSessionItem item)
+        /// <summary>Opens the session to enter what was done and how it went.</summary>
+        private Task LogSessionAsync(PlannedSessionItem item)
         {
-            if (item.IsDone) return;
-            await _plan.LogSessionAsync(item.Exercise, SelectedDate);
+            if (item.IsDone) return Task.CompletedTask;
+            var day = SelectedDate;
+            return _navigation.PushAsync<LogSessionViewModel>(vm => vm.Start(item.Exercise, day));
         }
 
         private async Task DeleteEntryAsync(EntryItem item)

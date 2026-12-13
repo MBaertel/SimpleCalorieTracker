@@ -11,5 +11,7 @@ namespace ApplicationLibrary.Persistence.Tracking
         Task<bool> Add(TimeSeriesEntry entry);
         /// <summary>Deletes the entry with the entry's <see cref="TimeSeriesEntry.Id"/>.</summary>
         Task<bool> Delete(TimeSeriesEntry entry);
+        /// <summary>Sets or clears how a logged exercise went.</summary>
+        Task<bool> RateExercise(Guid entryId, Domain.Health.SessionRating? rating);
     }
 }

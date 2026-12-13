@@ -39,7 +39,19 @@ namespace Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("PlannedExerciseId")
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("Rating")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("Reps")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("Sets")
+                        .HasColumnType("INTEGER");
+
                     b.Property<DateTime>("Timestamp")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal?>("WeightKg")
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
@@ -293,6 +305,9 @@ namespace Infrastructure.Persistence.Migrations
                     b.Property<bool>("IsIntervals")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("IsPosture")
+                        .HasColumnType("INTEGER");
+
                     b.Property<decimal>("Met")
                         .HasColumnType("TEXT");
 
@@ -308,6 +323,9 @@ namespace Infrastructure.Persistence.Migrations
                         .HasColumnType("INTEGER");
 
                     b.Property<int>("Stresses")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Stretches")
                         .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
@@ -327,11 +345,13 @@ namespace Infrastructure.Persistence.Migrations
                             IsBuiltIn = true,
                             IsFavourite = false,
                             IsIntervals = false,
+                            IsPosture = false,
                             Met = 5.0m,
                             MuscleGroups = 67,
                             Name = "Squat",
                             SortOrder = 0,
-                            Stresses = 3
+                            Stresses = 3,
+                            Stretches = 0
                         },
                         new
                         {
@@ -343,11 +363,13 @@ namespace Infrastructure.Persistence.Migrations
                             IsBuiltIn = true,
                             IsFavourite = false,
                             IsIntervals = false,
+                            IsPosture = false,
                             Met = 6.0m,
                             MuscleGroups = 7,
                             Name = "Deadlift",
                             SortOrder = 1,
-                            Stresses = 2
+                            Stresses = 2,
+                            Stretches = 0
                         },
                         new
                         {
@@ -359,11 +381,13 @@ namespace Infrastructure.Persistence.Migrations
                             IsBuiltIn = true,
                             IsFavourite = false,
                             IsIntervals = false,
+                            IsPosture = false,
                             Met = 5.0m,
                             MuscleGroups = 56,
                             Name = "Bench press",
                             SortOrder = 2,
-                            Stresses = 12
+                            Stresses = 12,
+                            Stretches = 0
                         },
                         new
                         {
@@ -375,11 +399,13 @@ namespace Infrastructure.Persistence.Migrations
                             IsBuiltIn = true,
                             IsFavourite = false,
                             IsIntervals = false,
+                            IsPosture = false,
                             Met = 5.0m,
                             MuscleGroups = 36,
                             Name = "Barbell row",
                             SortOrder = 3,
-                            Stresses = 2
+                            Stresses = 2,
+                            Stretches = 0
                         },
                         new
                         {
@@ -391,11 +417,13 @@ namespace Infrastructure.Persistence.Migrations
                             IsBuiltIn = true,
                             IsFavourite = false,
                             IsIntervals = false,
+                            IsPosture = false,
                             Met = 5.0m,
                             MuscleGroups = 48,
                             Name = "Overhead press",
                             SortOrder = 4,
-                            Stresses = 6
+                            Stresses = 6,
+                            Stretches = 0
                         },
                         new
                         {
@@ -407,11 +435,13 @@ namespace Infrastructure.Persistence.Migrations
                             IsBuiltIn = true,
                             IsFavourite = false,
                             IsIntervals = false,
+                            IsPosture = false,
                             Met = 8.0m,
                             MuscleGroups = 36,
                             Name = "Pull-up",
                             SortOrder = 5,
-                            Stresses = 4
+                            Stresses = 4,
+                            Stretches = 0
                         },
                         new
                         {
@@ -423,11 +453,13 @@ namespace Infrastructure.Persistence.Migrations
                             IsBuiltIn = true,
                             IsFavourite = false,
                             IsIntervals = false,
+                            IsPosture = false,
                             Met = 3.8m,
                             MuscleGroups = 104,
                             Name = "Push-up",
                             SortOrder = 6,
-                            Stresses = 8
+                            Stresses = 8,
+                            Stretches = 0
                         },
                         new
                         {
@@ -439,11 +471,13 @@ namespace Infrastructure.Persistence.Migrations
                             IsBuiltIn = true,
                             IsFavourite = false,
                             IsIntervals = false,
+                            IsPosture = false,
                             Met = 4.0m,
                             MuscleGroups = 3,
                             Name = "Lunge",
                             SortOrder = 7,
-                            Stresses = 1
+                            Stresses = 1,
+                            Stretches = 0
                         },
                         new
                         {
@@ -455,11 +489,13 @@ namespace Infrastructure.Persistence.Migrations
                             IsBuiltIn = true,
                             IsFavourite = false,
                             IsIntervals = false,
+                            IsPosture = false,
                             Met = 5.0m,
                             MuscleGroups = 7,
                             Name = "Romanian deadlift",
                             SortOrder = 8,
-                            Stresses = 2
+                            Stresses = 2,
+                            Stretches = 0
                         },
                         new
                         {
@@ -471,11 +507,13 @@ namespace Infrastructure.Persistence.Migrations
                             IsBuiltIn = true,
                             IsFavourite = false,
                             IsIntervals = false,
+                            IsPosture = false,
                             Met = 4.0m,
                             MuscleGroups = 3,
                             Name = "Hip thrust",
                             SortOrder = 9,
-                            Stresses = 0
+                            Stresses = 0,
+                            Stretches = 0
                         },
                         new
                         {
@@ -487,11 +525,13 @@ namespace Infrastructure.Persistence.Migrations
                             IsBuiltIn = true,
                             IsFavourite = false,
                             IsIntervals = false,
+                            IsPosture = false,
                             Met = 5.0m,
                             MuscleGroups = 3,
                             Name = "Leg press",
                             SortOrder = 10,
-                            Stresses = 1
+                            Stresses = 1,
+                            Stretches = 0
                         },
                         new
                         {
@@ -503,11 +543,13 @@ namespace Infrastructure.Persistence.Migrations
                             IsBuiltIn = true,
                             IsFavourite = false,
                             IsIntervals = false,
+                            IsPosture = false,
                             Met = 4.0m,
                             MuscleGroups = 36,
                             Name = "Lat pulldown",
                             SortOrder = 11,
-                            Stresses = 0
+                            Stresses = 0,
+                            Stretches = 0
                         },
                         new
                         {
@@ -519,11 +561,13 @@ namespace Infrastructure.Persistence.Migrations
                             IsBuiltIn = true,
                             IsFavourite = false,
                             IsIntervals = false,
+                            IsPosture = false,
                             Met = 5.0m,
                             MuscleGroups = 24,
                             Name = "Incline dumbbell press",
                             SortOrder = 12,
-                            Stresses = 4
+                            Stresses = 4,
+                            Stretches = 0
                         },
                         new
                         {
@@ -535,11 +579,13 @@ namespace Infrastructure.Persistence.Migrations
                             IsBuiltIn = true,
                             IsFavourite = false,
                             IsIntervals = false,
+                            IsPosture = true,
                             Met = 4.0m,
                             MuscleGroups = 4,
                             Name = "Seated cable row",
                             SortOrder = 13,
-                            Stresses = 0
+                            Stresses = 0,
+                            Stretches = 0
                         },
                         new
                         {
@@ -551,11 +597,13 @@ namespace Infrastructure.Persistence.Migrations
                             IsBuiltIn = true,
                             IsFavourite = false,
                             IsIntervals = false,
+                            IsPosture = false,
                             Met = 3.5m,
                             MuscleGroups = 16,
                             Name = "Lateral raise",
                             SortOrder = 14,
-                            Stresses = 0
+                            Stresses = 0,
+                            Stretches = 0
                         },
                         new
                         {
@@ -567,11 +615,13 @@ namespace Infrastructure.Persistence.Migrations
                             IsBuiltIn = true,
                             IsFavourite = false,
                             IsIntervals = false,
+                            IsPosture = true,
                             Met = 3.5m,
                             MuscleGroups = 20,
                             Name = "Face pull",
                             SortOrder = 15,
-                            Stresses = 0
+                            Stresses = 0,
+                            Stretches = 0
                         },
                         new
                         {
@@ -583,11 +633,13 @@ namespace Infrastructure.Persistence.Migrations
                             IsBuiltIn = true,
                             IsFavourite = false,
                             IsIntervals = false,
+                            IsPosture = false,
                             Met = 3.5m,
                             MuscleGroups = 32,
                             Name = "Biceps curl",
                             SortOrder = 16,
-                            Stresses = 0
+                            Stresses = 0,
+                            Stretches = 0
                         },
                         new
                         {
@@ -599,11 +651,13 @@ namespace Infrastructure.Persistence.Migrations
                             IsBuiltIn = true,
                             IsFavourite = false,
                             IsIntervals = false,
+                            IsPosture = false,
                             Met = 3.8m,
                             MuscleGroups = 40,
                             Name = "Triceps dip",
                             SortOrder = 17,
-                            Stresses = 12
+                            Stresses = 12,
+                            Stretches = 0
                         },
                         new
                         {
@@ -615,11 +669,13 @@ namespace Infrastructure.Persistence.Migrations
                             IsBuiltIn = true,
                             IsFavourite = false,
                             IsIntervals = false,
+                            IsPosture = false,
                             Met = 3.5m,
                             MuscleGroups = 1,
                             Name = "Calf raise",
                             SortOrder = 18,
-                            Stresses = 0
+                            Stresses = 0,
+                            Stretches = 0
                         },
                         new
                         {
@@ -631,11 +687,13 @@ namespace Infrastructure.Persistence.Migrations
                             IsBuiltIn = true,
                             IsFavourite = false,
                             IsIntervals = false,
+                            IsPosture = false,
                             Met = 3.5m,
                             MuscleGroups = 66,
                             Name = "Glute bridge",
                             SortOrder = 19,
-                            Stresses = 0
+                            Stresses = 0,
+                            Stretches = 0
                         },
                         new
                         {
@@ -647,11 +705,13 @@ namespace Infrastructure.Persistence.Migrations
                             IsBuiltIn = true,
                             IsFavourite = false,
                             IsIntervals = false,
+                            IsPosture = true,
                             Met = 3.8m,
                             MuscleGroups = 64,
                             Name = "Plank",
                             SortOrder = 20,
-                            Stresses = 0
+                            Stresses = 0,
+                            Stretches = 0
                         },
                         new
                         {
@@ -663,11 +723,13 @@ namespace Infrastructure.Persistence.Migrations
                             IsBuiltIn = true,
                             IsFavourite = false,
                             IsIntervals = false,
+                            IsPosture = false,
                             Met = 4.0m,
                             MuscleGroups = 64,
                             Name = "Hanging leg raise",
                             SortOrder = 21,
-                            Stresses = 4
+                            Stresses = 4,
+                            Stretches = 0
                         },
                         new
                         {
@@ -679,11 +741,13 @@ namespace Infrastructure.Persistence.Migrations
                             IsBuiltIn = true,
                             IsFavourite = false,
                             IsIntervals = false,
+                            IsPosture = false,
                             Met = 3.8m,
                             MuscleGroups = 64,
                             Name = "Russian twist",
                             SortOrder = 22,
-                            Stresses = 2
+                            Stresses = 2,
+                            Stretches = 0
                         },
                         new
                         {
@@ -695,11 +759,13 @@ namespace Infrastructure.Persistence.Migrations
                             IsBuiltIn = true,
                             IsFavourite = false,
                             IsIntervals = false,
+                            IsPosture = false,
                             Met = 8.0m,
                             MuscleGroups = 195,
                             Name = "Kettlebell swing",
                             SortOrder = 23,
-                            Stresses = 2
+                            Stresses = 2,
+                            Stretches = 0
                         },
                         new
                         {
@@ -711,11 +777,13 @@ namespace Infrastructure.Persistence.Migrations
                             IsBuiltIn = true,
                             IsFavourite = false,
                             IsIntervals = false,
+                            IsPosture = false,
                             Met = 5.0m,
                             MuscleGroups = 67,
                             Name = "Goblet squat",
                             SortOrder = 24,
-                            Stresses = 1
+                            Stresses = 1,
+                            Stretches = 0
                         },
                         new
                         {
@@ -727,11 +795,13 @@ namespace Infrastructure.Persistence.Migrations
                             IsBuiltIn = true,
                             IsFavourite = false,
                             IsIntervals = false,
+                            IsPosture = false,
                             Met = 3.5m,
                             MuscleGroups = 3,
                             Name = "Bodyweight squat",
                             SortOrder = 25,
-                            Stresses = 1
+                            Stresses = 1,
+                            Stretches = 0
                         },
                         new
                         {
@@ -743,11 +813,13 @@ namespace Infrastructure.Persistence.Migrations
                             IsBuiltIn = true,
                             IsFavourite = false,
                             IsIntervals = false,
+                            IsPosture = false,
                             Met = 5.0m,
                             MuscleGroups = 56,
                             Name = "Dumbbell bench press",
                             SortOrder = 26,
-                            Stresses = 4
+                            Stresses = 4,
+                            Stretches = 0
                         },
                         new
                         {
@@ -759,11 +831,13 @@ namespace Infrastructure.Persistence.Migrations
                             IsBuiltIn = true,
                             IsFavourite = false,
                             IsIntervals = false,
+                            IsPosture = false,
                             Met = 4.5m,
                             MuscleGroups = 36,
                             Name = "Dumbbell row",
                             SortOrder = 27,
-                            Stresses = 0
+                            Stresses = 0,
+                            Stretches = 0
                         },
                         new
                         {
@@ -775,11 +849,13 @@ namespace Infrastructure.Persistence.Migrations
                             IsBuiltIn = true,
                             IsFavourite = false,
                             IsIntervals = false,
+                            IsPosture = false,
                             Met = 4.5m,
                             MuscleGroups = 48,
                             Name = "Dumbbell shoulder press",
                             SortOrder = 28,
-                            Stresses = 4
+                            Stresses = 4,
+                            Stretches = 0
                         },
                         new
                         {
@@ -791,11 +867,13 @@ namespace Infrastructure.Persistence.Migrations
                             IsBuiltIn = true,
                             IsFavourite = false,
                             IsIntervals = false,
+                            IsPosture = false,
                             Met = 4.0m,
                             MuscleGroups = 3,
                             Name = "Step-up",
                             SortOrder = 29,
-                            Stresses = 1
+                            Stresses = 1,
+                            Stretches = 0
                         },
                         new
                         {
@@ -807,11 +885,13 @@ namespace Infrastructure.Persistence.Migrations
                             IsBuiltIn = true,
                             IsFavourite = false,
                             IsIntervals = false,
+                            IsPosture = false,
                             Met = 4.5m,
                             MuscleGroups = 7,
                             Name = "Dumbbell Romanian deadlift",
                             SortOrder = 30,
-                            Stresses = 2
+                            Stresses = 2,
+                            Stretches = 0
                         },
                         new
                         {
@@ -823,11 +903,13 @@ namespace Infrastructure.Persistence.Migrations
                             IsBuiltIn = true,
                             IsFavourite = false,
                             IsIntervals = false,
+                            IsPosture = false,
                             Met = 4.0m,
                             MuscleGroups = 36,
                             Name = "Inverted row",
                             SortOrder = 31,
-                            Stresses = 0
+                            Stresses = 0,
+                            Stretches = 0
                         },
                         new
                         {
@@ -839,11 +921,13 @@ namespace Infrastructure.Persistence.Migrations
                             IsBuiltIn = true,
                             IsFavourite = false,
                             IsIntervals = false,
+                            IsPosture = false,
                             Met = 4.0m,
                             MuscleGroups = 1,
                             Name = "Leg curl",
                             SortOrder = 32,
-                            Stresses = 0
+                            Stresses = 0,
+                            Stretches = 0
                         },
                         new
                         {
@@ -855,11 +939,13 @@ namespace Infrastructure.Persistence.Migrations
                             IsBuiltIn = true,
                             IsFavourite = false,
                             IsIntervals = false,
+                            IsPosture = false,
                             Met = 3.5m,
                             MuscleGroups = 8,
                             Name = "Cable chest fly",
                             SortOrder = 33,
-                            Stresses = 4
+                            Stresses = 4,
+                            Stretches = 0
                         },
                         new
                         {
@@ -871,11 +957,13 @@ namespace Infrastructure.Persistence.Migrations
                             IsBuiltIn = true,
                             IsFavourite = false,
                             IsIntervals = false,
+                            IsPosture = false,
                             Met = 3.5m,
                             MuscleGroups = 32,
                             Name = "Triceps extension",
                             SortOrder = 34,
-                            Stresses = 0
+                            Stresses = 0,
+                            Stretches = 0
                         },
                         new
                         {
@@ -887,11 +975,13 @@ namespace Infrastructure.Persistence.Migrations
                             IsBuiltIn = true,
                             IsFavourite = false,
                             IsIntervals = false,
+                            IsPosture = false,
                             Met = 4.0m,
                             MuscleGroups = 48,
                             Name = "Pike push-up",
                             SortOrder = 35,
-                            Stresses = 12
+                            Stresses = 12,
+                            Stretches = 0
                         },
                         new
                         {
@@ -903,11 +993,13 @@ namespace Infrastructure.Persistence.Migrations
                             IsBuiltIn = true,
                             IsFavourite = false,
                             IsIntervals = false,
+                            IsPosture = true,
                             Met = 3.0m,
                             MuscleGroups = 64,
                             Name = "Dead bug",
                             SortOrder = 36,
-                            Stresses = 0
+                            Stresses = 0,
+                            Stretches = 0
                         },
                         new
                         {
@@ -919,11 +1011,13 @@ namespace Infrastructure.Persistence.Migrations
                             IsBuiltIn = true,
                             IsFavourite = false,
                             IsIntervals = false,
+                            IsPosture = true,
                             Met = 3.0m,
                             MuscleGroups = 68,
                             Name = "Bird dog",
                             SortOrder = 37,
-                            Stresses = 0
+                            Stresses = 0,
+                            Stretches = 0
                         },
                         new
                         {
@@ -935,11 +1029,13 @@ namespace Infrastructure.Persistence.Migrations
                             IsBuiltIn = true,
                             IsFavourite = false,
                             IsIntervals = false,
+                            IsPosture = false,
                             Met = 3.5m,
                             MuscleGroups = 64,
                             Name = "Side plank",
                             SortOrder = 38,
-                            Stresses = 0
+                            Stresses = 0,
+                            Stretches = 0
                         },
                         new
                         {
@@ -951,11 +1047,193 @@ namespace Infrastructure.Persistence.Migrations
                             IsBuiltIn = true,
                             IsFavourite = false,
                             IsIntervals = false,
+                            IsPosture = true,
                             Met = 3.0m,
                             MuscleGroups = 6,
                             Name = "Superman",
                             SortOrder = 39,
-                            Stresses = 0
+                            Stresses = 0,
+                            Stretches = 0
+                        },
+                        new
+                        {
+                            Id = new Guid("e0000000-0000-0000-0000-000000000041"),
+                            Category = "Strength",
+                            DefaultReps = 12,
+                            DefaultSets = 3,
+                            Equipment = 0,
+                            IsBuiltIn = true,
+                            IsFavourite = false,
+                            IsIntervals = false,
+                            IsPosture = true,
+                            Met = 3.0m,
+                            MuscleGroups = 20,
+                            Name = "Prone Y-T-W raise",
+                            SortOrder = 40,
+                            Stresses = 0,
+                            Stretches = 0
+                        },
+                        new
+                        {
+                            Id = new Guid("e0000000-0000-0000-0000-000000000042"),
+                            Category = "Strength",
+                            DefaultReps = 12,
+                            DefaultSets = 3,
+                            Equipment = 0,
+                            IsBuiltIn = true,
+                            IsFavourite = false,
+                            IsIntervals = false,
+                            IsPosture = true,
+                            Met = 2.8m,
+                            MuscleGroups = 20,
+                            Name = "Wall angel",
+                            SortOrder = 41,
+                            Stresses = 0,
+                            Stretches = 0
+                        },
+                        new
+                        {
+                            Id = new Guid("e0000000-0000-0000-0000-000000000043"),
+                            Category = "Strength",
+                            DefaultReps = 15,
+                            DefaultSets = 3,
+                            Equipment = 1,
+                            IsBuiltIn = true,
+                            IsFavourite = false,
+                            IsIntervals = false,
+                            IsPosture = true,
+                            Met = 3.5m,
+                            MuscleGroups = 20,
+                            Name = "Reverse fly",
+                            SortOrder = 42,
+                            Stresses = 0,
+                            Stretches = 0
+                        },
+                        new
+                        {
+                            Id = new Guid("e0000000-0000-0000-0000-000000000044"),
+                            Category = "Strength",
+                            DefaultReps = 10,
+                            DefaultSets = 3,
+                            Equipment = 0,
+                            IsBuiltIn = true,
+                            IsFavourite = false,
+                            IsIntervals = false,
+                            IsPosture = false,
+                            Met = 5.0m,
+                            MuscleGroups = 3,
+                            Name = "Bulgarian split squat",
+                            SortOrder = 43,
+                            Stresses = 1,
+                            Stretches = 0
+                        },
+                        new
+                        {
+                            Id = new Guid("e0000000-0000-0000-0000-000000000045"),
+                            Category = "Strength",
+                            DefaultReps = 15,
+                            DefaultSets = 3,
+                            Equipment = 4,
+                            IsBuiltIn = true,
+                            IsFavourite = false,
+                            IsIntervals = false,
+                            IsPosture = false,
+                            Met = 3.5m,
+                            MuscleGroups = 2,
+                            Name = "Cable glute kickback",
+                            SortOrder = 44,
+                            Stresses = 0,
+                            Stretches = 0
+                        },
+                        new
+                        {
+                            Id = new Guid("e0000000-0000-0000-0000-000000000046"),
+                            Category = "Strength",
+                            DefaultReps = 15,
+                            DefaultSets = 3,
+                            Equipment = 0,
+                            IsBuiltIn = true,
+                            IsFavourite = false,
+                            IsIntervals = false,
+                            IsPosture = false,
+                            Met = 2.8m,
+                            MuscleGroups = 2,
+                            Name = "Clamshell",
+                            SortOrder = 45,
+                            Stresses = 0,
+                            Stretches = 0
+                        },
+                        new
+                        {
+                            Id = new Guid("e0000000-0000-0000-0000-000000000047"),
+                            Category = "Strength",
+                            DefaultReps = 12,
+                            DefaultSets = 3,
+                            Equipment = 0,
+                            IsBuiltIn = true,
+                            IsFavourite = false,
+                            IsIntervals = false,
+                            IsPosture = false,
+                            Met = 4.0m,
+                            MuscleGroups = 3,
+                            Name = "Side lunge",
+                            SortOrder = 46,
+                            Stresses = 1,
+                            Stretches = 0
+                        },
+                        new
+                        {
+                            Id = new Guid("e0000000-0000-0000-0000-000000000048"),
+                            Category = "Strength",
+                            DefaultReps = 20,
+                            DefaultSets = 3,
+                            Equipment = 0,
+                            IsBuiltIn = true,
+                            IsFavourite = false,
+                            IsIntervals = false,
+                            IsPosture = false,
+                            Met = 3.8m,
+                            MuscleGroups = 64,
+                            Name = "Bicycle crunch",
+                            SortOrder = 47,
+                            Stresses = 2,
+                            Stretches = 0
+                        },
+                        new
+                        {
+                            Id = new Guid("e0000000-0000-0000-0000-000000000049"),
+                            Category = "Strength",
+                            DefaultReps = 12,
+                            DefaultSets = 3,
+                            Equipment = 1,
+                            IsBuiltIn = true,
+                            IsFavourite = false,
+                            IsIntervals = false,
+                            IsPosture = false,
+                            Met = 3.5m,
+                            MuscleGroups = 32,
+                            Name = "Hammer curl",
+                            SortOrder = 48,
+                            Stresses = 0,
+                            Stretches = 0
+                        },
+                        new
+                        {
+                            Id = new Guid("e0000000-0000-0000-0000-000000000050"),
+                            Category = "Strength",
+                            DefaultReps = 12,
+                            DefaultSets = 3,
+                            Equipment = 1,
+                            IsBuiltIn = true,
+                            IsFavourite = false,
+                            IsIntervals = false,
+                            IsPosture = false,
+                            Met = 4.0m,
+                            MuscleGroups = 48,
+                            Name = "Arnold press",
+                            SortOrder = 49,
+                            Stresses = 4,
+                            Stretches = 0
                         },
                         new
                         {
@@ -966,11 +1244,13 @@ namespace Infrastructure.Persistence.Migrations
                             IsBuiltIn = true,
                             IsFavourite = false,
                             IsIntervals = false,
+                            IsPosture = false,
                             Met = 9.8m,
                             MuscleGroups = 1,
                             Name = "Running",
-                            SortOrder = 40,
-                            Stresses = 17
+                            SortOrder = 50,
+                            Stresses = 17,
+                            Stretches = 0
                         },
                         new
                         {
@@ -981,11 +1261,13 @@ namespace Infrastructure.Persistence.Migrations
                             IsBuiltIn = true,
                             IsFavourite = false,
                             IsIntervals = false,
+                            IsPosture = false,
                             Met = 7.5m,
                             MuscleGroups = 1,
                             Name = "Cycling",
-                            SortOrder = 41,
-                            Stresses = 0
+                            SortOrder = 51,
+                            Stresses = 0,
+                            Stretches = 0
                         },
                         new
                         {
@@ -996,11 +1278,13 @@ namespace Infrastructure.Persistence.Migrations
                             IsBuiltIn = true,
                             IsFavourite = false,
                             IsIntervals = false,
+                            IsPosture = false,
                             Met = 7.0m,
                             MuscleGroups = 133,
                             Name = "Rowing machine",
-                            SortOrder = 42,
-                            Stresses = 2
+                            SortOrder = 52,
+                            Stresses = 2,
+                            Stretches = 0
                         },
                         new
                         {
@@ -1011,11 +1295,13 @@ namespace Infrastructure.Persistence.Migrations
                             IsBuiltIn = true,
                             IsFavourite = false,
                             IsIntervals = false,
+                            IsPosture = false,
                             Met = 7.0m,
                             MuscleGroups = 128,
                             Name = "Swimming",
-                            SortOrder = 43,
-                            Stresses = 0
+                            SortOrder = 53,
+                            Stresses = 0,
+                            Stretches = 0
                         },
                         new
                         {
@@ -1026,11 +1312,13 @@ namespace Infrastructure.Persistence.Migrations
                             IsBuiltIn = true,
                             IsFavourite = false,
                             IsIntervals = false,
+                            IsPosture = false,
                             Met = 4.3m,
                             MuscleGroups = 1,
                             Name = "Brisk walking",
-                            SortOrder = 44,
-                            Stresses = 0
+                            SortOrder = 54,
+                            Stresses = 0,
+                            Stretches = 0
                         },
                         new
                         {
@@ -1041,11 +1329,13 @@ namespace Infrastructure.Persistence.Migrations
                             IsBuiltIn = true,
                             IsFavourite = false,
                             IsIntervals = false,
+                            IsPosture = false,
                             Met = 5.0m,
                             MuscleGroups = 129,
                             Name = "Elliptical trainer",
-                            SortOrder = 45,
-                            Stresses = 0
+                            SortOrder = 55,
+                            Stresses = 0,
+                            Stretches = 0
                         },
                         new
                         {
@@ -1056,11 +1346,13 @@ namespace Infrastructure.Persistence.Migrations
                             IsBuiltIn = true,
                             IsFavourite = false,
                             IsIntervals = false,
+                            IsPosture = false,
                             Met = 6.0m,
                             MuscleGroups = 3,
                             Name = "Incline walking",
-                            SortOrder = 46,
-                            Stresses = 0
+                            SortOrder = 56,
+                            Stresses = 0,
+                            Stretches = 0
                         },
                         new
                         {
@@ -1071,11 +1363,13 @@ namespace Infrastructure.Persistence.Migrations
                             IsBuiltIn = true,
                             IsFavourite = false,
                             IsIntervals = false,
+                            IsPosture = false,
                             Met = 8.8m,
                             MuscleGroups = 3,
                             Name = "Stair climbing",
-                            SortOrder = 47,
-                            Stresses = 1
+                            SortOrder = 57,
+                            Stresses = 1,
+                            Stretches = 0
                         },
                         new
                         {
@@ -1086,11 +1380,13 @@ namespace Infrastructure.Persistence.Migrations
                             IsBuiltIn = true,
                             IsFavourite = false,
                             IsIntervals = true,
+                            IsPosture = false,
                             Met = 11.0m,
                             MuscleGroups = 129,
                             Name = "Jump rope",
-                            SortOrder = 48,
-                            Stresses = 17
+                            SortOrder = 58,
+                            Stresses = 17,
+                            Stretches = 0
                         },
                         new
                         {
@@ -1101,11 +1397,13 @@ namespace Infrastructure.Persistence.Migrations
                             IsBuiltIn = true,
                             IsFavourite = false,
                             IsIntervals = true,
+                            IsPosture = false,
                             Met = 8.0m,
                             MuscleGroups = 128,
                             Name = "HIIT",
-                            SortOrder = 49,
-                            Stresses = 17
+                            SortOrder = 59,
+                            Stresses = 17,
+                            Stretches = 0
                         },
                         new
                         {
@@ -1116,11 +1414,13 @@ namespace Infrastructure.Persistence.Migrations
                             IsBuiltIn = true,
                             IsFavourite = false,
                             IsIntervals = true,
+                            IsPosture = false,
                             Met = 8.0m,
                             MuscleGroups = 128,
                             Name = "Burpees",
-                            SortOrder = 50,
-                            Stresses = 25
+                            SortOrder = 60,
+                            Stresses = 25,
+                            Stretches = 0
                         },
                         new
                         {
@@ -1131,11 +1431,13 @@ namespace Infrastructure.Persistence.Migrations
                             IsBuiltIn = true,
                             IsFavourite = false,
                             IsIntervals = true,
+                            IsPosture = false,
                             Met = 8.5m,
                             MuscleGroups = 1,
                             Name = "Bike intervals",
-                            SortOrder = 51,
-                            Stresses = 0
+                            SortOrder = 61,
+                            Stresses = 0,
+                            Stretches = 0
                         },
                         new
                         {
@@ -1146,11 +1448,13 @@ namespace Infrastructure.Persistence.Migrations
                             IsBuiltIn = true,
                             IsFavourite = false,
                             IsIntervals = true,
+                            IsPosture = false,
                             Met = 8.5m,
                             MuscleGroups = 132,
                             Name = "Rowing intervals",
-                            SortOrder = 52,
-                            Stresses = 2
+                            SortOrder = 62,
+                            Stresses = 2,
+                            Stretches = 0
                         },
                         new
                         {
@@ -1161,11 +1465,13 @@ namespace Infrastructure.Persistence.Migrations
                             IsBuiltIn = true,
                             IsFavourite = false,
                             IsIntervals = true,
+                            IsPosture = false,
                             Met = 6.0m,
                             MuscleGroups = 128,
                             Name = "Low-impact circuit",
-                            SortOrder = 53,
-                            Stresses = 0
+                            SortOrder = 63,
+                            Stresses = 0,
+                            Stretches = 0
                         },
                         new
                         {
@@ -1176,11 +1482,13 @@ namespace Infrastructure.Persistence.Migrations
                             IsBuiltIn = true,
                             IsFavourite = false,
                             IsIntervals = false,
+                            IsPosture = false,
                             Met = 2.5m,
                             MuscleGroups = 192,
                             Name = "Yoga",
-                            SortOrder = 54,
-                            Stresses = 0
+                            SortOrder = 64,
+                            Stresses = 0,
+                            Stretches = 31
                         },
                         new
                         {
@@ -1191,11 +1499,13 @@ namespace Infrastructure.Persistence.Migrations
                             IsBuiltIn = true,
                             IsFavourite = false,
                             IsIntervals = false,
+                            IsPosture = true,
                             Met = 3.0m,
                             MuscleGroups = 64,
                             Name = "Pilates",
-                            SortOrder = 55,
-                            Stresses = 0
+                            SortOrder = 65,
+                            Stresses = 0,
+                            Stretches = 9
                         },
                         new
                         {
@@ -1206,11 +1516,13 @@ namespace Infrastructure.Persistence.Migrations
                             IsBuiltIn = true,
                             IsFavourite = false,
                             IsIntervals = false,
+                            IsPosture = false,
                             Met = 2.3m,
                             MuscleGroups = 128,
                             Name = "Stretching",
-                            SortOrder = 56,
-                            Stresses = 0
+                            SortOrder = 66,
+                            Stresses = 0,
+                            Stretches = 31
                         },
                         new
                         {
@@ -1221,11 +1533,13 @@ namespace Infrastructure.Persistence.Migrations
                             IsBuiltIn = true,
                             IsFavourite = false,
                             IsIntervals = false,
+                            IsPosture = false,
                             Met = 3.5m,
                             MuscleGroups = 128,
                             Name = "Warm-up",
-                            SortOrder = 57,
-                            Stresses = 0
+                            SortOrder = 67,
+                            Stresses = 0,
+                            Stretches = 0
                         },
                         new
                         {
@@ -1236,11 +1550,234 @@ namespace Infrastructure.Persistence.Migrations
                             IsBuiltIn = true,
                             IsFavourite = false,
                             IsIntervals = false,
+                            IsPosture = false,
                             Met = 2.3m,
                             MuscleGroups = 128,
                             Name = "Cool-down stretch",
-                            SortOrder = 58,
-                            Stresses = 0
+                            SortOrder = 68,
+                            Stresses = 0,
+                            Stretches = 0
+                        },
+                        new
+                        {
+                            Id = new Guid("e0000000-0000-0000-0000-000000000206"),
+                            Category = "Mobility",
+                            DefaultMinutes = 5,
+                            Equipment = 0,
+                            IsBuiltIn = true,
+                            IsFavourite = false,
+                            IsIntervals = false,
+                            IsPosture = false,
+                            Met = 2.3m,
+                            MuscleGroups = 3,
+                            Name = "Hip flexor stretch",
+                            SortOrder = 69,
+                            Stresses = 0,
+                            Stretches = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("e0000000-0000-0000-0000-000000000207"),
+                            Category = "Mobility",
+                            DefaultMinutes = 5,
+                            Equipment = 0,
+                            IsBuiltIn = true,
+                            IsFavourite = false,
+                            IsIntervals = false,
+                            IsPosture = false,
+                            Met = 2.3m,
+                            MuscleGroups = 2,
+                            Name = "Pigeon stretch",
+                            SortOrder = 70,
+                            Stresses = 1,
+                            Stretches = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("e0000000-0000-0000-0000-000000000208"),
+                            Category = "Mobility",
+                            DefaultMinutes = 5,
+                            Equipment = 0,
+                            IsBuiltIn = true,
+                            IsFavourite = false,
+                            IsIntervals = false,
+                            IsPosture = false,
+                            Met = 2.3m,
+                            MuscleGroups = 1,
+                            Name = "Hamstring stretch",
+                            SortOrder = 71,
+                            Stresses = 0,
+                            Stretches = 2
+                        },
+                        new
+                        {
+                            Id = new Guid("e0000000-0000-0000-0000-000000000209"),
+                            Category = "Mobility",
+                            DefaultMinutes = 5,
+                            Equipment = 0,
+                            IsBuiltIn = true,
+                            IsFavourite = false,
+                            IsIntervals = false,
+                            IsPosture = false,
+                            Met = 2.5m,
+                            MuscleGroups = 3,
+                            Name = "Deep squat hold",
+                            SortOrder = 72,
+                            Stresses = 1,
+                            Stretches = 17
+                        },
+                        new
+                        {
+                            Id = new Guid("e0000000-0000-0000-0000-000000000210"),
+                            Category = "Mobility",
+                            DefaultMinutes = 5,
+                            Equipment = 0,
+                            IsBuiltIn = true,
+                            IsFavourite = false,
+                            IsIntervals = false,
+                            IsPosture = true,
+                            Met = 2.3m,
+                            MuscleGroups = 68,
+                            Name = "Cat-cow",
+                            SortOrder = 73,
+                            Stresses = 0,
+                            Stretches = 8
+                        },
+                        new
+                        {
+                            Id = new Guid("e0000000-0000-0000-0000-000000000211"),
+                            Category = "Mobility",
+                            DefaultMinutes = 5,
+                            Equipment = 0,
+                            IsBuiltIn = true,
+                            IsFavourite = false,
+                            IsIntervals = false,
+                            IsPosture = true,
+                            Met = 2.3m,
+                            MuscleGroups = 4,
+                            Name = "Thoracic rotation",
+                            SortOrder = 74,
+                            Stresses = 0,
+                            Stretches = 12
+                        },
+                        new
+                        {
+                            Id = new Guid("e0000000-0000-0000-0000-000000000212"),
+                            Category = "Mobility",
+                            DefaultMinutes = 5,
+                            Equipment = 0,
+                            IsBuiltIn = true,
+                            IsFavourite = false,
+                            IsIntervals = false,
+                            IsPosture = true,
+                            Met = 2.3m,
+                            MuscleGroups = 24,
+                            Name = "Doorway chest stretch",
+                            SortOrder = 75,
+                            Stresses = 0,
+                            Stretches = 4
+                        },
+                        new
+                        {
+                            Id = new Guid("e0000000-0000-0000-0000-000000000213"),
+                            Category = "Mobility",
+                            DefaultMinutes = 5,
+                            Equipment = 0,
+                            IsBuiltIn = true,
+                            IsFavourite = false,
+                            IsIntervals = false,
+                            IsPosture = false,
+                            Met = 2.5m,
+                            MuscleGroups = 16,
+                            Name = "Shoulder pass-through",
+                            SortOrder = 76,
+                            Stresses = 4,
+                            Stretches = 4
+                        },
+                        new
+                        {
+                            Id = new Guid("e0000000-0000-0000-0000-000000000214"),
+                            Category = "Mobility",
+                            DefaultMinutes = 5,
+                            Equipment = 0,
+                            IsBuiltIn = true,
+                            IsFavourite = false,
+                            IsIntervals = false,
+                            IsPosture = false,
+                            Met = 2.3m,
+                            MuscleGroups = 1,
+                            Name = "Calf stretch",
+                            SortOrder = 77,
+                            Stresses = 0,
+                            Stretches = 16
+                        },
+                        new
+                        {
+                            Id = new Guid("e0000000-0000-0000-0000-000000000215"),
+                            Category = "Mobility",
+                            DefaultMinutes = 5,
+                            Equipment = 0,
+                            IsBuiltIn = true,
+                            IsFavourite = false,
+                            IsIntervals = false,
+                            IsPosture = false,
+                            Met = 2.5m,
+                            MuscleGroups = 1,
+                            Name = "Ankle mobility drill",
+                            SortOrder = 78,
+                            Stresses = 0,
+                            Stretches = 16
+                        },
+                        new
+                        {
+                            Id = new Guid("e0000000-0000-0000-0000-000000000216"),
+                            Category = "Mobility",
+                            DefaultMinutes = 5,
+                            Equipment = 0,
+                            IsBuiltIn = true,
+                            IsFavourite = false,
+                            IsIntervals = false,
+                            IsPosture = false,
+                            Met = 2.0m,
+                            MuscleGroups = 4,
+                            Name = "Child's pose",
+                            SortOrder = 79,
+                            Stresses = 1,
+                            Stretches = 9
+                        },
+                        new
+                        {
+                            Id = new Guid("e0000000-0000-0000-0000-000000000217"),
+                            Category = "Mobility",
+                            DefaultMinutes = 5,
+                            Equipment = 0,
+                            IsBuiltIn = true,
+                            IsFavourite = false,
+                            IsIntervals = false,
+                            IsPosture = false,
+                            Met = 2.8m,
+                            MuscleGroups = 128,
+                            Name = "World's greatest stretch",
+                            SortOrder = 80,
+                            Stresses = 0,
+                            Stretches = 11
+                        },
+                        new
+                        {
+                            Id = new Guid("e0000000-0000-0000-0000-000000000218"),
+                            Category = "Mobility",
+                            DefaultMinutes = 5,
+                            Equipment = 0,
+                            IsBuiltIn = true,
+                            IsFavourite = false,
+                            IsIntervals = false,
+                            IsPosture = false,
+                            Met = 2.0m,
+                            MuscleGroups = 5,
+                            Name = "Seated forward fold",
+                            SortOrder = 81,
+                            Stresses = 2,
+                            Stretches = 10
                         });
                 });
 
@@ -1342,6 +1879,21 @@ namespace Infrastructure.Persistence.Migrations
                     b.Property<decimal>("CalorieAdjustment")
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("CheckInReminder")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(true);
+
+                    b.Property<TimeSpan>("CheckInReminderTime")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue(new TimeSpan(0, 9, 0, 0, 0));
+
+                    b.Property<int>("CheckInWeeks")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(2);
+
                     b.Property<int>("Equipment")
                         .HasColumnType("INTEGER");
 
@@ -1350,6 +1902,9 @@ namespace Infrastructure.Persistence.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<int>("Experience")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("FlexibilityAreas")
                         .HasColumnType("INTEGER");
 
                     b.Property<int>("FocusAreas")
@@ -1368,6 +1923,9 @@ namespace Infrastructure.Persistence.Migrations
                         .HasColumnType("INTEGER");
 
                     b.Property<DateTime?>("LastAdjustedOn")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("LastCheckInOn")
                         .HasColumnType("TEXT");
 
                     b.Property<int>("Limitations")
@@ -1392,6 +1950,9 @@ namespace Infrastructure.Persistence.Migrations
                         .HasColumnType("INTEGER");
 
                     b.Property<int>("Progression")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ProgressionMode")
                         .HasColumnType("INTEGER");
 
                     b.Property<int>("Rate")
@@ -1525,8 +2086,14 @@ namespace Infrastructure.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("ProgressionByFeedback")
+                        .HasColumnType("INTEGER");
+
                     b.Property<decimal>("ProgressionDurationPercentPerWeek")
                         .HasColumnType("TEXT");
+
+                    b.Property<int>("ProgressionLevel")
+                        .HasColumnType("INTEGER");
 
                     b.Property<int?>("ProgressionMaxMinutes")
                         .HasColumnType("INTEGER");

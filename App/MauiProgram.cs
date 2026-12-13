@@ -67,6 +67,9 @@ namespace App
                 context.Database.Migrate();
                 // The first day of use gets the default targets; earlier days have none (N/A).
                 scope.ServiceProvider.GetRequiredService<IGoalService>().EnsureStartedAsync().GetAwaiter().GetResult();
+                // Check-in reminders: set from the saved profile now, then kept up to date whenever it's saved.
+                var profile = scope.ServiceProvider.GetRequiredService<IHealthPlanService>().GetProfileAsync().GetAwaiter().GetResult();
+                _ = app.Services.GetRequiredService<CheckInReminders>().UpdateAsync(profile);
             }
 
             // The built-in raw-ingredient catalog (USDA), added once in the background (a few seconds on the very first start).
@@ -135,6 +138,15 @@ namespace App
             services.AddScoped<IFoodLookupService, FoodLookupService>();
             services.AddScoped<IExerciseLibraryService, ExerciseLibraryService>();
             services.AddScoped<IHealthPlanService, HealthPlanService>();
+            services.AddScoped<ITrainingCheckInService, TrainingCheckInService>();
+#if WINDOWS
+            services.AddSingleton<IReminderScheduler, Platforms.Windows.WindowsReminderScheduler>();
+#elif ANDROID
+            services.AddSingleton<IReminderScheduler, Platforms.Android.AndroidReminderScheduler>();
+#else
+            services.AddSingleton<IReminderScheduler, NoReminders>();
+#endif
+            services.AddSingleton<CheckInReminders>();
             services.AddSingleton<HealthPlanCoordinator>();
             // The operations a future in-app assistant will call as tools.
             services.AddScoped<HealthPlanTools>();
@@ -199,6 +211,8 @@ namespace App
             services.AddPage<MicronutrientsPage, MicronutrientsViewModel>();
             services.AddPage<PlanSetupPage, PlanSetupViewModel>();
             services.AddPage<ExerciseEditorPage, ExerciseEditorViewModel>();
+            services.AddPage<CheckInPage, CheckInViewModel>();
+            services.AddPage<LogSessionPage, LogSessionViewModel>();
         }
     }
 }

@@ -131,6 +131,18 @@
                 </Border>
             </Grid>
 
+            <!-- Training check-in, when one is due -->
+            <controls:TapBorder Style="{StaticResource DashedCard}" Command="{Binding CheckInCommand}" IsVisible="{Binding ShowCheckIn}">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <VerticalStackLayout Spacing="2">
+                        <Label Text="Training check-in" Style="{StaticResource BodyStrong}" />
+                        <Label Text="{Binding CheckInText}" Style="{StaticResource Footnote}" />
+                    </VerticalStackLayout>
+                    <controls:IconView Grid.Column="1" Data="{x:Static controls:Icons.ChevronRight}" Color="{DynamicResource Muted}"
+                                       WidthRequest="18" HeightRequest="18" VerticalOptions="Center" />
+                </Grid>
+            </controls:TapBorder>
+
             <!-- Planned exercise -->
             <Border Style="{StaticResource Card}" Padding="16,14">
                 <VerticalStackLayout Spacing="6">
