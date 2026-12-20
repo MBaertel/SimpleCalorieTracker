@@ -57,6 +57,21 @@ namespace App.Navigation
 
         public Task PopAsync() => Navigation.PopAsync();
 
+        public Task ShowPopupAsync<TViewModel>(Action<TViewModel>? configure = null) where TViewModel : class
+        {
+            var page = (Page)_services.GetRequiredService(_pages.PageFor(typeof(TViewModel)));
+            var viewModel = page.BindingContext as TViewModel
+                ?? throw new InvalidOperationException($"{page.GetType().Name} isn't bound to a {typeof(TViewModel).Name}.");
+            configure?.Invoke(viewModel);
+            // No slide-in: the popup page fades its own card in over a see-through background.
+            return Navigation.PushModalAsync(page, animated: false);
+        }
+
+        public async Task ClosePopupAsync()
+        {
+            if (Navigation.ModalStack.Count > 0) await Navigation.PopModalAsync(animated: false);
+        }
+
         private static INavigation Navigation =>
             Application.Current?.Windows.FirstOrDefault()?.Page?.Navigation
             ?? throw new InvalidOperationException("No window is open.");

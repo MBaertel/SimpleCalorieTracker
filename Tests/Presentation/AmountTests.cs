@@ -215,6 +215,8 @@ namespace Tests.Presentation
             public string OnlineSourceName => "Fake DB";
             public string? SourceName(FoodKind kind) => kind == FoodKind.Raw ? "Fake USDA" : "Fake DB";
             public Task<Food?> FindByBarcodeAsync(string barcode, CancellationToken cancellationToken = default) => Task.FromResult<Food?>(null);
+            public Task<IReadOnlyList<Food>> SearchRecentAsync(string query, FoodKind kind = FoodKind.Packaged, CancellationToken cancellationToken = default) =>
+                Task.FromResult<IReadOnlyList<Food>>(Array.Empty<Food>());
             public Task<IReadOnlyList<Food>> SearchOnlineAsync(string query, FoodKind kind = FoodKind.Packaged, CancellationToken cancellationToken = default) =>
                 throw new FoodSourceRefusedException(SourceName(kind)!, limitReached: kind == FoodKind.Raw);
             public Task<Food> ImportAsync(Food food) => throw new FoodSourceRefusedException("Fake", true);

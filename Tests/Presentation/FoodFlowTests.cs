@@ -149,6 +149,54 @@ namespace Tests.Presentation
         }
 
         [TestMethod]
+        public async Task A_scanned_product_is_confirmed_with_its_name_and_picture_before_it_is_added()
+        {
+            var app = new UiApp();
+            var actions = app.Get<FoodActions>();
+            app.Backend.Online.Products["222"] = new Food(Guid.NewGuid(), "Cola", "Fritz", "https://images.example/cola.jpg",
+                new Nutrition(42, 0, 10.6m, 0, 10.6m, 0, 0), "222", new Serving("bottle", 330));
+
+            app.Scanner.Codes.Enqueue("222");
+            await actions.ScanAndLogAsync();
+            var popup = app.AmountPage;
+            Assert.AreEqual("Cola", popup.Title);
+            Assert.AreEqual("Fritz", popup.Description);
+            Assert.AreEqual("https://images.example/cola.jpg", popup.ImageUri);
+            Assert.IsTrue(popup.HasImage);
+            Assert.AreEqual("Add", popup.AcceptText);
+            Assert.AreEqual("bottle", popup.SelectedUnit!.Name);
+            Assert.AreEqual("1", popup.Quantity);
+            StringAssert.StartsWith(popup.PreviewText, "330 g · 139 kcal");
+
+            // Closed without adding: nothing is logged, and the product isn't added to "My foods".
+            await app.CancelAmountAsync();
+            Assert.AreEqual(0, (await Foods.Intake(app)).Count);
+            Assert.AreEqual(0, (await app.Backend.ConsumableQueries.Search("")).Count);
+
+            // The second scan finds it on the device; the amount entered is what's logged.
+            app.Scanner.Codes.Enqueue("222");
+            await actions.ScanAndLogAsync();
+            await app.EnterAmountAsync("0.5", "bottle");
+
+            Assert.AreEqual(1, app.Backend.Online.BarcodeLookups);
+            Assert.AreEqual(165m, (await Foods.Intake(app)).Single().AmountGrams);
+            Assert.AreEqual("Cola", (await app.Backend.ConsumableQueries.Search("")).Single().Name);
+            Assert.AreEqual(0, app.Navigation.Stack.Count);
+        }
+
+        [TestMethod]
+        public async Task A_product_without_a_picture_shows_none()
+        {
+            var app = new UiApp();
+            await app.Backend.Consumables.Add(Foods.Oats("111"));
+            app.Scanner.Codes.Enqueue("111");
+            await app.Get<FoodActions>().ScanAndLogAsync();
+
+            Assert.IsFalse(app.AmountPage.HasImage);
+            Assert.IsFalse(app.AmountPage.HasDescription);
+        }
+
+        [TestMethod]
         public async Task An_unknown_barcode_offers_to_create_the_food_then_logs_it()
         {
             var app = new UiApp();

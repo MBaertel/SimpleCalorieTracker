@@ -271,6 +271,52 @@ namespace Tests.Presentation
     public class FoodSearchViewModelTests : UiTest
     {
         [TestMethod]
+        public async Task Products_found_before_are_listed_first_and_still_found_offline()
+        {
+            var app = new UiApp();
+            app.Backend.Online.Products["333"] = new Food(Guid.NewGuid(), "Oat bar", "Crunchy", "", new Nutrition(420, 8, 60, 15, 20, 0.2m, 5), "333");
+            var first = app.Get<FoodSearchViewModel>();
+            first.Query = "oat bar";
+            await Eventually(() => first.Section(SearchGroup.Packaged).Items.Count == 1, "online result");
+
+            // Later: a new product online, and a kept one; the kept one comes first.
+            app.Backend.Online.Products["444"] = new Food(Guid.NewGuid(), "Oat bar mini", null, "", new Nutrition(400, 8, 60, 14, 20, 0.2m, 5), "444");
+            var search = app.Get<FoodSearchViewModel>();
+            var packaged = search.Section(SearchGroup.Packaged);
+            search.Query = "oat bar";
+            await Eventually(() => packaged.Items.Count == 2, "kept and online results");
+            CollectionAssert.AreEqual(new[] { "Oat bar", "Oat bar mini" }, packaged.Items.Select(x => x.Name).ToArray());
+
+            // Kept results show from the first letters, before the online search starts.
+            search.Query = "oa";
+            await Eventually(() => packaged.Status == "Type at least 3 letters to search Fake DB.", "kept results for two letters");
+            CollectionAssert.AreEqual(new[] { "Oat bar", "Oat bar mini" }, packaged.Items.Select(x => x.Name).ToArray());
+
+            // Offline: what was found before is still there, and can be added.
+            var offline = new UiApp(configure: s => s.AddSingleton<IFoodLookupService>(new OfflineLookup(app.Backend.Lookup)));
+            search = offline.Get<FoodSearchViewModel>();
+            packaged = search.Section(SearchGroup.Packaged);
+            search.Query = "oat bar";
+            await Eventually(() => packaged.Status == "Couldn't reach Fake DB.", "the failed online search");
+            CollectionAssert.AreEqual(new[] { "Oat bar", "Oat bar mini" }, packaged.Items.Select(x => x.Name).ToArray());
+        }
+
+        /// <summary>Kept results from another app's lookup; the online source can't be reached.</summary>
+        private sealed class OfflineLookup : IFoodLookupService
+        {
+            private readonly IFoodLookupService _kept;
+            public OfflineLookup(IFoodLookupService kept) => _kept = kept;
+            public string OnlineSourceName => "Fake DB";
+            public string? SourceName(FoodKind kind) => kind == FoodKind.Raw ? "Fake USDA" : "Fake DB";
+            public Task<Food?> FindByBarcodeAsync(string barcode, CancellationToken cancellationToken = default) => throw new HttpRequestException("offline");
+            public Task<IReadOnlyList<Food>> SearchRecentAsync(string query, FoodKind kind = FoodKind.Packaged, CancellationToken cancellationToken = default) =>
+                _kept.SearchRecentAsync(query, kind, cancellationToken);
+            public Task<IReadOnlyList<Food>> SearchOnlineAsync(string query, FoodKind kind = FoodKind.Packaged, CancellationToken cancellationToken = default) =>
+                throw new HttpRequestException("offline");
+            public Task<Food> ImportAsync(Food food) => throw new HttpRequestException("offline");
+        }
+
+        [TestMethod]
         public async Task Searches_this_device_and_online_as_you_type()
         {
             var app = new UiApp();

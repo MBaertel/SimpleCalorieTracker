@@ -186,6 +186,40 @@ namespace Infrastructure.Persistence.Migrations
                     b.ToTable("WeightEntries", (string)null);
                 });
 
+            modelBuilder.Entity("Infrastructure.Persistence.Entities.CachedOnlineFoodEntity", b =>
+                {
+                    b.Property<string>("Key")
+                        .HasMaxLength(120)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Barcode")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("FoodJson")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("FoodKind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("LastSeen")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("SearchText")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Key");
+
+                    b.HasIndex("Barcode");
+
+                    b.HasIndex("LastSeen");
+
+                    b.ToTable("OnlineFoodCache", (string)null);
+                });
+
             modelBuilder.Entity("Infrastructure.Persistence.Entities.ConsumableEntity", b =>
                 {
                     b.Property<Guid>("Id")

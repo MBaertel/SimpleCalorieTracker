@@ -57,7 +57,7 @@ namespace Tests.Application
         public async Task A_lookup_without_sources_finds_nothing_online()
         {
             var app = new TestApp();
-            var lookup = new FoodLookupService(app.Consumables, app.ConsumableQueries, Array.Empty<IOnlineFoodDatabase>());
+            var lookup = new FoodLookupService(app.Consumables, app.ConsumableQueries, Array.Empty<IOnlineFoodDatabase>(), new NoOnlineFoodCache());
             Assert.AreEqual("the online database", lookup.OnlineSourceName);
             Assert.IsNull(lookup.SourceName(FoodKind.Raw));
             Assert.IsNull(await lookup.FindByBarcodeAsync("123"));

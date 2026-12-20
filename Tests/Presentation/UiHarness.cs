@@ -89,6 +89,11 @@ namespace Tests.Presentation
             return Task.CompletedTask;
         }
 
+        /// <summary>Popups go on the same stack, so tests treat them like pushed pages.</summary>
+        public Task ShowPopupAsync<TViewModel>(Action<TViewModel>? configure = null) where TViewModel : class => PushAsync(configure);
+
+        public Task ClosePopupAsync() => PopAsync();
+
         public T Pushed<T>() where T : class => Stack.OfType<T>().LastOrDefault()
             ?? throw new AssertFailedException($"{typeof(T).Name} was not pushed. Stack: {string.Join(", ", Stack.Select(x => x.GetType().Name))}");
     }
@@ -137,6 +142,9 @@ namespace Tests.Presentation
         public string? SourceName(global::Domain.Foods.FoodKind kind) => kind == global::Domain.Foods.FoodKind.Raw ? "Fake USDA" : "Fake DB";
         public Task<global::Domain.Foods.Food?> FindByBarcodeAsync(string barcode, CancellationToken cancellationToken = default) =>
             throw new HttpRequestException("offline");
+        public Task<IReadOnlyList<global::Domain.Foods.Food>> SearchRecentAsync(string query, global::Domain.Foods.FoodKind kind = default,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<global::Domain.Foods.Food>>(Array.Empty<global::Domain.Foods.Food>());
         public Task<IReadOnlyList<global::Domain.Foods.Food>> SearchOnlineAsync(string query, global::Domain.Foods.FoodKind kind = default,
             CancellationToken cancellationToken = default) =>
             throw new HttpRequestException("offline");

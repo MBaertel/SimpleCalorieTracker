@@ -21,7 +21,7 @@ namespace Tests.Application
         }
 
         [TestMethod]
-        public async Task Online_products_are_imported_once()
+        public async Task Scanned_products_are_kept_on_the_device_and_saved_once_imported()
         {
             var app = new TestApp();
             app.Online.Products["123"] = new Food(Guid.NewGuid(), "Skyr", null, "", new Nutrition(63, 11, 4, 0.2m, 4, 0.1m, 0), "123", new Serving("cup", 150));
@@ -29,11 +29,18 @@ namespace Tests.Application
             var first = await app.Lookup.FindByBarcodeAsync("123");
             var second = await app.Lookup.FindByBarcodeAsync("123");
 
+            // Found again without going online, but not one of the user's foods until it's used.
             Assert.IsNotNull(first);
             Assert.AreEqual(first.Id, second!.Id);
             Assert.AreEqual(1, app.Online.BarcodeLookups);
-            Assert.AreEqual(150m, ((Food)(await app.Consumables.Get(first.Id))!).Serving!.Grams);
+            Assert.AreEqual(0, (await app.ConsumableQueries.Search("")).Count);
+
+            var saved = await app.Lookup.ImportAsync(second);
+            var again = await app.Lookup.ImportAsync(saved);
+            Assert.AreEqual(saved.Id, again.Id);
+            Assert.AreEqual(150m, ((Food)(await app.Consumables.Get(saved.Id))!).Serving!.Grams);
             Assert.AreEqual(1, (await app.ConsumableQueries.Search("")).Count);
+            Assert.AreEqual(saved.Id, (await app.Lookup.FindByBarcodeAsync("123"))!.Id);
         }
 
         [TestMethod]

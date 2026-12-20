@@ -114,6 +114,10 @@ namespace App
             services.AddHttpClient<UsdaFoodDataClient>();
             services.AddTransient<IOnlineFoodDatabase>(x => x.GetRequiredService<StagingOFFClient>());
             services.AddTransient<IOnlineFoodDatabase>(x => x.GetRequiredService<UsdaFoodDataClient>());
+            // Open Food Facts results seen before (up to 2000), searched first and found offline. Its own contexts,
+            // so it can be written while a search is running on the shared one.
+            var cacheOptions = new DbContextOptionsBuilder<CalorieDbContext>().UseSqlite(connectionString).Options;
+            services.AddSingleton<IOnlineFoodCache>(_ => new EFOnlineFoodCache(() => new CalorieDbContext(cacheOptions)));
 
             // Write side
             services.AddScoped<IConsumableRepository, EFConsumableRepository>();
@@ -182,7 +186,12 @@ namespace App
 
             services.AddSingleton<INavigationService, NavigationService>();
             services.AddSingleton<IDialogService, DialogService>();
+#if ANDROID
+            // The camera, via Google's code scanner; typing the number if it isn't available.
+            services.AddSingleton<IBarcodeScanner, Platforms.Android.AndroidBarcodeScanner>();
+#else
             services.AddSingleton<IBarcodeScanner, ManualBarcodeEntry>();
+#endif
             services.AddSingleton<MealDraft>();
             services.AddSingleton<FoodActions>();
             services.AddSingleton<Onboarding>();

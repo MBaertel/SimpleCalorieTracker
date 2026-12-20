@@ -49,6 +49,10 @@ namespace Infrastructure.Services.WebServices.OpenFoodFacts
         [JsonPropertyName("image_thumb_url")]
         public string? ImageUrl { get; set; }
 
+        /// <summary>A larger picture (200 px) than the thumbnail (100 px), for the confirmation popup.</summary>
+        [JsonPropertyName("image_small_url")]
+        public string? SmallImageUrl { get; set; }
+
         [JsonPropertyName("serving_size")]
         public string? ServingSize { get; set; }
 
@@ -82,7 +86,7 @@ namespace Infrastructure.Services.WebServices.OpenFoodFacts
                 Guid.NewGuid(),
                 string.IsNullOrWhiteSpace(Name) ? Code ?? "Unnamed product" : Name.Trim(),
                 string.IsNullOrWhiteSpace(description) ? null : description.Trim(),
-                ImageUrl ?? string.Empty,
+                SmallImageUrl ?? ImageUrl ?? string.Empty,
                 GetNutrition(),
                 Code,
                 ServingQuantity is > 0 ? new Serving(string.IsNullOrWhiteSpace(ServingSize) ? "serving" : ServingSize.Trim(), ServingQuantity.Value) : null,

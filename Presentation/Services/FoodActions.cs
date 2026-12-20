@@ -31,23 +31,27 @@ namespace Presentation.Services
         }
 
         /// <summary>
-        /// Opens the amount page (any unit the consumable has: grams, cups, servings, part of the package…).
-        /// <paramref name="onChosen"/> gets the amount as entered and its weight, after the page has closed;
-        /// it isn't called when the user goes back.
+        /// Opens the amount popup (the food's name and picture; any unit it has: grams, cups, servings, part of the package…).
+        /// <paramref name="onChosen"/> gets the amount as entered and its weight, after the popup has closed;
+        /// it isn't called when the user closes it another way.
         /// </summary>
         public Task ChooseAmountAsync(Consumable consumable, string accept, Func<Amount, decimal, Task> onChosen, Amount? initial = null) =>
-            _navigation.PushAsync<AmountViewModel>(vm => vm.Start(consumable, accept, onChosen, initial));
+            _navigation.ShowPopupAsync<AmountViewModel>(vm => vm.Start(consumable, accept, onChosen, initial));
 
-        /// <summary>Asks how much was eaten and logs it; then runs <paramref name="afterLogged"/> (e.g. to close the search).</summary>
+        /// <summary>
+        /// Asks how much was eaten and logs it; then runs <paramref name="afterLogged"/> (e.g. to close the search).
+        /// A food from an online source (or seen there before) is saved to the user's foods only once it is confirmed.
+        /// </summary>
         public Task LogAsync(Consumable consumable, Func<Task>? afterLogged = null) =>
             ChooseAmountAsync(consumable, "Add", async (_, grams) =>
             {
-                await _tracking.AddIntakeEntry(consumable, grams);
+                if (await SaveAsync(consumable) is not { } saved) return;
+                await _tracking.AddIntakeEntry(saved, grams);
                 if (afterLogged != null) await afterLogged();
             });
 
         /// <summary>
-        /// Scan, then log. If the product is unknown, offers to enter it and logs it once it's saved.
+        /// Scan, then confirm and log. If the product is unknown, offers to enter it and logs it once it's saved.
         /// </summary>
         public async Task ScanAndLogAsync(Func<Task>? afterLogged = null)
         {
@@ -73,7 +77,8 @@ namespace Presentation.Services
             var food = await LookupAsync(barcode);
             if (food != null)
             {
-                await _dialogs.AlertAsync(food.Name, "Saved to your foods.");
+                if (await SaveAsync(food) is not { } saved) return;
+                await _dialogs.AlertAsync(saved.Name, "Saved to your foods.");
                 if (onAdded != null) await onAdded();
             }
             else
@@ -82,11 +87,15 @@ namespace Presentation.Services
             }
         }
 
-        /// <summary>Asks how much of a consumable goes into a meal.</summary>
+        /// <summary>Asks how much of a consumable goes into a meal (an online food is saved first, since the meal refers to it).</summary>
         public Task ChooseIngredientAmountAsync(Consumable consumable, Func<DraftIngredient, Task> onPicked, DraftIngredient? current = null) =>
             ChooseAmountAsync(consumable, current == null ? "Add to meal" : "Save",
-                // Grams need no separate amount.
-                (amount, grams) => onPicked(new DraftIngredient(consumable, grams, amount.Unit == Measures.GramsName ? null : amount)),
+                async (amount, grams) =>
+                {
+                    if (await SaveAsync(consumable) is not { } saved) return;
+                    // Grams need no separate amount.
+                    await onPicked(new DraftIngredient(saved, grams, amount.Unit == Measures.GramsName ? null : amount));
+                },
                 current?.Amount ?? (current != null ? Amount.InGrams(current.Grams) : null));
 
         /// <summary>Scan an ingredient and ask how much.</summary>
@@ -103,6 +112,25 @@ namespace Presentation.Services
             }
 
             await ChooseIngredientAmountAsync(food, onPicked);
+        }
+
+        /// <summary>
+        /// The consumable as saved on the device: foods not saved yet (online results) are saved now. Null, after telling
+        /// the user, if that fails.
+        /// </summary>
+        private async Task<Consumable?> SaveAsync(Consumable consumable)
+        {
+            if (consumable is not Food food) return consumable;
+            try
+            {
+                return await _lookup.ImportAsync(food);
+            }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or InvalidOperationException or FoodSourceRefusedException)
+            {
+                Debug.WriteLine($"Saving {food.Name} failed: {ex}");
+                await _dialogs.AlertAsync("Couldn't save", $"“{food.Name}” couldn't be saved on this device. Try again.");
+                return null;
+            }
         }
 
         private async Task<Food?> LookupAsync(string barcode)

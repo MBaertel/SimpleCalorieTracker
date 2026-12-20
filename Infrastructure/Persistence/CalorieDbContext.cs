@@ -23,6 +23,7 @@ namespace Infrastructure.Persistence
         internal DbSet<HealthProfileEntity> HealthProfiles => this.Set<HealthProfileEntity>();
         internal DbSet<ExerciseDefinitionEntity> ExerciseLibrary => this.Set<ExerciseDefinitionEntity>();
         internal DbSet<DataSeedEntity> DataSeeds => this.Set<DataSeedEntity>();
+        internal DbSet<CachedOnlineFoodEntity> OnlineFoodCache => this.Set<CachedOnlineFoodEntity>();
         internal DbSet<IntakeEntry> IntakeEntries => this.Set<IntakeEntry>();
         internal DbSet<ExcersizeEntry> ExcersizeEntries => this.Set<ExcersizeEntry>();
         internal DbSet<WeightEntry> WeightEntries => this.Set<WeightEntry>();
@@ -44,6 +45,19 @@ namespace Infrastructure.Persistence
             ConfigurePlan(modelBuilder);
             ConfigureHealth(modelBuilder);
             ConfigureTimeSeries(modelBuilder);
+            modelBuilder.Entity<CachedOnlineFoodEntity>(e =>
+            {
+                e.ToTable("OnlineFoodCache");
+                e.HasKey(x => x.Key);
+                e.Property(x => x.Key).HasMaxLength(120);
+                e.Property(x => x.FoodKind)
+                    .HasConversion<string>()
+                    .HasMaxLength(20);
+                e.Property(x => x.SearchText).IsRequired();
+                e.Property(x => x.FoodJson).IsRequired();
+                e.HasIndex(x => x.Barcode);
+                e.HasIndex(x => x.LastSeen);
+            });
             modelBuilder.Entity<DataSeedEntity>(e =>
             {
                 e.ToTable("DataSeeds");

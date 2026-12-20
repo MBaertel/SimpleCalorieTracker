@@ -11,5 +11,11 @@ namespace Presentation.Navigation
         Task PushAsync<TViewModel>(Action<TViewModel>? configure = null) where TViewModel : class;
 
         Task PopAsync();
+
+        /// <summary>Shows the page for <typeparamref name="TViewModel"/> as a popup over the current page.</summary>
+        Task ShowPopupAsync<TViewModel>(Action<TViewModel>? configure = null) where TViewModel : class;
+
+        /// <summary>Closes the popup opened by <see cref="ShowPopupAsync{TViewModel}"/>.</summary>
+        Task ClosePopupAsync();
     }
 }

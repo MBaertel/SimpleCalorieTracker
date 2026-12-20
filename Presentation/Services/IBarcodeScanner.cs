@@ -7,8 +7,8 @@ namespace Presentation.Services
     }
 
     /// <summary>
-    /// Asks for the number printed under the barcode. Stand-in until a camera scanner
-    /// (e.g. ZXing.Net.Maui on Android/iOS) is plugged in behind <see cref="IBarcodeScanner"/>.
+    /// Asks for the number printed under the barcode: on platforms without a camera scanner, and on Android
+    /// when the camera scanner isn't available.
     /// </summary>
     public sealed class ManualBarcodeEntry : IBarcodeScanner
     {

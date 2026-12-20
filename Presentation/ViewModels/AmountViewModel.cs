@@ -28,8 +28,9 @@ namespace Presentation.ViewModels
     }
 
     /// <summary>
-    /// How much of a food or meal: a number and a unit (grams, cups, tablespoons, a serving, part of the package,
-    /// a portion…), with the weight and calories it comes to. Hands the amount on and closes.
+    /// Confirmation popup before a food or meal is added: its name and picture, and how much — a number and a unit
+    /// (grams, cups, tablespoons, a serving, part of the package, a portion…), with the weight and calories it comes to.
+    /// Hands the amount on and closes; nothing happens when it is closed another way.
     /// </summary>
     public sealed class AmountViewModel : ViewModelBase
     {
@@ -47,10 +48,18 @@ namespace Presentation.ViewModels
             _navigation = navigation;
             SelectUnitCommand = new RelayCommand(x => SelectUnit((MeasureOption)x!));
             AcceptCommand = new AsyncRelayCommand(AcceptAsync);
-            BackCommand = new AsyncRelayCommand(_navigation.PopAsync);
+            BackCommand = new AsyncRelayCommand(_navigation.ClosePopupAsync);
         }
 
         public string Title => _consumable?.Name ?? string.Empty;
+
+        /// <summary>The product picture (e.g. from Open Food Facts); empty when there is none.</summary>
+        public string ImageUri => _consumable?.ImageUri ?? string.Empty;
+        public bool HasImage => Uri.TryCreate(ImageUri, UriKind.Absolute, out _);
+
+        /// <summary>Brand or description, e.g. "Alpro".</summary>
+        public string Description => _consumable?.Description?.Trim() ?? string.Empty;
+        public bool HasDescription => Description.Length > 0;
 
         public string Subtitle => _consumable switch
         {
@@ -134,7 +143,7 @@ namespace Presentation.ViewModels
             Select(start);
             _quantity = InputFor(quantity);
             Error = null;
-            OnPropertiesChanged(nameof(Title), nameof(Subtitle), nameof(HasPortions), nameof(Quantity), nameof(VolumeHint), nameof(HasVolumeHint));
+            OnPropertiesChanged(nameof(Title), nameof(Subtitle), nameof(ImageUri), nameof(HasImage), nameof(Description), nameof(HasDescription), nameof(HasPortions), nameof(Quantity), nameof(VolumeHint), nameof(HasVolumeHint));
             RefreshPreview();
         }
 
@@ -206,7 +215,7 @@ namespace Presentation.ViewModels
 
             var onChosen = _onChosen;
             _onChosen = null; // once only, even on a double tap
-            await _navigation.PopAsync();
+            await _navigation.ClosePopupAsync();
             await onChosen(new Amount(quantity, _selected.Name), Math.Round(grams, 2));
         }
     }

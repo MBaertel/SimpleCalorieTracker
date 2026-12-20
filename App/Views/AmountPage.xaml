@@ -6,7 +6,10 @@
              xmlns:vm="clr-namespace:Presentation.ViewModels;assembly=Presentation"
              x:Class="App.Views.AmountPage"
              x:DataType="vm:AmountViewModel"
-             NavigationPage.HasNavigationBar="False">
+             xmlns:ios="clr-namespace:Microsoft.Maui.Controls.PlatformConfiguration.iOSSpecific;assembly=Microsoft.Maui.Controls"
+             NavigationPage.HasNavigationBar="False"
+             BackgroundColor="Transparent"
+             ios:Page.ModalPresentationStyle="OverFullScreen">
 
     <ContentPage.Resources>
         <!-- A unit to pick: "cup · 81 g". -->
@@ -41,47 +44,76 @@
         </DataTemplate>
     </ContentPage.Resources>
 
-    <ScrollView>
-        <VerticalStackLayout Padding="20,20,20,32" Spacing="16">
-            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
-                <controls:IconButton Icon="{x:Static controls:Icons.ChevronLeft}" Command="{Binding BackCommand}"
-                                     SemanticProperties.Description="Back" />
-                <VerticalStackLayout Grid.Column="1" Spacing="1" VerticalOptions="Center">
-                    <Label Text="{Binding Title}" Style="{StaticResource Title3}" LineBreakMode="WordWrap" />
-                    <Label Text="{Binding Subtitle}" Style="{StaticResource Footnote}" />
-                </VerticalStackLayout>
-            </Grid>
+    <!-- A popup: the page below shows through the scrim; tapping it closes the popup without adding anything. -->
+    <Grid RowDefinitions="*,Auto">
+        <BoxView Grid.RowSpan="2" Color="{DynamicResource Scrim}">
+            <BoxView.GestureRecognizers>
+                <TapGestureRecognizer Command="{Binding BackCommand}" />
+            </BoxView.GestureRecognizers>
+        </BoxView>
 
-            <Border Style="{StaticResource Card}">
-                <VerticalStackLayout Spacing="14">
-                    <VerticalStackLayout Spacing="6">
-                        <Label Text="How much?" Style="{StaticResource FieldLabel}" />
-                        <Border Style="{StaticResource Field}">
-                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                                <Entry Text="{Binding Quantity}" Placeholder="e.g. 1, 0.5 or 1/2" Keyboard="Text" VerticalOptions="Center"
-                                       ReturnType="Done" ReturnCommand="{Binding AcceptCommand}" SemanticProperties.Description="Amount" />
-                                <Label Grid.Column="1" Text="{Binding UnitText}" Style="{StaticResource FieldUnit}" />
-                            </Grid>
+        <Border x:Name="Card" Grid.Row="1"
+                BackgroundColor="{DynamicResource Bg}"
+                StrokeThickness="0"
+                StrokeShape="RoundRectangle 28,28,0,0"
+                Padding="0,10,0,0">
+            <Grid RowDefinitions="Auto,Auto,*,Auto">
+                <BoxView WidthRequest="40" HeightRequest="5" CornerRadius="3"
+                         Color="{DynamicResource Line}" HorizontalOptions="Center" />
+
+                <!-- What is being added: picture, name, brand. -->
+                <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14" Padding="20,14,12,12">
+                    <Border WidthRequest="64" HeightRequest="64" StrokeThickness="1" Stroke="{DynamicResource LineBrush}"
+                            StrokeShape="RoundRectangle 14" BackgroundColor="{DynamicResource Surface}"
+                            IsVisible="{Binding HasImage}" VerticalOptions="Start">
+                        <Image Source="{Binding ImageUri}" Aspect="AspectFit" SemanticProperties.Description="{Binding Title}" />
+                    </Border>
+                    <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                        <Label Text="{Binding Title}" Style="{StaticResource Title3}" LineBreakMode="WordWrap" MaxLines="3" />
+                        <Label Text="{Binding Description}" Style="{StaticResource Footnote}" IsVisible="{Binding HasDescription}" MaxLines="2" />
+                        <Label Text="{Binding Subtitle}" Style="{StaticResource Footnote}" />
+                    </VerticalStackLayout>
+                    <controls:IconButton Grid.Column="2" Icon="{x:Static controls:Icons.Close}" Command="{Binding BackCommand}"
+                                         VerticalOptions="Start" SemanticProperties.Description="Close without adding" />
+                </Grid>
+
+                <ScrollView Grid.Row="2" x:Name="Body">
+                    <VerticalStackLayout Padding="20,0,20,8" Spacing="14">
+                        <Border Style="{StaticResource Card}">
+                            <VerticalStackLayout Spacing="14">
+                                <VerticalStackLayout Spacing="6">
+                                    <Label Text="How much?" Style="{StaticResource FieldLabel}" />
+                                    <Border Style="{StaticResource Field}">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                            <Entry Text="{Binding Quantity}" Placeholder="e.g. 1, 0.5 or 1/2" Keyboard="Text" VerticalOptions="Center"
+                                                   ReturnType="Done" ReturnCommand="{Binding AcceptCommand}" SemanticProperties.Description="Amount" />
+                                            <Label Grid.Column="1" Text="{Binding UnitText}" Style="{StaticResource FieldUnit}" />
+                                        </Grid>
+                                    </Border>
+                                </VerticalStackLayout>
+
+                                <VerticalStackLayout Spacing="8" IsVisible="{Binding HasPortions}">
+                                    <Label Text="Portions" Style="{StaticResource FieldLabel}" />
+                                    <FlexLayout Wrap="Wrap" BindableLayout.ItemsSource="{Binding Portions}" BindableLayout.ItemTemplate="{StaticResource UnitTemplate}" />
+                                </VerticalStackLayout>
+
+                                <VerticalStackLayout Spacing="8">
+                                    <Label Text="Units" Style="{StaticResource FieldLabel}" />
+                                    <FlexLayout Wrap="Wrap" BindableLayout.ItemsSource="{Binding Units}" BindableLayout.ItemTemplate="{StaticResource UnitTemplate}" />
+                                    <Label Text="{Binding VolumeHint}" Style="{StaticResource Footnote}" IsVisible="{Binding HasVolumeHint}" />
+                                </VerticalStackLayout>
+                            </VerticalStackLayout>
                         </Border>
                     </VerticalStackLayout>
+                </ScrollView>
 
-                    <VerticalStackLayout Spacing="8" IsVisible="{Binding HasPortions}">
-                        <Label Text="Portions" Style="{StaticResource FieldLabel}" />
-                        <FlexLayout Wrap="Wrap" BindableLayout.ItemsSource="{Binding Portions}" BindableLayout.ItemTemplate="{StaticResource UnitTemplate}" />
-                    </VerticalStackLayout>
-
-                    <VerticalStackLayout Spacing="8">
-                        <Label Text="Units" Style="{StaticResource FieldLabel}" />
-                        <FlexLayout Wrap="Wrap" BindableLayout.ItemsSource="{Binding Units}" BindableLayout.ItemTemplate="{StaticResource UnitTemplate}" />
-                        <Label Text="{Binding VolumeHint}" Style="{StaticResource Footnote}" IsVisible="{Binding HasVolumeHint}" />
-                    </VerticalStackLayout>
-
+                <!-- Always in view: what it comes to, and the button that adds it. -->
+                <VerticalStackLayout Grid.Row="3" Padding="20,4,20,24" Spacing="10">
                     <Label Text="{Binding PreviewText}" Style="{StaticResource BodyMedium}" TextColor="{DynamicResource Accent}" />
+                    <Label Text="{Binding Error}" Style="{StaticResource ErrorText}" IsVisible="{Binding HasError}" />
+                    <Button Text="{Binding AcceptText}" Style="{StaticResource WideButton}" Command="{Binding AcceptCommand}" />
                 </VerticalStackLayout>
-            </Border>
-
-            <Label Text="{Binding Error}" Style="{StaticResource ErrorText}" IsVisible="{Binding HasError}" />
-            <Button Text="{Binding AcceptText}" Style="{StaticResource WideButton}" Command="{Binding AcceptCommand}" />
-        </VerticalStackLayout>
-    </ScrollView>
+            </Grid>
+        </Border>
+    </Grid>
 </views:ActivatingPage>

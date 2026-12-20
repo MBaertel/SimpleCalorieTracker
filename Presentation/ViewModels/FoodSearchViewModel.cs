@@ -287,6 +287,10 @@ namespace Presentation.ViewModels
             foreach (var section in Sections.Where(x => x.SourceName != null)) _ = SearchOnlineAsync(section);
         }
 
+        /// <summary>
+        /// Results seen before (kept on the device) come first, as soon as the typing pauses; then the online source is
+        /// searched and its new results are added after them. If it can't be reached, the kept ones stay.
+        /// </summary>
         private async Task SearchOnlineAsync(SearchSection section)
         {
             section.Search?.Cancel();
@@ -297,35 +301,56 @@ namespace Presentation.ViewModels
                 section.SetOnline(Array.Empty<Food>(), string.Empty);
                 return;
             }
-            if (query.Length < MinimumOnlineQuery)
+            if (query.Length == 0)
             {
                 section.SetOnline(Array.Empty<Food>(), Hint(section));
                 return;
             }
 
             var cts = section.Search = new CancellationTokenSource();
+            IReadOnlyList<Food> recent = Array.Empty<Food>();
             try
             {
-                section.SetOnline(Array.Empty<Food>(), $"Searching {section.SourceName}…");
-                await Task.Delay(OnlineDebounceMs, cts.Token);
+                await Task.Delay(LocalDebounceMs, cts.Token);
+                recent = await _lookup.SearchRecentAsync(query, section.Kind!.Value, cts.Token);
+                if (cts.IsCancellationRequested) return;
+                if (query.Length < MinimumOnlineQuery)
+                {
+                    section.SetOnline(recent, Hint(section));
+                    return;
+                }
+
+                section.SetOnline(recent, $"Searching {section.SourceName}…");
+                await Task.Delay(OnlineDebounceMs - LocalDebounceMs, cts.Token);
                 var foods = await _lookup.SearchOnlineAsync(query, section.Kind!.Value, cts.Token);
                 if (cts.IsCancellationRequested) return;
-                section.SetOnline(foods, foods.Count == 0 ? $"No matches in {section.SourceName}." : string.Empty);
+                var merged = Merge(recent, foods);
+                section.SetOnline(merged, merged.Count == 0 ? $"No matches in {section.SourceName}." : string.Empty);
             }
             catch (OperationCanceledException) when (cts.IsCancellationRequested)
             {
             }
             catch (FoodSourceRefusedException ex)
             {
-                section.SetOnline(Array.Empty<Food>(), ex.LimitReached
+                section.SetOnline(recent, ex.LimitReached
                     ? $"{section.SourceName} has had too many searches for now. Add your own free API key under Profile › Food sources."
                     : $"{section.SourceName} refused the API key. Check it under Profile › Food sources.");
             }
             catch (Exception ex)
             {
                 Debug.WriteLine($"Online search failed: {ex}");
-                section.SetOnline(Array.Empty<Food>(), $"Couldn't reach {section.SourceName}.");
+                section.SetOnline(recent, $"Couldn't reach {section.SourceName}.");
             }
+        }
+
+        /// <summary>Kept results first (with the fresh online data where there is some), then the online ones not kept yet.</summary>
+        private static IReadOnlyList<Food> Merge(IReadOnlyList<Food> recent, IReadOnlyList<Food> online)
+        {
+            static string? Key(Food x) => x.Barcode ?? x.SourceId;
+            var fresh = online.Where(x => Key(x) != null).DistinctBy(Key).ToDictionary(x => Key(x)!);
+            var kept = recent.Select(x => Key(x) is { } key && fresh.TryGetValue(key, out var newer) ? newer : x).ToList();
+            var keptKeys = kept.Select(Key).OfType<string>().ToHashSet();
+            return kept.Concat(online.Where(x => Key(x) is not { } key || !keptKeys.Contains(key))).ToList();
         }
 
         private async Task AddAsync(ConsumableItem item)
@@ -341,7 +366,7 @@ namespace Presentation.ViewModels
 
         private async Task AddOnlineAsync(Food food)
         {
-            // Keep it on the device so it can be found again offline.
+            // Saved first: importing fills in what the search left out (e.g. cup and spoon sizes) for the amount popup.
             Food saved;
             try
             {

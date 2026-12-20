@@ -44,7 +44,8 @@ namespace App.Services
             {
                 var root = Application.Current?.Windows.FirstOrDefault()?.Page
                     ?? throw new InvalidOperationException("No window is open.");
-                return root.Navigation.NavigationStack.LastOrDefault() ?? root;
+                // A popup (modal page) is on top of the pushed pages when one is open.
+                return root.Navigation.ModalStack.LastOrDefault() ?? root.Navigation.NavigationStack.LastOrDefault() ?? root;
             }
         }
     }

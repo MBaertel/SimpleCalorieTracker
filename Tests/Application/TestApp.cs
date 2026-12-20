@@ -10,6 +10,8 @@ using Domain.Foods;
 using Infrastructure.Persistence;
 using Infrastructure.Services.Queries.EF;
 using Infrastructure.Services.Repositories.EF;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
 using Tests.Infrastructure;
 
 namespace Tests.Application
@@ -75,7 +77,8 @@ namespace Tests.Application
     {
         public static readonly DateTime Now = new(2026, 12, 10, 18, 0, 0);
 
-        public TestApp(DateTime? now = null)
+        /// <param name="cacheCapacity">How many online results the device keeps (the app keeps 2000).</param>
+        public TestApp(DateTime? now = null, int cacheCapacity = EFOnlineFoodCache.DefaultCapacity)
         {
             Clock = new FixedClock(now ?? Now);
             Db = TestDbFactory.CreateSqliteContext();
@@ -92,7 +95,14 @@ namespace Tests.Application
             Plan = new ExercisePlanService(new EFExercisePlanRepository(Db), new EFExercisePlanQueries(Db), TrackingQueries, Tracking, Clock);
             Online = new FakeOnlineDatabase();
             RawOnline = new FakeOnlineDatabase(FoodKind.Raw, "Fake USDA");
-            Lookup = new FoodLookupService(Consumables, ConsumableQueries, new IOnlineFoodDatabase[] { Online, RawOnline });
+            // The cache uses its own contexts. Like the app's (own connections to the same file), it mustn't share a
+            // connection with the other services, which may run at the same time: its own in-memory database.
+            var cacheConnection = new SqliteConnection("Filename=:memory:");
+            cacheConnection.Open();
+            var cacheOptions = new DbContextOptionsBuilder<CalorieDbContext>().UseSqlite(cacheConnection).Options;
+            using (var cacheDb = new CalorieDbContext(cacheOptions)) cacheDb.Database.Migrate();
+            OnlineCache = new EFOnlineFoodCache(() => new CalorieDbContext(cacheOptions), cacheCapacity);
+            Lookup = new FoodLookupService(Consumables, ConsumableQueries, new IOnlineFoodDatabase[] { Online, RawOnline }, OnlineCache);
             Supplements = new EFSupplementRepository(Db);
             SupplementQueries = new EFSupplementQueries(Db);
             Library = new ExerciseLibraryService(new EFExerciseLibraryRepository(Db), new EFExerciseLibraryQueries(Db));
@@ -118,6 +128,7 @@ namespace Tests.Application
         /// <summary>The raw-ingredient source (like USDA).</summary>
         public FakeOnlineDatabase RawOnline { get; }
         public FoodLookupService Lookup { get; }
+        public EFOnlineFoodCache OnlineCache { get; }
         public EFSupplementRepository Supplements { get; }
         public EFSupplementQueries SupplementQueries { get; }
         public ExerciseLibraryService Library { get; }
